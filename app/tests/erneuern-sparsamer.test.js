@@ -340,7 +340,7 @@ test("standPlan: prüft nur belegte Lektionen; kürzlich geprüfte, unbelegte, e
   const p = standPlan(lessons, { today, pending: (id) => (id === "wartet" ? { id: "q" } : null) });
   assert.deepEqual(p.check.map((l) => l.id), ["alt", "onprem-alt"]);
   assert.equal(p.total, 11);
-  assert.deepEqual(p.skipped, { recent: 3, noResearch: 1, noVendor: 1, own: 1, images: 1, branches: 1, pending: 1, building: 0 });
+  assert.deepEqual(p.skipped, { recent: 3, noResearch: 1, noVendor: 1, own: 1, kids: 0, images: 1, branches: 1, pending: 1, building: 0 });
   const all = standPlan(lessons, { today, pending: (id) => (id === "wartet" ? { id: "q" } : null), all: true });
   assert.deepEqual(all.check.map((l) => l.id), ["alt", "jung", "bestaetigt", "onprem", "onprem-alt"], "«Auch kürzlich geprüfte prüfen»");
   assert.equal(all.skipped.recent, 0);

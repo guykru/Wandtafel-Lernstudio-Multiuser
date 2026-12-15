@@ -1,5 +1,6 @@
 // Erklär es selbst: Du schreibst in eigenen Worten, was du verstanden hast. Claude nennt, was stimmt, was fehlt und was nicht stimmt.
 import { parseLessonText } from "./schema.js";
+import { kidsRule } from "./pico.js";
 
 const MIN_TEXT = 20, MAX_TEXT = 1500;
 const str = (v) => (typeof v === "string" ? v.trim() : "");
@@ -29,7 +30,7 @@ export function guideQuestions(lesson, profile = "") {
     known ? `Was entspricht dem in deiner Umgebung (${known}), und was ist anders?` : `Wie erklärst du ${title} einer Kollegin oder einem Kollegen in drei Sätzen?`];
 }
 
-export function buildExplainPrompt({ lesson, text, language = "de", clear = false, question = "" }) {
+export function buildExplainPrompt({ lesson, text, profile = "", language = "de", clear = false, question = "" }) {
   const steps = (lesson?.steps ?? []).map((st, i) => `${i + 1}. ${flat(st?.title)}: ${(st?.lines ?? []).map((l) => flat(l?.text)).filter(Boolean).join(" ")}`.slice(0, 600)).join("\n");
   return [
     `Jemand hat eine Lektion gelernt und erklärt sie jetzt in eigenen Worten. Gib eine kurze, sachliche Rückmeldung.`,
@@ -41,6 +42,7 @@ export function buildExplainPrompt({ lesson, text, language = "de", clear = fals
     '"right": was die Erklärung richtig trifft. "gaps": Wichtiges aus der Lektion, das fehlt. "wrong": was sachlich nicht stimmt, jeweils mit der richtigen Aussage. Höchstens 3 Punkte je Liste, jeder ein Satz; eine Liste darf leer sein.',
     '"step": die Nummer des Schritts, den die Person am ehesten nochmals ansehen sollte; 0, wenn keiner nötig ist.',
     "Beurteile nur anhand der Lektion. Lobe nicht pauschal und erfinde keine Fehler.",
+    kidsRule(lesson, profile),
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jeder Satz macht genau eine Aussage, wörtlich und ohne Redewendungen." : "",
   ].filter(Boolean).join("\n");
@@ -54,12 +56,12 @@ export function cleanFeedback(raw, stepCount) {
   return out.right.length || out.gaps.length || out.wrong.length ? out : null;
 }
 
-export async function explainFeedback(sample, { lesson, text, language = "de", clear = false, question = "" }) {
+export async function explainFeedback(sample, { lesson, text, profile = "", language = "de", clear = false, question = "" }) {
   const mine = str(text);
   if (mine.length < MIN_TEXT) throw { code: "explain_short", message: "Schreib zwei, drei Sätze in eigenen Worten, damit eine Rückmeldung möglich ist." };
   if (!sample) throw { code: "no_sample", message: "Eine Rückmeldung der KI ist hier nicht möglich." };
   let r;
-  try { r = await sample(buildExplainPrompt({ lesson, text: mine, language, clear, question }), { modelTier: "quick", cache: false, usage: "Erklär es selbst" }); }
+  try { r = await sample(buildExplainPrompt({ lesson, text: mine, profile, language, clear, question }), { modelTier: "quick", cache: false, usage: "Erklär es selbst" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const out = cleanFeedback(parseLessonText(String(r?.text ?? "")), (lesson?.steps ?? []).length);
   if (!out) throw { code: "failed", message: "" };

@@ -1,7 +1,7 @@
 import { queueLabel, effectiveStatus } from "./queue.js";
 import { hasImages, branchLevel } from "./schema.js";
 import { wholeResearch, branchSteps } from "./whole-research.js";
-import { canVerify } from "./verify.js";
+import { canVerify, cleanTerms } from "./verify.js";
 import { canSkipRewrite } from "./renew-policy.js";
 
 // Aufträge, die eine Lektion nur prüfen (nicht ersetzen): Teil-Aktualisierung und Prüfung einer eigenen Unterlage
@@ -55,8 +55,8 @@ const OURS = ["Wird jetzt recherchiert.", "Wird jetzt geprüft."];
 
 // Knopf «Gründlich recherchieren / Aktualisieren» in der Kopfzeile samt Ladebalken und Fehlerzeile.
 // say(t)/said(): Meldezeile der Lektion schreiben und lesen. Liefert { button, el, update }.
-export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = null }) {
-  const { h, now, state, store, pendingFor, startQueue, profile, lessonLength, languageOf, clearMode, messageOf, onLesson } = ctx;
+export function researchButton(ctx, cur, lesson, { quick, say, said }) {
+  const { h, now, state, store, pendingFor, startQueue, profile, lessonProfile = profile, lessonLength, languageOf, clearMode, messageOf, onLesson } = ctx;
   const kicked = (state.kicked ??= new Map()); // Auftrag → Zeit des Sofortstarts aus diesem Fenster
   const button = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
   // Lektion mit eigenen Abschnitten: bestätigen, sichern, dann ein Auftrag mit keepBranches; danach «Frühere Fassung zurückholen» (whole-research.js)
@@ -78,7 +78,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
     for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
     const own = lesson.sourceType === "document"; // eigene Unterlage: prüfen statt ersetzen (3.12.2026)
-    button.hidden = own ? !canVerify(lesson) || !onVerify : hasImages(lesson) || lesson.sourceType === "website"; // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine Website würde zur Web-Recherche über ihr Thema. Eigene Abschnitte (Abzweigungen) bleiben seit 9.12.2026 erhalten (whole-research.js, mit Sicherung); «Alle Lektionen erneuern» lässt sie weiter aus.
+    button.hidden = own ? !canVerify(lesson) || lesson.audience === "kids" /* Kinder: nur research/refresh gehen an den Task, eine eigene Unterlage nie (store.js kidsItem; elfte Prüfung, A-2) */ : hasImages(lesson) || lesson.sourceType === "website"; // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine Website würde zur Web-Recherche über ihr Thema. Eigene Abschnitte (Abzweigungen) bleiben seit 9.12.2026 erhalten (whole-research.js, mit Sicherung); «Alle Lektionen erneuern» lässt sie weiter aus.
     button.textContent = bad ? "Nochmals versuchen" : !pending ? ((own ? !lesson.verifiedAt : quick) ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) || (manual() && canBoost(pending)) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : isCheck(pending) ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
     button.dataset.state = bad || pending ? "busy" : "idle"; // auf dem Handy: nur im Ruhezustand ein reines Symbol
     progress.update(); whole.update();
@@ -108,7 +108,6 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     if ((waiting && !canBoost(waiting)) || queuing) return;
     queuing = true;
     try {
-      if (bad?.type === "verify" && onVerify) { onVerify(bad.terms); return; } // gescheiterte Prüfung: Begriffe nochmals bestätigen oder ändern (z. B. leer nach dem Einlesen)
       // Gescheiterter Auftrag ohne «Abschnitte behalten» (z. B. aus einer Sicherung) bei einer Lektion mit eigenen Abschnitten: neu bestätigen statt wiederholen
       if (bad && whole.needs() && !isCheck(bad) && bad.keepBranches !== true) { whole.open(); return; }
       if (bad) { // derselbe Auftrag nochmals, mit Vorrang: kein zweiter Eintrag neben dem gescheiterten
@@ -122,7 +121,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
         const again = !!waiting.first; // «Jetzt starten»: er hatte den Vorrang schon
         update(); await start(waiting.id, isCheck(waiting), again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
       }
-      if (lesson.sourceType === "document") { onVerify?.(); return; } // erst die Suchbegriffe bestätigen (verify-view.js)
+      if (lesson.sourceType === "document") { await enqueueVerify(cleanTerms(lesson.verifyTerms)); return; } // startet direkt wie bei einer normalen Lektion; der Task sucht frei mit Fachbegriffen (Entscheid Guy, 14.12.2026, kein Bestätigungskasten mehr)
       if (whole.needs()) { whole.open(); return; } // eigene Abschnitte oder Lektion für Kinder: zuerst bestätigen, dann sichern (whole-research.js; Kinder: 13.12.2026)
       await enqueueLesson(!quick && canSkipRewrite(lesson)); // belegte Lektion: zuerst prüfen, ob sich etwas geändert hat (4.12.2026)
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
@@ -131,7 +130,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   // keep: eigene Abschnitte behalten und mitrecherchieren (nach dem Bestätigen). Ist ein Abschnitt nicht belegt oder nur einfach gestützt, schreibt der Task in jedem Fall neu.
   async function enqueueLesson(ifChanged, keep = false) {
     if (keep && branchSteps(lesson).some((i) => branchLevel(lesson, i) !== "ok")) ifChanged = false; // auch ein Abschnitt mit nur einer Quelle: zweite suchen (Logikprüfung 13.12.2026)
-    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}), ...(keep ? { keepBranches: true } : {}) };
+    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: lessonProfile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}), ...(keep ? { keepBranches: true } : {}) };
     const id = await store.enqueue(item);
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
     update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten

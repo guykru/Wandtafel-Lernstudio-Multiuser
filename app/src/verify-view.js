@@ -1,75 +1,8 @@
-// Recherche für Lektionen aus eigenen Unterlagen (Design 3.12.2026, Mockup Variante B): Dialog mit Suchbegriffen und Anzeige der veralteten Stellen.
-import { termProblem, cleanTerms, suggestTerms, normTerm } from "./verify.js";
+// Anzeige der veralteten Stellen bei Lektionen aus eigenen Unterlagen (Design 3.12.2026, Mockup Variante B).
+// Seit 14.12.2026 (Entscheid Guy) startet «Gründlich recherchieren» bei einer Unterlage direkt, ohne Kasten mit Suchbegriffen:
+// Der Task sucht frei mit Fachbegriffen; Namen, Adressen, Kennwörter und ganze Sätze gehen nie ins Web (Task-Text).
 import { stepLabel } from "./branch-view.js";
 import { coverage } from "./schema.js";
-
-// Dialog «Unterlage mit Recherche prüfen»: Nur die bestätigten Begriffe gehen ins Web. Ohne Begriff startet nichts.
-// button: Knopf in der Kopfzeile (Fokus kommt dorthin zurück). start(terms): legt den Auftrag an und startet den Task.
-export function verifyDialog(ctx, lesson, { button, start, say }) {
-  const { h, sample, messageOf } = ctx;
-  const box = h("div", { id: "verify-box" });
-  let terms = [], alive = 0;
-  const close = (focus = true) => { alive++; box.replaceChildren(); if (focus) button().focus?.({ preventScroll: true }); };
-  function open(prefill) {
-    const my = ++alive;
-    terms = cleanTerms(prefill ?? lesson.verifyTerms); // nach einer gescheiterten Prüfung ihre Begriffe
-    const msg = h("p", { id: "verify-msg", class: "msg", role: "status" });
-    const list = h("ul", { class: "verify-terms", "aria-label": "Suchbegriffe" });
-    const input = h("input", { id: "verify-term", type: "text", maxlength: "60", autocomplete: "off", "aria-label": "Suchbegriff", placeholder: "Begriff ergänzen" });
-    const draw = (focusAt = -1) => {
-      list.replaceChildren(...terms.map((t, i) => h("li", { class: "verify-term" }, h("span", { translate: "no", text: t }),
-        h("button", { type: "button", class: "x", "data-act": "term-remove", "data-term": t, "aria-label": `Begriff entfernen: ${t}`, text: "✕", onclick: () => {
-          terms.splice(i, 1); draw(Math.min(i, terms.length - 1)); msg.textContent = `«${t}» entfernt.`;
-          if (!terms.length) input.focus();
-        } }))));
-      if (focusAt >= 0) list.querySelectorAll("button")[focusAt]?.focus();
-    };
-    const add = () => {
-      const t = input.value, why = termProblem(t);
-      if (why) { msg.textContent = why; input.focus(); return; }
-      if (terms.length >= 8) { msg.textContent = "Höchstens 8 Suchbegriffe."; return; }
-      if (terms.some((x) => x.toLowerCase() === normTerm(t).toLowerCase())) { msg.textContent = "Den Begriff gibt es schon."; input.value = ""; return; }
-      terms.push(normTerm(t)); input.value = ""; msg.textContent = ""; draw(); input.focus();
-    };
-    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); add(); } });
-    let busy = false;
-    const startBtn = h("button", { type: "button", class: "primary", "data-act": "verify-start", text: "Recherche starten", onclick: async () => {
-      if (busy) return;
-      if (!terms.length) { msg.textContent = "Gib mindestens einen Suchbegriff an."; input.focus(); return; }
-      busy = true; startBtn.setAttribute("aria-disabled", "true");
-      try { const chosen = [...terms]; close(); await start(chosen); }
-      catch (e) { say(messageOf(e)); } finally { busy = false; startBtn.setAttribute("aria-disabled", "false"); }
-    } });
-    const title = h("h3", { id: "verify-title", tabindex: "-1", text: "Unterlage mit Recherche prüfen" });
-    const dlg = h("section", { id: "verify-dialog", class: "verify-dialog", role: "dialog", "aria-labelledby": "verify-title" },
-      title,
-      h("div", { class: "verify-cols" },
-        h("div", {}, h("h4", { text: "Das bleibt" }), h("p", { text: "Die Schritte, Texte und Tafelbilder aus deiner Unterlage. Die Recherche schreibt die Lektion nicht neu." })),
-        h("div", {}, h("h4", { text: "Das kommt dazu" }), h("p", { text: "Abgleich mit Hersteller-Quellen, Markierung veralteter Stellen, aktuelle Probleme, «In der Praxis» und die Quellen dazu." }))),
-      h("h4", { text: "Das geht ins Web: nur diese Suchbegriffe" }),
-      h("p", { class: "meta", text: "Kein Satz aus der Unterlage verlässt die App. Entfern, was nicht hinaus soll." }),
-      list,
-      h("div", { class: "controls" }, input, h("button", { type: "button", "data-act": "term-add", text: "Begriff hinzufügen", onclick: add })),
-      h("p", { class: "meta", text: "Nie vorgeschlagen: Namen von Personen, Firmen und Kunden, Servernamen, Adressen, IP-Adressen, Kennwörter." }),
-      h("div", { class: "controls" }, startBtn, h("button", { type: "button", "data-act": "verify-cancel", text: "Abbrechen", onclick: () => close() })),
-      h("p", { class: "meta", text: "Startet den Recherche-Task und braucht KI-Kontingent." }),
-      msg);
-    dlg.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); } });
-    box.replaceChildren(dlg);
-    draw();
-    title.focus();
-    // Ohne bestätigte Begriffe schlägt Claude welche vor; scheitert das, tippt Guy selbst.
-    if (!terms.length && sample) {
-      msg.textContent = "Die KI schlägt Suchbegriffe vor …";
-      suggestTerms(sample, lesson).then((got) => {
-        if (my !== alive) return;
-        if (!terms.length) { terms = got; draw(); }
-        msg.textContent = got.length ? "" : "Kein Vorschlag. Gib die Suchbegriffe selbst ein.";
-      });
-    }
-  }
-  return { el: box, open, close, isOpen: () => !!box.firstChild };
-}
 
 const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog", press: "Redaktion" };
 const SVG = "http://www.w3.org/2000/svg";
@@ -101,13 +34,20 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
   function uncheckedPart(any) {
     const saved = cur.draft?.original ?? lesson; // die Belege nennen gespeicherte Schritte; ein offener Entwurf schiebt nur die Nummern der Ansicht
     const old = new Set(list().map((x) => x.step - 1)); // eine veraltete Stelle ist geprüft (Prüfer, Befund 5)
-    const open = ((lesson.verifiedAt ? coverage(saved)?.open : null) ?? []).filter((i) => !old.has(i));
-    if (!open.length) return null;
+    const cov = lesson.verifiedAt ? coverage(saved) : null;
+    const open = (cov?.open ?? []).filter((i) => !old.has(i)), free = (cov?.free ?? []).filter((i) => !old.has(i)); // free: «braucht keinen Beleg» (14.12.2026)
+    if (!open.length && !free.length) return null;
     const n = open.length === 1 ? "1 Schritt nicht geprüft" : `${open.length} Schritte nicht geprüft`;
+    const f = free.length === 1 ? "1 Schritt braucht keinen Beleg" : `${free.length} Schritte brauchen keinen Beleg`;
+    const parts = [...(any ? [] : ["Keine veraltete Stelle gefunden"]), ...(open.length ? [n] : []), ...(free.length ? [f] : [])];
+    const item = (i, what) => h("li", {}, h("button", { type: "button", "data-act": "unchecked-go", onclick: () => go(toView(i)) },
+      h("span", { text: `Schritt ${stepLabel(lesson, toView(i))}` }), " (", h("span", { translate: "no", text: saved.steps[i]?.title ?? "" }), ")", h("span", { text: what })));
     return h("details", { id: "unchecked", class: "outdated-list unchecked-list", ...(head.querySelector("#unchecked")?.open ? { open: "" } : {}) },
-      h("summary", { text: any ? n : `Keine veraltete Stelle gefunden · ${n}` }),
-      h("ul", {}, ...open.map((i) => h("li", {}, h("button", { type: "button", "data-act": "unchecked-go", onclick: () => go(toView(i)) },
-        h("span", { text: `Schritt ${stepLabel(lesson, toView(i))}` }), " (", h("span", { translate: "no", text: saved.steps[i]?.title ?? "" }), ")", h("span", { text: ": nicht geprüft" }))))));
+      free.length ? h("summary", {}, ...parts.flatMap((t, k) => (k ? [" · ", h("span", { text: t })] : [h("span", { text: t })]))) : h("summary", { text: parts.join(" · ") }),
+      open.length ? h("p", { class: "meta unchecked-why", text: "Zu diesen Schritten nennt keine Quelle der Prüfung einen Beleg. Das heisst nicht, dass sie falsch sind." }) : null,
+      open.length ? h("ul", {}, ...open.map((i) => item(i, ": nicht geprüft"))) : null,
+      free.length ? h("p", { class: "meta unchecked-free", text: "Ohne prüfbare Sachaussage, etwa Überblick, Zusammenfassung oder eigene Entscheide der Firma." }) : null,
+      free.length ? h("ul", { class: "free-list" }, ...free.map((i) => item(i, ": braucht keinen Beleg"))) : null);
   }
   function drawHead() {
     const all = list(), wasOpen = !!head.querySelector("#outdated")?.open; // neu gezeichnet bleibt die Liste offen: im Browser ist ein Knopf in geschlossenem details nicht fokussierbar

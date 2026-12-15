@@ -51,9 +51,9 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
   assert.match(flat, /zuerst beim Hersteller/);
   assert.match(flat, /gezielte Frage/);
   assert.match(flat, /Keine Seite rufst du zweimal ab/);
-  assert.match(flat, /"research" und "refresh", normal und "auto": 14 Suchen, 16 Seiten/);
+  assert.match(flat, /"research" und "refresh", normal und "auto", sowie "verify": 14 Suchen, 16 Seiten/);
   assert.match(flat, /"research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten/);
-  assert.match(flat, /"check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "verify": 2 Seiten je Eintrag in "terms", höchstens 12 Seiten und 8 Suchen/);
+  assert.match(flat, /"check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "watch"/);
   assert.match(flat, /"watch" zusätzlich: 1 Suche, 3 Seiten/);
   assert.match(flat, /Qualität geht vor: [^.]*Kernaussage[^.]*«Aktuelle Probleme»[^.]*"requirements" und "pitfalls"[^.]*Anderthalbfachen des Richtwerts/);
   assert.match(flat, /Danach gilt «Ohne Beleg keine Aussage»/);
@@ -166,11 +166,11 @@ test("Prüfer W4: vor dem Reservieren liest der Task den Eintrag direkt davor no
   assert.match(flat, /Reservieren: Lies den gewählten Eintrag direkt davor nochmals; ist er nicht mehr offen, nimm den nächsten Kandidaten\. Sonst in einem Schreiben/);
   assert.match(flat, /"attempts" um 1 hochgezählt, ausgehend vom eben gelesenen Wert/);
 });
-test("Prüfer W5: Budget und gezielte Fragen lockern die Vertraulichkeit nicht (verify nur terms, pdf ohne Web)", () => {
+test("Prüfer W5: pdf ohne Web; verify sucht seit 14.12.2026 frei, aber nie mit Namen, Adressen oder ganzen Sätzen", () => {
   assert.match(flat, /Bei type "pdf" gibt es keine Websuche und keinen Seitenabruf/);
   assert.match(flat, /"url" und "pdf" brauchen kein Budget \(eine Seite bzw\. keine Suche\)/);
   const budget = flat.slice(flat.indexOf("Recherche mit Budget, Qualität zuerst"), flat.indexOf("Lektion (ausser bei"));
-  assert.match(budget, /Bei "verify" gilt für Suchanfragen und Fragen an das Abruf-Werkzeug die Vertraulichkeitsregel bei "verify": nur Einträge von "terms" mit den dort genannten festen Zusätzen, nie Text aus der Lektion\./); // nicht lockerer als die Regel bei "verify" (Nachprüfung N2)
+  assert.match(flat, /nie Namen von Personen, Kunden oder dem eigenen Arbeitgeber, Server- oder Rechnernamen, Adressen, Kennwörter, persönliche Angaben oder ganze Sätze aus der Lektion/); // Entscheid Guy, 14.12.2026
   assert.doesNotMatch(budget, /allgemeine Wörter/);
 });
 test("Prüfer K1: gezielte Frage fragt auch nach dem Datum; bei url wird die ganze Seite geholt", () => {

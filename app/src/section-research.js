@@ -78,7 +78,7 @@ export const verdictText = (c) => (c.single ? `${VERDICTS[c.verdict]} ${SINGLE}`
 export const askResearchMode = (settings) => (["off", "auto"].includes(settings?.askResearch) ? settings.askResearch : "button");
 
 export function sectionResearch(ctx, cur, lesson, { say, focusTitle = () => {}, saveSteps = null }) {
-  const { h, now, state, store, startQueue, profile, lessonLength, languageOf, clearMode, messageOf, onLesson, openLesson, allLessons } = ctx;
+  const { h, now, state, store, startQueue, profile, lessonProfile = profile, lessonLength, languageOf, clearMode, messageOf, onLesson, openLesson, allLessons } = ctx;
   const kicked = (state.kicked ??= new Map());
   let st = null, group = [], topic = "", key = "", asked = null, busy = false, fixing = false, auto = false, filling = false;
   const live = (q) => ["open", "working"].includes(effectiveStatus(q, now()));
@@ -118,7 +118,7 @@ export function sectionResearch(ctx, cur, lesson, { say, focusTitle = () => {}, 
       // der neue Auftrag ersetzt gescheiterte desselben Abschnitts (wie bei «Unterlage prüfen»)
       for (const q of sectionJobs(state.queue, cur.id, k).filter((x) => x.status === "error")) { await store.removeQueue(q.id); state.queue = state.queue.filter((x) => x.id !== q.id); }
       const question = sectionQuestion(s0), quick = question ? sectionQuick(s0, lesson.steps) : "";
-      const item = { type: "research", first: true, topic: t, fromLesson: cur.id, fromSection: k, ...(question ? { question, ...(quick ? { quick } : {}) } : {}), profile: profile(lesson), length: lessonLength(), language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
+      const item = { type: "research", first: true, topic: t, fromLesson: cur.id, fromSection: k, ...(question ? { question, ...(quick ? { quick } : {}) } : {}), profile: lessonProfile(lesson), length: lessonLength(), language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
       update();

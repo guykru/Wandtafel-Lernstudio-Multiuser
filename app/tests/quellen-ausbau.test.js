@@ -16,7 +16,7 @@ const n = (...urls) => independentCount(urls.map((url) => ({ url })));
 
 test("Budget des Tasks: 14 Suchen, 16 Seiten (long höher)", () => {
   const p = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8").replace(/\s+/g, " ");
-  assert.match(p, /normal und "auto": 14 Suchen, 16 Seiten; "research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten/);
+  assert.match(p, /normal und "auto", sowie "verify": 14 Suchen, 16 Seiten; "research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten/);
   assert.doesNotMatch(p, /8 Suchen, 10 Seiten/);
 });
 

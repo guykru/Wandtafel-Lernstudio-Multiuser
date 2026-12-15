@@ -6,6 +6,7 @@
 //  Merkbild: Atkinson & Raugh 1975 (J. Exp. Psychol.: HLM 104); Dresler et al. 2017 (Neuron 93). Nur für Auswendiges, nie zum Verstehen.
 // Der Stand je Lektion liegt in extras.learn2 (Sicherung und Abgleich über cleanExtras/mergeExtras).
 import { cleanElements } from "./schema.js";
+import { kidsRule } from "./pico.js";
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
 const txt = (x, n) => (typeof x === "string" ? x.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
@@ -141,7 +142,7 @@ export function predictSummary(extras) {
 // ---------- Merkbild ----------
 // Nur für reine Auswendig-Fakten, nur auf Wunsch, nie bei «Klar strukturiert» und «Ruhig und vorhersehbar».
 export const mnemonicAllowed = (settings, { clear = false, calm = false } = {}) => settings?.mnemonicOn === true && !clear && !calm;
-export function buildMnemonicPrompt({ front, back, title = "", language = "de" }) {
+export function buildMnemonicPrompt({ front, back, title = "", lesson = null, profile = "", language = "de" }) {
   const nb = (x, n) => txt(x, n).replace(/<<<|>>>/g, ""), f = nb(front, 300), b = nb(back, 400); // die Markierungen des Materials kann der Kartentext nicht nachbilden
   return [
     "Schlage ein einprägsames Merkbild für einen Auswendig-Fakt vor, als kleine Wandtafel-Skizze. Das Merkbild hilft nur beim Auswendiglernen, nicht beim Verstehen.",
@@ -150,6 +151,7 @@ export function buildMnemonicPrompt({ front, back, title = "", language = "de" }
     'Antworte nur mit JSON in einer Zeile: { "hint": "ein bis zwei Sätze, die das Bild erzählen und mit dem Fakt verknüpfen", "elements": [ { "type": "box", "id": "a", "col": 0, "row": 1, "label": "kurz", "icon": "server" }, { "type": "arrow", "id": "p1", "from": "a", "to": "b" } ] }.',
     "2 bis 4 Kästen, Spalten 0 bis 5, Zeilen 0 bis 3, Beschriftungen höchstens 3 Wörter; die Antwort selbst (z. B. die Zahl oder das Kürzel) steht als Beschriftung im Bild. Pfeile nur zwischen vorhandenen Kästen.",
     "Das Bild darf bildhaft und merkwürdig sein, der Hinweis sagt ausdrücklich, dass es eine Eselsbrücke ist. Keine Behauptungen über die Technik, die nicht in der Antwort stehen.",
+    ...[kidsRule(lesson, profile)].filter(Boolean),
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
   ].join("\n");
 }

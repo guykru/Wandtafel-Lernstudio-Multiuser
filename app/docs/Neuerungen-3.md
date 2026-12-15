@@ -1,6 +1,101 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 13.12.2026 (zuletzt: Logikprüfung der Recherche, PR 260; davor Quellen-Regel ausgebaut, PR 258; davor unabhängige Prüfung der strengen Quellen-Regel, PR 254; davor strenge Quellen-Regel, PR 252; davor Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 15.12.2026 (zuletzt: Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2, Task-Text unverändert; davor «Eigene Unterlage · recherchiert am», PR 265; davor «braucht keinen Beleg», PR 264, veröffentlicht als Version 1797258605-3594, Task-Text neu gesetzt; davor Unterlage prüfen ohne Kasten, PR 263, veröffentlicht als Version 1797258228-5c3e; davor eigene Unterlagen frei recherchieren, PR 262, veröffentlicht als Version 1797257568-6413, Task-Text neu gesetzt; davor Logikprüfung der Recherche, PR 260; davor Quellen-Regel ausgebaut, PR 258; davor unabhängige Prüfung der strengen Quellen-Regel, PR 254; davor strenge Quellen-Regel, PR 252; davor Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Prüfung 11 (PR 266, 15.12.2026)
+
+Elfte unabhängige Prüfung in Claude Code: drei Prüfer (A Daten und Recherche, B Sicherheit und Kinder-Modus, C Bedienung und Darstellung im echten Browser), danach eine Nachprüfung der Behebungen (N). Stand vor der Prüfung: `3fc1f11`. Alle Befunde sind mit Test behoben (`tests/pruefung-11-*.test.js`, `tests/sicherheit.test.js`). Task-Text unverändert, der Recherche-Task muss nicht neu gesetzt werden. Keine neuen Berechtigungen.
+
+**Sichtbar anders**
+
+- Lektion für Kinder: kein Link «Videos auf YouTube suchen»; aus eigener Unterlage kein Knopf «Gründlich recherchieren».
+- «Auf Stand bringen» überspringt Lektionen für Kinder («N für Kinder») und nennt am Schluss, wie viele Lektionen ausgelassen wurden und warum.
+- Neue Meldungen: «Die Lektion konnte nicht geladen werden. Versuch es nochmals.», «Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.» (Wiederholen, gemischte Wiederholung, Selbsttest), «Die KI hat zu lange nicht geantwortet. Versuch es nochmals.» (nach 10 Minuten).
+- Lange Wörter ohne Trennstelle brechen um, statt die Seite breiter zu machen; im Design «fleXunite» bricht darum die Überschrift «Voraussetzungen und Abhängigkeiten» in der schmalen Linkspalte im Wort.
+- Prüfungsziel: eine in der letzten Woche gewusste Karte ist nicht mehr sofort wieder fällig; nach dem Prüfungstag gilt der normale Plan.
+- Englisch: «Aus dem Gedächtnis zeichnen» ist übersetzt, der App-Name bleibt «Wandtafel Lernstudio»; Meldungen zur Freigabe sagen «im Hauptfenster» statt «Claude».
+
+**A – Daten, Prüfungsziel, Recherche**
+
+- **A-1, A-11 (hoch):** In «Nur abrufen» und nach der Prüfung blieb jede Karte des Ziels dauernd fällig und stieg mehrmals am Tag ein Fach. Der Kartenstand trägt neu den Zeitpunkt der Bewertung (`rated`). `cappedCards` zieht nur Termine vor, die vor «Nur abrufen» gesetzt wurden; nach dem Prüfungstag wird nichts mehr vorgezogen. Wochenrückblick und «Verblassende Kreide» lesen `rated`, statt den Zeitpunkt aus dem vollen Fach-Abstand zurückzurechnen.
+- **A-2:** Lektion für Kinder aus eigener Unterlage bietet «Gründlich recherchieren» nicht mehr an (der Auftrag wurde immer abgelehnt).
+- **A-3:** «Auf Stand bringen» nimmt Lektionen für Kinder nicht mehr mit (nur einzeln aus der Lektion, mit Rückfrage und gesicherter Fassung). Ein Fehler, der nur eine Lektion betrifft (z. B. Streitthema), beendet die Serie nicht.
+- **A-4:** Eine Sicherung mit unbrauchbarem Prüfungsziel hält das Einlesen nicht mehr auf.
+- **A-5:** `research`/`refresh` für Lektionen aus Website oder eigener Unterlage (und `check` für Unterlagen) lehnt die App zentral ab: beim Anlegen, bei «Nochmals versuchen» und beim Einlesen einer Sicherung.
+- **A-6:** Eine neue Fassung einer Lektion lässt den Merker «Lernstand des Kindes gelöscht» stehen.
+- **A-7:** Ein `refresh` mit Ergebnis «geändert» wird aufgeräumt, bevor sein Eintrag gelöscht wird.
+- **A-8 (auch B-7):** Der Yandex-Übersetzer in der Pfadform (`…/proxy_u/<Sprachen>/https/<Seite>`) gilt als Kopie der getragenen Seite; weitere Kopien von Wikipedia, Reddit und Stack Overflow sind gesperrt.
+- **A-9:** Nebenadressen desselben Herstellers (visualstudio.com und aka.ms, android.com, fedoraproject.org) und die SRG-Sender zählen je als ein Herausgeber.
+- **A-10:** Eingelesene Aufträge tragen kein Feld mit dem Wert `undefined` mehr.
+
+**B – Sicherheit und Kinder-Modus**
+
+- **B-1:** Eine präparierte Lektion fror die App beim Öffnen oder Einlesen 20 bis 60 Sekunden ein. Die Namenserkennung arbeitet mit einem Bit-Verzeichnis je Satz statt Wort für Wort (64 volle Schritte: rund 1 Sekunde, Ergebnis unverändert; Laufzeit-Sperrtest).
+- **B-2:** Spielwiese, Multiple Choice, Störfall, «Was wäre, wenn», Rückmeldung (Text und Tafel), Vergleich und Merkbild tragen für eine Lektion für Kinder die feste Alters- und Inhaltsregel (`kidsRule` in `src/pico.js`). Ein Sperrtest erfasst jeden Prompt-Bauer und jeden KI-Aufruf in `src/`.
+- **B-3:** Lektionen für Kinder zeigen «Videos auf YouTube suchen» nicht mehr.
+- **B-4:** Eltern-Sperre mit der Freigabe «Pico darf auch die übrigen Lektionen verwenden»: freigegebene Lektionen öffnen sich jetzt; ohne Freigabe bleiben sie gesperrt.
+- **B-6:** Die gesperrte Lektion zeigt den Hinweis «Erzählmodus einschalten / Ruhig bleiben» nicht mehr (die Knöpfe hatten keine Wirkung).
+
+**C – Bedienung und Darstellung**
+
+- **C-1:** Lange Wörter brechen um (`overflow-wrap`); im Chrome gemessen: 270 Ansichten in 5 Designs bei 390 und 1280 px, keine breiter als der Bildschirm.
+- **C-2:** Wiederholen, gemischte Wiederholung und Selbsttest melden, wenn die Bewertung nicht gespeichert wurde; die Karte zählt nicht als gewusst, der Fokus bleibt.
+- **C-3:** Scheitert das Lesen einer Lektion, steht eine Meldung; Ansicht und Fokus bleiben.
+- **C-4:** Frage, Tafel-Antwort, «Anders erklären» und Hineinzoomen haben ein Zeitlimit von 10 Minuten; danach ist die Lektion für die KI wieder frei, die Frage bleibt im Feld.
+- **C-5:** Kontrast: markierter Suchtreffer mindestens 4,62 (vorher 2,91), geöffneter «i»-Knopf 5,39 (Dunkel) und 5,98 (Hell).
+- **C-6, C-7, C-8:** Englische Reste übersetzt, App-Name bleibt, anbieter-neutrale Meldungen (Sperrtest über `src/`, Wörterbuch und `index.html`; Ausnahme: der Connector-Name).
+
+**N – Nachprüfung der Behebungen**
+
+- **N-1:** Wird die Prüfung vorverlegt oder eine Lektion spät zugewiesen, zieht der Plan einen Termin nach der Prüfung weiterhin vor. Die Ausnahme «in Nur abrufen bewertet» gilt nur für einen Termin, den die Obergrenze so gesetzt haben kann.
+- **N-2:** Eine getragene Adresse mit Schlusspunkt, Port oder Benutzerteil (`en.wikipedia.org.`, `…:443`, `user@…`) wird in allen Kopien gleich gelesen: Übersetzer in der Pfadform, AMP-Cache, Google-Cache, archive.ph, Lesedienste, Umleitungen. Sperre und Herausgeber stimmen in jeder Schreibweise (vorher zählten Wikipedia über den AMP-Cache mit Schlusspunkt und über den Google-Cache mit Port als Beleg).
+- **N-3:** Folgen zwei Bewertungen derselben Karte kurz nacheinander und nur die erste wird nicht gespeichert, bleibt die zweite gültig: keine Meldung, der Stand wird frisch gelesen. Gemeldet wird nur, wenn die letzte Bewertung verloren ging (`ratingLog` in `src/review.js`).
+- **N-4:** «Die Bewertung wurde nicht gespeichert.» bleibt bis zum Ende der Runde stehen und ersetzt dort «Für heute ist alles wiederholt.».
+- **N-5:** «Die Lektion konnte nicht geladen werden.» ist auch unter der Eltern-Sperre und im Vollbild sichtbar (im Chrome nachgemessen).
+- **N-6:** Das Lesen einer ganzen Lektion bekommt 30 Sekunden statt 10 (langsame Verbindung, grosse Lektion); alle anderen Lesezugriffe bleiben bei 10.
+- **N-7:** «Weg zeigen» trägt im Modus «Kinder» dieselbe Alters- und Inhaltsregel; der Auftrag der Erwachsenen ist zeichengleich.
+- **N-8 (Entscheid Claude, sicherere Variante):** Im Modus «Kinder» tragen die Hilfen in der Lektion und im Karteikasten immer die Regel der eingestellten Altersgruppe und kein Profil der Erwachsenen, auch in einer freigegebenen Lektion der Erwachsenen. «Neu erzeugen», Recherche und Bild-Schritt behalten die Zielgruppe der Lektion. Ein Begriff, der dort als neue Unterlektion entsteht, wird eine Lektion für Kinder.
+- **N-9:** Die Schlussmeldung von «Auf Stand bringen» und «In die Warteschlange» nennt die Zahl der ausgelassenen Lektionen und jeden Grund einmal («2 Lektionen ausgelassen: …», Englisch “2 lessons left out:”).
+
+**Offen gelassen**
+
+- Die übrigen KI-Aufrufe haben kein Zeitlimit (nur die vier aus C-4).
+- Der Task-Text sperrt `research`/`refresh` nur für `document`, nicht für `website`; die App lehnt beide zentral ab (A-5).
+
+**Nicht geprüft:** veröffentlichte App auf der echten Plattform, echter Lauf des Recherche-Tasks, Vorlesen und Diktat, echte Geräte, Safari und Firefox, Einlesen von PDF und Website, Plattform `wandtafel-lernstudio-multiuser`.
+
+## «Eigene Unterlage · recherchiert am …» (14.12.2026, PR 265)
+
+Guy (Karte): Seit PR 262 wird eine eigene Unterlage frei recherchiert wie eine normale Lektion. Darum heisst das Abzeichen jetzt «Eigene Unterlage · recherchiert am …» statt «geprüft am …» (Englisch “Own document · researched on …”). Die Ansage auf der Karte («– eigene Unterlage – recherchiert, N veraltet») ist angeglichen. Unverändert bleibt «Stand … · geprüft am …, unverändert» bei normalen Lektionen (Änderungsprüfung). Tests: verify-app, verify-en.
+
+## «Braucht keinen Beleg» bei eigenen Unterlagen (14.12.2026, PR 264)
+
+Guy fragte, warum nach der freien Prüfung noch 3 Schritte «nicht geprüft» waren (Gesamtbild, Pilot/Schulung/Rollout der Firma, Zusammenfassung). Solche Schritte haben keine Sachaussage, die eine Quelle belegen könnte. Entscheid Guy: als «braucht keinen Beleg» zeigen statt «nicht geprüft».
+
+- **Task-Text «verify»:** Ein prüfbarer Schritt ohne Sachaussage (Überblick, Zusammenfassung, eigene Entscheide oder Pläne der Firma) kommt in `result.noClaim` (Indizes ab 1); im Zweifel nicht. Rund 240 Bytes mehr (64 375 mit slug).
+- **Daten:** Die Lektion trägt `noClaim` (nur prüfbare Schritte ohne veraltete Stelle, `cleanNoClaim` in `verify.js`); es wandert beim Bearbeiten mit seinem Schritt (`moveSteps`, `saveEdit`), läuft im Abgleich mit (`sync.js`, `app.js`) und wird bei jeder Prüfung ersetzt.
+- **Zählung:** `coverage` zählt diese Schritte bei einer Unterlage nicht mit (auch nicht in «N von M Schritten belegt») und gibt sie als `free` zurück; belegt eine Quelle sie doch, zählen sie normal.
+- **Anzeige:** Im Kopf z. B. «Keine veraltete Stelle gefunden · 2 Schritte brauchen keinen Beleg»; aufgeklappt einzeln «Schritt 1 (Titel): braucht keinen Beleg» mit Sprung. Englisch übersetzt.
+- Tests: `tests/kein-beleg-noetig.test.js`. Nicht geprüft: echter Task-Lauf, Browser, Multiuser. Wirksam erst nach dem Veröffentlichen, neuem Task-Text und «Aktualisieren».
+
+## Unterlage prüfen ohne Kasten (14.12.2026, PR 263)
+
+Guy: Der Kasten «Unterlage mit Recherche prüfen» braucht es nach PR 262 nicht mehr.
+
+- «Gründlich recherchieren» bzw. «Aktualisieren» bei einer eigenen Unterlage legt den Auftrag «verify» direkt an und startet ihn, wie bei einer normalen Lektion (`research-progress.js`). Gespeicherte Suchbegriffe (`verifyTerms`) gehen als Zusatz mit, sonst eine leere Liste. Kein KI-Aufruf mehr für Begriffsvorschläge.
+- «Nochmals versuchen» nach einer gescheiterten Prüfung startet denselben Auftrag neu (wie bei anderen Aufträgen), statt den Kasten zu öffnen.
+- `verifyDialog` aus `verify-view.js` entfernt; die Anzeige der veralteten Stellen bleibt. Task-Text unverändert; die Regel «nie Namen, Adressen, Kennwörter, ganze Sätze» gilt weiter.
+- **Nicht geprüft:** echter Task-Lauf, Darstellung im Browser, Multiuser-Plattform.
+
+## Eigene Unterlagen frei recherchieren (14.12.2026, PR 262)
+
+Guy fragte, warum bei der Lektion «Claude bei der flexUnite AG einführen» nur 8 von 15 Schritten belegt und 7 «nicht geprüft» waren. Ursache: «verify» durfte nur mit den bestätigten Suchbegriffen suchen (2 Seiten je Begriff, höchstens 12 Seiten und 8 Suchen); Schritte ohne passenden Begriff wurden nie recherchiert. Entscheid Guy per Karte: «Wie normale Lektionen, ohne Schalter» (Umbau mit Opus 5.5).
+
+- **Task-Text «verify»:** sucht wie «research» mit Fachbegriffen aus topic, Titel und Schritten (Hersteller- und Produktnamen, Versionen) und den Einträgen von "terms"; nie Namen von Personen, Kunden oder dem eigenen Arbeitgeber, Server- oder Rechnernamen, Adressen, Kennwörter, persönliche Angaben oder ganze Sätze. Belegliste je prüfbarem Schritt, zwei unabhängige Quellen als Ziel. Budget wie «research» normal: 14 Suchen, 16 Seiten. Die Vertraulichkeitsregel «nur terms» und der Fehler «Keine Suchbegriffe.» fallen weg. Der Task-Text ist rund 1,2 KB kürzer (64 115 Bytes ohne slug).
+- **Dialog:** «Das geht ins Web: Fachbegriffe» mit Erklärung; Suchbegriffe sind freiwillig, die Prüfung startet auch ohne.
+- **Anzeige:** Unter «N Schritte nicht geprüft» steht, dass keine Quelle diese Schritte belegt und dass sie deshalb nicht falsch sind.
+- **Nach dem Veröffentlichen:** Task-Text neu setzen (Opus 5.5) und zeichengleich prüfen. Bestehende Unterlagen zeigen die neue Abdeckung erst nach «Aktualisieren».
+- **Nicht geprüft:** echter Task-Lauf, Darstellung im Browser, Multiuser-Plattform.
 
 ## Logikprüfung der Recherche (13.12.2026, PR 260)
 

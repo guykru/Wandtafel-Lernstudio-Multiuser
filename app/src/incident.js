@@ -4,6 +4,7 @@ import { parseLessonText, sceneOf } from "./schema.js";
 import { flat } from "./explain.js";
 import { layoutScene } from "./scene.js";
 import { miniBoard, elementNode } from "./board-mini.js";
+import { kidsRule } from "./pico.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const str = (v, n) => (typeof v === "string" ? flat(v).trim().slice(0, n) : "");
@@ -31,7 +32,7 @@ export function fitIncident(inc, lesson) {
   return { ...inc, rounds: inc.rounds.map((r) => ({ ...r, options: r.options.map((o) => ({ ...o, el: ids.has(o.el) ? o.el : "" })) })) };
 }
 const boards = (lesson) => (lesson.steps ?? []).map((st, i) => ({ st, i, els: st.image ? [] : sceneOf(lesson, i).elements })).filter((b) => b.els.filter((e) => e.type !== "arrow").length >= 2);
-export function buildIncidentPrompt({ lesson, language = "de", clear = false }) {
+export function buildIncidentPrompt({ lesson, profile = "", language = "de", clear = false }) {
   const pr = lesson.practice ?? {};
   return [
     `Schreibe zur Lektion «${flat(lesson.title)}» ein kurzes Störfall-Szenario zum Üben der Fehlersuche.`,
@@ -49,15 +50,16 @@ export function buildIncidentPrompt({ lesson, language = "de", clear = false }) 
     '- "explain": bei einer falschen Spur sagt der Satz, warum diese Spur nicht zur Ursache führt (was der Befund ausschliesst); bei der richtigen, was der Befund verrät.',
     '- "fix": die Behebung der Ursache in einem Satz.',
     '- "cause": die Ursache in einem Satz. Stütze dich auf die häufigen Fehler und Probleme oben; erfinde keine Produktfunktionen.',
+    kidsRule(lesson, profile),
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jeder Satz macht genau eine Aussage, wörtlich und ohne Redewendungen." : "",
   ].filter(Boolean).join("\n");
 }
 export const canIncident = (lesson) => boards(lesson).length > 0 && ((lesson.practice?.pitfalls ?? []).length > 0 || (lesson.issues ?? []).length > 0);
-export async function generateIncident(sample, { lesson, language, clear }) {
+export async function generateIncident(sample, { lesson, profile, language, clear }) {
   if (!sample) throw { code: "no_sample", message: "Ein Störfall der KI ist hier nicht möglich." };
   let r;
-  try { r = await sample(buildIncidentPrompt({ lesson, language, clear }), { modelTier: "default", cache: false, usage: "Störfall" }); }
+  try { r = await sample(buildIncidentPrompt({ lesson, profile, language, clear }), { modelTier: "default", cache: false, usage: "Störfall" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const inc = fitIncident(cleanIncident(parseLessonText(String(r?.text ?? ""))), lesson);
   if (!inc) throw { code: "failed", message: "" };

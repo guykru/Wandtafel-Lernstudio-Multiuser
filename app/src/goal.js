@@ -11,7 +11,8 @@ export const GOAL_MINUTES = [10, 15, 30, 45];
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
 const BAD_ID = ["__proto__", "constructor", "prototype"];
 const okId = (v) => typeof v === "string" && ID.test(v) && !BAD_ID.includes(v);
-const line = (v, n) => String(v ?? "").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/g, "").replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); // einzeilig: fliesst in Aufträge an die KI
+// Nur Text und Zahlen: String() wirft bei einem Objekt ohne toString (gültiges JSON aus einer Sicherung; elfte Prüfung, A-4).
+const line = (v, n) => (typeof v === "string" ? v : Number.isFinite(v) ? String(v) : "").replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+/g, "").replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); // einzeilig: fliesst in Aufträge an die KI
 const MAX_TOPICS = 30, MAX_LESSONS = 40;
 
 // ---------- Kalendertage (Zeit des Geräts) ----------
@@ -105,19 +106,32 @@ export function dueCap(goal, lessonId, now) {
 }
 
 // Kartenstände einer Lektion des Ziels mit vorgezogenem Termin (nie später als lastCall); andere Lektionen unverändert.
-export function cappedCards(goal, lessonId, cards) {
+// Vorgezogen wird nur ein Termin, der VOR «Nur abrufen» gesetzt wurde (rated: Zeitpunkt der Bewertung; fehlt er bei alten Ständen, gilt er als vorher).
+// Eine in «Nur abrufen» gewusste Karte behält ihren Termin (Abstand nach der Zeit bis zur Prüfung, dueCap), sonst wäre sie sofort wieder fällig;
+// das gilt nur für einen Termin, den dueCap so gesetzt haben kann (capAllows).
+// now: nach dem Prüfungstag gilt der normale Plan, nichts wird mehr vorgezogen (elfte Prüfung, A-1).
+// Hätte dueCap diesen Termin bei dieser Bewertung zugelassen? Sonst stammt er aus der Zeit vor dem Ziel (Prüfung vorverlegt, Lektion spät zugewiesen)
+// und läge nach der Prüfung: er wird weiter vorgezogen (Nachprüfung 11, N-1). Am Vortag und am Prüfungstag gibt es keine Obergrenze.
+const capAllows = (date, rated, due) => { if (!isDay(date)) return false; const day = dayOf(rated), left = daysBetween(day, date); return left < 2 || dayOf(due) <= addDays(day, Math.max(1, left - 2)); };
+export function cappedCards(goal, lessonId, cards, now = null) {
   if (!cards || typeof cards !== "object" || !goal || !goalLessons(goal).has(lessonId)) return cards;
+  if (now && isDay(goal.date) && dayOf(now) > goal.date) return cards;
   const last = lastCall(goal); if (!last) return cards;
   const [y, m, d] = last.split("-").map(Number), limit = new Date(y, m - 1, d).getTime();
   let out = null;
-  for (const [k, v] of Object.entries(cards)) { const t = Date.parse(v?.due ?? ""); if (Number.isFinite(t) && t > limit) { out ??= { ...cards }; out[k] = { ...v, due: new Date(limit).toISOString() }; } }
+  for (const [k, v] of Object.entries(cards)) {
+    const t = Date.parse(v?.due ?? ""), r = typeof v?.rated === "string" ? Date.parse(v.rated) : NaN;
+    if (!Number.isFinite(t) || t <= limit) continue;
+    if (Number.isFinite(r) && r >= limit && r <= t && (!now || r <= now.getTime()) && capAllows(goal.date, new Date(r), new Date(t))) continue; // in «Nur abrufen» bewertet; ein Zeitpunkt in der Zukunft zählt nicht
+    out ??= { ...cards }; out[k] = { ...v, due: new Date(limit).toISOString() };
+  }
   return out ?? cards;
 }
 // Ganzer Fortschritt (progress/…) mit vorgezogenen Terminen für die Lektionen des Ziels
-export function cappedProgress(goal, progress) {
+export function cappedProgress(goal, progress, now = null) {
   if (!goal || !progress || typeof progress !== "object") return progress;
   const ids = goalLessons(goal); let out = null;
-  for (const id of ids) { const p = progress[id]; if (!p?.cards) continue; const c = cappedCards(goal, id, p.cards); if (c !== p.cards) { out ??= { ...progress }; out[id] = { ...p, cards: c }; } }
+  for (const id of ids) { const p = progress[id]; if (!p?.cards) continue; const c = cappedCards(goal, id, p.cards, now); if (c !== p.cards) { out ??= { ...progress }; out[id] = { ...p, cards: c }; } }
   return out ?? progress;
 }
 
@@ -161,7 +175,7 @@ export function nextStep(goal, lessons, progress, now) {
   const cov = coverage(g, lessons, progress, now), byId = new Map((Array.isArray(lessons) ? lessons : []).map((l) => [l.id, l]));
   const mine = [...goalLessons(g)].filter((id) => byId.has(id));
   const started = (id) => !!progress?.[id]?.lastVisit || Object.keys(progress?.[id]?.cards ?? {}).length > 0;
-  const due = mine.filter(started).reduce((n, id) => n + dueCards(byId.get(id).cards, cappedCards(g, id, progress?.[id]?.cards), now).length, 0);
+  const due = mine.filter(started).reduce((n, id) => n + dueCards(byId.get(id).cards, cappedCards(g, id, progress?.[id]?.cards, now), now).length, 0);
   // Reihenfolge der Lektionen für die Runde: schwächstes Thema zuerst (Rang je Lektion)
   const rank = new Map(); [...cov.topics].sort((a, b) => a.sure - b.sure || b.hi - a.hi).forEach((t, i) => { for (const id of t.lessons) if (!rank.has(id)) rank.set(id, i); });
   if (due > 0) return { kind: "cards", phase, count: due, minutes: Math.max(1, Math.ceil(due / 2)), lessons: mine, rank, limit: g.minutes * 2 };

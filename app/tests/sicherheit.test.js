@@ -240,6 +240,17 @@ test("Befehle: die Prüfung bleibt auch bei präparierten 4000 Zeichen unter 200
   }
 });
 
+test("Präparierte Lektion: 64 volle Schritte mit Beschriftungen und Sätzen aus demselben Wortmuster (2,8 MB) blockieren validateLesson nicht (elfte Prüfung, B-1)", () => {
+  const mk = (lab, txt) => ({ id: "boese", title: "Harmlos", topic: "x", language: "de", steps: Array.from({ length: 64 }, (_, i) => ({ title: `S${i}`, scene: { elements: Array.from({ length: 60 }, (_, k) => ({ type: "box", id: `e${k}`, col: k % 6, row: k % 4, label: lab })) }, lines: Array.from({ length: 20 }, () => ({ text: txt, reveal: ["e0", "e1"] })) })), cards: [{ front: "f", back: "b" }] });
+  for (const [lab, txt] of [["a b ".repeat(50), "a b ".repeat(375)], ["aaa ".repeat(49) + "aab", "aaa ".repeat(375)]]) {
+    const t = performance.now();
+    const { lesson } = validateLesson(mk(lab, txt));
+    const ms = performance.now() - t;
+    assert.equal(lesson.steps.length, 16);
+    assert.ok(ms < 8000, `${Math.round(ms)} ms`); // vorher rund 60 s
+  }
+});
+
 test("Verschachtelte Markierungen bremsen Poster, «Wo bin ich?», «Weg zeigen» und den Auftrag nicht (c-4)", () => {
   const nest = (L) => "><".repeat(L / 4) + "<>".repeat(L / 4), ms = (fn) => { const t = performance.now(); fn(); return performance.now() - t; };
   const ok = { id: "a", title: "Azure", steps: [{ title: "s", scene: { elements: [] }, lines: [{ text: "hallo" }] }] }, evil = { id: "b", title: nest(100000), steps: ok.steps };

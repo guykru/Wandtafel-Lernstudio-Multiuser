@@ -28,18 +28,18 @@ test("Task-Text: Belegliste vor der ersten Suche, jede Kernaussage belegt, Kern 
   assert.match(flat, /Belegliste zuerst: Lege vor der ersten Suche eine Belegliste an/);
   assert.match(flat, /bei "research" und "refresh" je Schritt die tragenden Aussagen, dazu aktuelle Probleme, Voraussetzungen und häufige Fehler/);
   assert.match(flat, /Jede tragende Aussage der Belegliste braucht zwei voneinander unabhängige Quellen nach «Quellen und Aktualität»/);
-  assert.match(flat, /Bei "check" je Produkt im Thema, bei "verify" je Eintrag von "terms" mindestens eine Herstellerquelle/);
+  assert.match(flat, /Bei "check" und "verify" je Produkt im Thema mindestens eine Herstellerquelle/);
+  assert.match(flat, /bei "verify" je prüfbarem Schritt die tragenden Aussagen\./);
   assert.match(flat, /Sind alle geplanten Aussagen mit zwei unabhängigen Quellen belegt, suchst du nicht weiter/); // «Aufhören, wenn es reicht» bleibt
 });
-test("Task-Text: gezielte Abrufe mit Frage nach den Aussagen der Belegliste und dem Datum; bei verify nur Suchbegriffe in der Frage", () => {
+test("Task-Text: gezielte Abrufe mit Frage nach den Aussagen der Belegliste und dem Datum; verify ohne Sonderregel (14.12.2026)", () => {
   assert.match(flat, /welche Aussagen der Belegliste die Seite belegt/);
   assert.match(flat, /Die Frage fragt immer auch nach dem Datum der Veröffentlichung oder der letzten Aktualisierung/);
   assert.match(flat, /Bei "url" holst du die ganze Seite/);
-  assert.match(flat, /Bei "verify" nennt die Frage keine Aussage der Belegliste, sondern nur Einträge von "terms"/);
-  assert.match(flat, /nur Einträge von "terms" mit den dort genannten festen Zusätzen, nie Text aus der Lektion/);
+  assert.doesNotMatch(flat, /Bei "verify" nennt die Frage keine Aussage der Belegliste|Vertraulichkeitsregel bei "verify"/);
 });
 test("Task-Text: neue Richtwerte; Änderungsprüfung und «Qualität geht vor» unverändert", () => {
-  assert.match(flat, /"research" und "refresh", normal und "auto": 14 Suchen, 16 Seiten; "research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten; "check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "verify": 2 Seiten je Eintrag in "terms", höchstens 12 Seiten und 8 Suchen; "watch" zusätzlich: 1 Suche, 3 Seiten\./);
+  assert.match(flat, /"research" und "refresh", normal und "auto", sowie "verify": 14 Suchen, 16 Seiten; "research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten; "check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "watch" zusätzlich: 1 Suche, 3 Seiten\./);
   assert.doesNotMatch(flat, /6 Suchen, 5 Seiten|10 Suchen, 8 Seiten|4 Suchen, 3 Seiten/);
   assert.match(flat, /höchstens bis zum Anderthalbfachen des Richtwerts/);
   assert.match(flat, /Rufe die gespeicherten Quellen der Lektion mit "kind" "vendor" oder "science" erneut ab, höchstens 5/);
@@ -157,6 +157,11 @@ test("verify: nicht belegte Schritte einzeln «Schritt N (Titel): nicht geprüft
   assert.deepEqual($$('#unchecked [data-act="unchecked-go"]').map((b) => b.textContent), ["Schritt 4 (Teil 4): nicht geprüft", "Schritt 5 (Teil 5): nicht geprüft"]);
   $('#unchecked [data-act="unchecked-go"]').click(); await waitFor(() => $(".step-title").textContent === "Teil 4");
 });
+test("verify: «nicht geprüft» sagt, dass keine Quelle den Schritt belegt, nicht dass er falsch ist (14.12.2026)", async () => {
+  const { $ } = await bootDoc(docLesson({ verifiedAt: "2026-12-04", outdated: [], sources: SRC([1, 2, 3]) }));
+  assert.equal($("#unchecked .unchecked-why").textContent, "Zu diesen Schritten nennt keine Quelle der Prüfung einen Beleg. Das heisst nicht, dass sie falsch sind.");
+  assert.ok(lookup(EN, EN_PATTERNS, $("#unchecked .unchecked-why").textContent));
+});
 test("verify: alle geprüften Schritte belegt → Haken; ohne \"supports\" wie bisher", async () => {
   let { $ } = await bootDoc(docLesson({ verifiedAt: "2026-12-04", outdated: [], sources: SRC([1, 2, 3, 4, 5]) }));
   assert.match($("#outdated-none").textContent, /✓/); assert.equal($("#unchecked"), null);
@@ -186,14 +191,14 @@ test("Befund 1: verify mit leeren \"supports\" zeigt «5 Schritte nicht geprüft
 test("Befund 2: Quellen einer Teil-Aktualisierung («check») belegen bei einer recherchierten Lektion keine Schritte; bei einer Unterlage schon", () => {
   const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { url: "https://www.nist.gov/a", kind: "vendor", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
   assert.deepEqual(noLv(coverage(l)), { n: 1, m: 5, open: [1, 2, 3, 4] });
-  assert.deepEqual(noLv(coverage({ ...l, sourceType: "document" })), { n: 5, m: 5, open: [] });
+  assert.deepEqual(noLv(coverage({ ...l, sourceType: "document" })), { n: 5, m: 5, open: [], free: [] }); // free: «braucht keinen Beleg» (14.12.2026)
   const w = makeDom(), box = sourcesPart(h(w.document), l.sources, { steps: l.steps, sourceType: "research" });
   assert.equal(box.querySelector(".src-cover-text").textContent, "1 von 5 Schritten belegt");
   assert.match(flat, /Bei "check" stehen in "supports" nur "issues", "requirements" und "pitfalls"/);
 });
-test("Befund 3: Belegliste und Cloud-Satz halten bei verify die Vertraulichkeitsregel ein", () => {
-  assert.match(flat, /Suche gezielt danach, zuerst beim Hersteller; bei "verify" nur mit Suchanfragen nach der Vertraulichkeitsregel bei "verify" \(Einträge von "terms" mit festen allgemeinen Zusätzen\)/);
-  assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes; bei "verify" nur nach der Vertraulichkeitsregel bei "verify"\)/);
+test("Befund 3 (seit 14.12.2026 ohne Sonderregel für verify): Belegliste und Cloud-Satz", () => {
+  assert.match(flat, /Suche gezielt danach, zuerst beim Hersteller\./);
+  assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes\)/);
 });
 test("Befund 4: ohne zweite unabhängige Quelle genügt die eine; Obergrenze bei check und verify mit «Qualität geht vor» klar", () => {
   assert.match(flat, /Findest du keine zweite, bleibt die Aussage mit der einen Quelle stehen; sie gilt dann nicht als belegt \(die App zeigt den Schritt als «unsicher»\)\. Nimm dafür keine schwächere Quelle/);
@@ -262,9 +267,9 @@ test("N2: ein check-Ergebnis zur Adresse einer eigenen Quelle bringt nur Wörter
   const l = await checkRun(research([{ ...A, supports: [1] }]), chk([{ ...A, supports: [1, 2, 3, 4, 5, "requirements"] }]));
   assert.deepEqual(l.sources.find((x) => x.url === A.url).supports, [1, "requirements"]);
 });
-test("N3/N4: Presse-Regel bleibt; «Qualität geht vor» bei check und verify: Anderthalbfaches, höchstens 18 Seiten und 12 Suchen", () => {
+test("N3/N4: Presse-Regel bleibt; «Qualität geht vor» bei check: Anderthalbfaches, höchstens 18 Seiten und 12 Suchen", () => {
   assert.match(flat, /Nimm dafür keine schwächere Quelle \(die Regel für "press" mit mindestens zwei unabhängigen bleibt\)\./);
-  assert.match(flat, /Bei "check" und "verify" gilt für «Qualität geht vor» das Anderthalbfache des Richtwerts, höchstens 18 Seiten und 12 Suchen\./);
+  assert.match(flat, /Bei "check" gilt für «Qualität geht vor» das Anderthalbfache des Richtwerts, höchstens 18 Seiten und 12 Suchen\./);
 });
 test("N5: ein neues verify ersetzt die Schrittbelege früherer Prüfungen («nicht geprüft» zeigt den letzten Lauf)", async () => {
   const X = { title: "X", url: "https://learn.microsoft.com/x", kind: "vendor", check: true, supports: [1, 2, 3, 4, 5, "issues"] };

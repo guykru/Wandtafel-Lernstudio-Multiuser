@@ -36,6 +36,13 @@ export function cleanOutdated(raw, lesson, sources) {
 
 // Schrittnummern der Stellen auf eine neue Schrittfolge umrechnen (map: alter Index → neuer, ab 0); weggefallene Schritte verlieren ihre Stellen.
 export const moveOutdated = (list, map) => arr(list).filter((x) => x && typeof x === "object" && Number.isInteger(x.step)).map((x) => ({ ...x, step: (map(x.step - 1) ?? -2) + 1 })).filter((x) => Number.isInteger(x.step) && x.step >= 1);
+// Schrittnummern (ab 1) wie "noClaim" auf eine neue Schrittfolge umrechnen; weggefallene Schritte fallen weg.
+export const moveSteps = (list, map) => arr(list).filter((k) => Number.isInteger(k)).map((k) => (map(k - 1) ?? -2) + 1).filter((k) => k >= 1);
+// "noClaim" aus dem Ergebnis von «verify»: nur prüfbare Schritte (ohne Bild, ohne Abzweigung) der gespeicherten Lektion, ohne veraltete Stelle.
+export function cleanNoClaim(raw, lesson, outdated = []) {
+  const steps = arr(lesson?.steps), old = new Set(arr(outdated).map((x) => x?.step));
+  return [...new Set(arr(raw).filter((k) => Number.isInteger(k) && k >= 1 && k <= steps.length && checkableStep(steps[k - 1]) && !old.has(k)))].sort((a, b) => a - b).slice(0, 16);
+}
 // Stellen des Schritts i (ab 0), die nicht ausgeblendet sind.
 export const visibleOutdated = (lesson, i) => arr(lesson?.outdated).filter((x) => x?.step === i + 1 && x.hidden !== true);
 // Wörtliche Fundstelle (keine Gross/Klein-Toleranz: die Markierung zeigt genau den Wortlaut der Unterlage).

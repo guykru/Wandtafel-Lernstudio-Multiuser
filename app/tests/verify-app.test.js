@@ -1,4 +1,4 @@
-// Recherche für eigene Unterlagen in der App: Knopf, Dialog mit Suchbegriffen, Auftrag; Anzeige nach Variante B.
+// Recherche für eigene Unterlagen in der App: Knopf, Auftrag (seit 14.12.2026 ohne Kasten); Anzeige nach Variante B.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { waitFor } from "./helpers.js";
@@ -17,75 +17,40 @@ test("Unterlage: «Gründlich recherchieren» steht in der Kopfzeile, auch mit e
   ({ $ } = await bootDoc(img)); assert.equal($('[data-act="research"]').hidden, false);
   ({ $ } = await bootDoc(docLesson({ sourceType: "website" }))); assert.equal($('[data-act="research"]').hidden, true);
 });
-test("Unterlage nach einer Prüfung: Knopf heisst «Aktualisieren», die bestätigten Begriffe sind vorbelegt (ohne neuen Vorschlag)", async () => {
-  const { $, $$, sample } = await bootDoc(docLesson({ verifiedAt: "2026-12-01", verifyTerms: ["Host Pool"], outdated: [] }));
+test("Unterlage nach einer Prüfung: Knopf heisst «Aktualisieren» und startet direkt mit den gespeicherten Begriffen (ohne Vorschlag)", async () => {
+  const { db, $, sample } = await bootDoc(docLesson({ verifiedAt: "2026-12-01", verifyTerms: ["Host Pool"], outdated: [] }));
   assert.equal($('[data-act="research"]').textContent, "Aktualisieren");
-  $('[data-act="research"]').click(); await tick(30);
-  assert.deepEqual($$('#verify-dialog [data-term]').map((b) => b.getAttribute("data-term")), ["Host Pool"]);
+  $('[data-act="research"]').click(); await waitFor(() => queued(db).length === 1);
+  assert.deepEqual(queued(db)[0].terms, ["Host Pool"]);
   assert.equal(sample.calls.length, 0);
 });
 
 // ---------- Dialog ----------
-test("Dialog: öffnet mit Fokus, zeigt Vorschlag, Escape schliesst und gibt den Fokus an den Knopf zurück", async () => {
-  const { win, $, $$ } = await bootDoc();
-  $('[data-act="research"]').click();
-  await waitFor(() => $$('#verify-dialog [data-term]').length === 2);
-  const dlg = $("#verify-dialog");
-  assert.equal(dlg.getAttribute("role"), "dialog");
-  assert.ok(dlg.contains(win.document.activeElement), "Fokus im Dialog");
-  assert.match(dlg.textContent, /Unterlage mit Recherche prüfen/);
-  assert.match(dlg.textContent, /Das bleibt/); assert.match(dlg.textContent, /Das kommt dazu/);
-  assert.match(dlg.textContent, /Das geht ins Web: nur diese Suchbegriffe/);
-  assert.match(dlg.textContent, /KI-Kontingent/);
-  assert.equal($$('#verify-dialog [data-act="term-remove"]')[0].getAttribute("aria-label"), "Begriff entfernen: Azure Virtual Desktop");
-  key(win, dlg, "Escape"); await tick();
+test("Kein Kasten mehr (Entscheid Guy, 14.12.2026): der Knopf startet die Prüfung direkt, ohne KI-Vorschlag für Suchbegriffe", async () => {
+  const { db, win, $, sample } = await bootDoc();
+  $('[data-act="research"]').focus(); $('[data-act="research"]').click(); await waitFor(() => queued(db).length === 1);
   assert.equal($("#verify-dialog"), null);
-  assert.equal(win.document.activeElement, $('[data-act="research"]'));
+  assert.equal(sample.calls.length, 0);
+  await tick(30); assert.equal(win.document.activeElement, $('[data-act="research"]'), "Fokus bleibt beim Knopf");
 });
-test("Dialog: Begriffe entfernen und ergänzen; Adressen werden mit Grund abgewiesen", async () => {
-  const { win, $, $$ } = await bootDoc();
-  $('[data-act="research"]').click(); await waitFor(() => $$('#verify-dialog [data-term]').length === 2);
-  $$('#verify-dialog [data-act="term-remove"]')[0].click(); await tick();
-  assert.deepEqual($$('#verify-dialog [data-term]').map((b) => b.getAttribute("data-term")), ["FSLogix Profile Container"]);
-  assert.ok($("#verify-dialog").contains(win.document.activeElement), "Fokus bleibt im Dialog");
-  const input = $("#verify-term");
-  input.value = "https://intern.firma.ch"; $('[data-act="term-add"]').click(); await tick();
-  assert.match($("#verify-msg").textContent, /Adressen/);
-  assert.equal($$('#verify-dialog [data-term]').length, 1);
-  input.value = "MSOnline PowerShell"; key(win, input, "Enter"); await tick();
-  assert.deepEqual($$('#verify-dialog [data-term]').map((b) => b.getAttribute("data-term")), ["FSLogix Profile Container", "MSOnline PowerShell"]);
-  assert.equal(input.value, "");
-});
-test("Dialog: ohne Begriff startet nichts; scheitert der Vorschlag, ist die Liste leer", async () => {
-  const { db, $, $$ } = await bootDoc(docLesson(), { answers: [] });
-  $('[data-act="research"]').click(); await tick(40);
-  assert.equal($$('#verify-dialog [data-term]').length, 0);
-  $('[data-act="verify-start"]').click(); await tick(30);
-  assert.match($("#verify-msg").textContent, /Gib mindestens einen Suchbegriff an\./);
-  assert.equal(queued(db).length, 0);
-});
-test("Recherche starten: Auftrag verify mit genau den bestätigten Begriffen, ohne Text der Unterlage; Dialog zu, Fokus auf dem Knopf", async () => {
-  const { db, win, $, $$ } = await bootDoc();
-  $('[data-act="research"]').click(); await waitFor(() => $$('#verify-dialog [data-term]').length === 2);
-  $$('#verify-dialog [data-act="term-remove"]')[1].click(); await tick();
-  $('[data-act="verify-start"]').click(); await waitFor(() => queued(db).length === 1);
+test("Recherche starten: Auftrag verify ohne Text der Unterlage, nur mit den gespeicherten Begriffen (hier keine)", async () => {
+  const { db, $ } = await bootDoc();
+  $('[data-act="research"]').click(); await waitFor(() => queued(db).length === 1);
   const q = queued(db)[0];
   assert.equal(q.type, "verify"); assert.equal(q.first, true); assert.equal(q.lessonId, "l1");
-  assert.deepEqual(q.terms, ["Azure Virtual Desktop"]);
+  assert.deepEqual(q.terms, []);
   assert.deepEqual(Object.keys(q).filter((k) => !["id", "status", "createdAt"].includes(k)).sort(), ["first", "language", "lessonId", "mode", "terms", "type"]);
   await tick(30);
-  assert.equal($("#verify-dialog"), null);
-  assert.equal(win.document.activeElement, $('[data-act="research"]'));
   assert.notEqual($('[data-act="research"]').textContent, "Gründlich recherchieren", "wartet oder läuft");
 });
-test("gescheiterte Prüfung: der Grund steht in der Lektion, «Nochmals versuchen» öffnet den Dialog mit denselben Begriffen (Prüfer 3.12.2026)", async () => {
+test("gescheiterte Prüfung: der Grund steht in der Lektion, «Nochmals versuchen» startet denselben Auftrag neu (seit 14.12.2026 ohne Kasten)", async () => {
   const fail = { id: "q9", type: "verify", lessonId: "l1", terms: ["AVD"], status: "error", error: "Keine vertrauenswürdige Quelle gefunden.", createdAt: NOW.toISOString() };
   const { db, $ } = await bootDoc(docLesson(), { queue: [fail] });
   assert.equal($('[data-act="research"]').textContent, "Nochmals versuchen");
   assert.match($("#research-fail").textContent, /^Prüfung fehlgeschlagen: Keine vertrauenswürdige Quelle gefunden\./);
-  $('[data-act="research"]').click(); await waitFor(() => $("#verify-dialog [data-term]"));
-  assert.deepEqual([...$("#verify-dialog").querySelectorAll("[data-term]")].map((b) => b.getAttribute("data-term")), ["AVD"]);
-  assert.equal(db.data.get("queue/q9").status, "error", "noch nichts gestartet");
+  $('[data-act="research"]').click(); await waitFor(() => db.data.get("queue/q9")?.status === "open");
+  assert.deepEqual(db.data.get("queue/q9").terms, ["AVD"]);
+  assert.equal(queued(db).length, 1, "kein zweiter Auftrag");
 });
 test("Warteschlange auf der Wandtafel: der Auftrag heisst «Unterlage prüfen» mit dem Titel der Lektion", async () => {
   const q = { id: "q9", type: "verify", lessonId: "l1", terms: ["AVD"], status: "open", createdAt: NOW.toISOString() };
@@ -103,7 +68,7 @@ const toStep = async (win, $, n) => { win.document.querySelectorAll("#steps butt
 
 test("Kopf: Abzeichen mit Datum, «2 Stellen veraltet» mit Sprung zum Schritt; ohne Stelle «Keine veraltete Stelle gefunden»", async () => {
   let { $, $$ } = await bootDoc(checked());
-  assert.equal($(".frame .lesson-meta .badge").textContent, "Eigene Unterlage · geprüft am 03.12.2026");
+  assert.equal($(".frame .lesson-meta .badge").textContent, "Eigene Unterlage · recherchiert am 03.12.2026");
   assert.equal($("#outdated summary").textContent, "2 Stellen veraltet");
   const go = $$('#outdated [data-act="outdated-go"]');
   assert.deepEqual(go.map((b) => b.textContent), ["Schritt 2: Host Pool → Hostpool", "Schritt 4: Benutzer → Benutzerkonto"]);
@@ -193,7 +158,7 @@ test("Wandtafel: geprüfte Unterlage mit gelbem Rahmen und «2 veraltet» am Bla
   const g = $('svg.map [data-id="l1"]');
   assert.ok(g.classList.contains("researched"));
   assert.equal(g.querySelector(".old-mark text").textContent, "2 veraltet");
-  assert.match(g.getAttribute("aria-label"), /eigene Unterlage – geprüft, 2 veraltet/);
+  assert.match(g.getAttribute("aria-label"), /eigene Unterlage – recherchiert, 2 veraltet/);
 });
 test("Ruhige Darstellung: an den Markierungen ist keine Animation und kein Übergang", async () => {
   const { readFileSync } = await import("node:fs");

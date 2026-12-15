@@ -1,5 +1,5 @@
 // Ansicht «Karteikarten»: «Zeig mir, wo», durchblättern oder wiederholen, Karten bearbeiten. Bekommt von der App ein Paket (ctx).
-import { dueCards, nextDue, rate, cardKey, dueSummary } from "./review.js";
+import { dueCards, nextDue, rate, cardKey, dueSummary, ratingLog } from "./review.js";
 import { renderCards, renderReview } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderCardEditor } from "./card-editor.js";
@@ -75,6 +75,7 @@ export function showCards(ctx) {
   safe(() => store.listProgress(), {}).then((progress) => {
     if (state.current !== cur || !box.isConnected) return;
     const states = { ...(progress[cur.id]?.cards ?? {}) };
+    const saving = ratingLog();
     const two = (n) => String(n).padStart(2, "0");
     const after = () => { const t = nextDue(cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
     // Schwierige Karten: mehrmals nicht gewusst, mit Sprung zum passenden Schritt
@@ -95,6 +96,8 @@ export function showCards(ctx) {
       whenKnown: (i) => rate(states[cardKey(cards[i])], true, now(), store.capFor?.(cur.id, now()))?.due, // Termin neben «Gewusst», bevor bewertet ist
       onLeft: (n) => tabs.dot("cards-due", n),
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
-      onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now(), store.capFor?.(cur.id, now())); store.rateCard(cur.id, key, known).catch(() => {}).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
+      onRate: (i, known, unsaved) => { const key = cardKey(cards[i]), was = states[key], put = (v) => { if (v === undefined) delete states[key]; else states[key] = v; showHard(); }; states[key] = rate(was, known, now(), store.capFor?.(cur.id, now()));
+        // nicht gespeichert: der Stand bleibt der alte, die Karte bleibt fällig (elfte Prüfung, C-2); eine spätere, gespeicherte Bewertung derselben Karte bleibt gültig (N-3)
+        saving(key, was, () => store.rateCard(cur.id, key, known), { unsaved, restore: put, reread: () => store.listProgress({ fresh: true }).then((p) => put(p?.[cur.id]?.cards?.[key])) }).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
   });
 }

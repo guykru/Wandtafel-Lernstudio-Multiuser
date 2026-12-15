@@ -4,7 +4,7 @@ import { renderScene, revealAll } from "./scene.js";
 import { boardAnswerFull } from "./board-answer.js";
 import { understoodBox } from "./ask-context.js";
 import { branchAt } from "./branch-view.js";
-import { claudeBusy, WORKING } from "./claude-busy.js";
+import { claudeBusy, WORKING, limited, timeoutText } from "./claude-busy.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
 // canBranch(): darf die Antwort als Schritte an die Tafel (Idee 1)? showBranch({ at, steps, question }): zeigt sie dort als Entwurf.
@@ -31,14 +31,14 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
         const { at, base } = branchAt(lesson, stepIndex());
         say("Die Antwort wird an die Tafel gezeichnet …");
         try {
-          const { steps, understood, readings } = await boardAnswerFull(sample, { lesson, stepIndex: base, question, profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), max: roomFor() });
+          const { steps, understood, readings } = await limited(() => boardAnswerFull(sample, { lesson, stepIndex: base, question, profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), max: roomFor() }));
           if (!onLesson(cur) || !noteBox.isConnected) return;
           if (askInput.value === question) askInput.value = "";
           showBranch({ at, base, steps, question: question.trim(), understood, readings });
           return;
-        } catch (e) { if (["rate_limited", "not_granted"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze
+        } catch (e) { if (["rate_limited", "not_granted", "ai_timeout"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze; Zeitlimit: melden, nicht still einen zweiten Aufruf beginnen (elfte Prüfung, C-4)
       }
-      const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
+      const answer = await limited(() => askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null }));
       lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
       if (!onLesson(cur) || !noteBox.isConnected) return; // die Ansicht wurde inzwischen neu aufgebaut
       say("");
@@ -62,7 +62,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       if (askInput.value === question) { askInput.value = ""; if (mine) dictation.fresh?.(); } // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes; ein weiteres Diktat beginnt von vorn
       // Ein Mikrofon (hier, «Tafel erklären», «Aufbauen») bringt die vorgelesene Antwort zum Schweigen (Prüfung 5.12. Abend, Klein)
       speakHushable(cur, voice, [{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
-    } catch (e) { if (onLesson(cur)) { say(messageOf(e)); if (fromField && mine && askInput.value === question) dictation.fresh?.(question); /* die Frage steht noch im Feld: das Diktat hängt wieder an */ } }
+    } catch (e) { if (onLesson(cur)) { say(timeoutText(e, messageOf)); if (fromField && mine && askInput.value === question) dictation.fresh?.(question); /* die Frage steht noch im Feld: das Diktat hängt wieder an */ } }
     finally { if (asking) { claudeBusy.free(cur.id, "ask"); setTimeout(() => cur.tryIdle?.(), 0); /* eine wartende Fassung erscheint, sobald nichts mehr läuft (Prüfung 8) */ } asking = false; }
   };
   // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung

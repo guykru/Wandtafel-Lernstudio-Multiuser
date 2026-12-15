@@ -160,7 +160,7 @@ export function confusePart(ctx, cur, lesson) {
     }
     const c = round[at], sides = Math.random() < 0.5 ? [c.wrong, c.right] : [c.right, c.wrong];
     const q = h("p", { class: "mc-q hand", translate: "no", text: c.q }), count = h("p", { class: "meta", text: `Paar ${at + 1} von ${round.length}` });
-    const pair = h("div", { class: "confuse-pair", role: "group", "aria-label": "Welche Antwort passt?", translate: "no" });
+    const pair = h("div", { class: "confuse-pair", role: "group", "aria-label": "Welche Antwort passt?", "data-ui-label": "", translate: "no" }); // data-ui-label: der Name der Gruppe wird übersetzt, die Antworten nicht (elfte Prüfung, C-6)
     const bar = h("div", { class: "controls" });
     const buttons = sides.map((t) => h("button", { type: "button", text: t, onclick: (ev) => {
       if (ev?.detail > 1) return;
@@ -218,7 +218,7 @@ export function mnemonicNode(ctx, cur, lesson, card, key) {
     busy = true; msg.textContent = "Die KI zeichnet ein Merkbild …";
     const had = root.contains(doc.activeElement);
     try {
-      const r = await sample(buildMnemonicPrompt({ front: textOf(card.front), back: textOf(card.back), title: lesson.title, language: languageOf(lesson) }), { modelTier: "default", cache: false, usage: "Merkbild" });
+      const r = await sample(buildMnemonicPrompt({ front: textOf(card.front), back: textOf(card.back), title: lesson.title, lesson, profile: ctx.profile?.(lesson), language: languageOf(lesson) }), { modelTier: "default", cache: false, usage: "Merkbild" });
       const m = parseMnemonic(r?.text);
       if (!m) { msg.textContent = "Daraus ist kein brauchbares Bild geworden. Versuch es nochmals."; return; }
       await write(ctx, cur, (x) => setMnemonic(x, key, m)); msg.textContent = ""; draw(had ? "again" : "");

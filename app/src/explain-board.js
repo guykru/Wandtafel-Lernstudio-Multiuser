@@ -8,6 +8,7 @@ import { sceneOf, parseLessonText } from "./schema.js";
 import { flat } from "./explain.js";
 import { miniBoard, elementNode } from "./board-mini.js";
 import { rebuildSteps, stepPicker, stepSig } from "./rebuild.js";
+import { kidsRule } from "./pico.js";
 
 const named = (e) => (e?.type === "box" || e?.type === "icon") && String(e.label ?? "").trim() !== "";
 const NAMES = { synonyms: true, sub: true };
@@ -29,7 +30,7 @@ export function explained(text, elements) {
 }
 const relName = (a, byId) => `${flat(byId.get(a.from)?.label)} → ${flat(byId.get(a.to)?.label)}`; // Beschriftungen und ids stammen aus der Lektion (Prüfung 5.12.2026, Befund 10)
 
-export function buildExplainBoardPrompt({ lesson, stepIndex, text, language = "de", clear = false }) {
+export function buildExplainBoardPrompt({ lesson, stepIndex, text, profile = "", language = "de", clear = false }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0], els = sceneOf(lesson, stepIndex).elements, byId = new Map(els.map((e) => [e.id, e]));
   const arrows = els.filter((e) => e.type === "arrow" && named(byId.get(e.from)) && named(byId.get(e.to)));
   return [
@@ -42,6 +43,7 @@ export function buildExplainBoardPrompt({ lesson, stepIndex, text, language = "d
     '- "relations": jede Beziehung oben genau einmal. "ok": true, wenn die Erklärung sagt, was dort läuft oder wozu sie nötig ist, und das stimmt; sonst false. Synonyme und eigene Worte zählen.',
     '- "note": höchstens 20 Wörter. Bei ok: was gut erklärt ist. Sonst: was fehlt oder nicht stimmt, als Frage, die zum Nachdenken bringt (die Lösung nicht verraten).',
     '- "tip": ein Satz, wie die Erklärung besser würde. Nenne keine ids im Text.',
+    kidsRule(lesson, profile),
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jeder Satz macht genau eine Aussage, wörtlich und ohne Redewendungen." : "",
   ].filter(Boolean).join("\n");
@@ -93,7 +95,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     if (!sample || !arrows.length) return;
     const mine = ++asking; msg.textContent = "Die KI prüft deine Erklärung …"; checking++;
     try {
-      const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false, usage: "Erklär es selbst" });
+      const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, profile: ctx.profile?.(lesson), language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false, usage: "Erklär es selbst" });
       if (mine !== asking || !done) return;
       feedback = parseExplainBoard(r?.text, elements);
     } catch { /* ohne Rückmeldung der KI bleibt die Auswertung der Tafel */ } finally { checking--; }

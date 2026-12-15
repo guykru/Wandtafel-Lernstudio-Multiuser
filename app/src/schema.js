@@ -54,7 +54,7 @@ export const blockedSource = (url) => {
   // Kopien bei archive.today (archive.ph/is/…) und im Google-Cache, die die gesperrte Adresse im Pfad oder in q=cache: tragen (Prüfung 15)
   let raw = String(url); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ } // auch kodierte Adressen (Nachprüfung 15)
   const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
-    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1]
+    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:/.@]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] /* Kennung ohne Punkt: «host:443» ist keine Kennung (N-2) */
       : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
         : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/(?:s\/)?([^\s?#]+)/i.exec(raw)?.[1] // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16), auch ohne /s/ (Prüfung 9)
           : /(^|\.)cdn\.ampproject\.org$/.test(host) ? AMP_PATH.exec(raw.replace(/^https?:\/\/[^/?#]*/i, ""))?.[1] : null; // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Adresse> (Prüfung 8)
@@ -80,6 +80,7 @@ function carried(url, asTexts = false) {
   if (asTexts) return texts.map((t) => t.normalize("NFKC"));
   for (const t of texts.slice(0, 1).concat(texts.slice(2))) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
+    for (const m of t.matchAll(/\/https?\/(?:[^/?#@\s]*@)?((?:[a-z0-9-]+\.)+[a-z]{2,})\.?(?=[/?#:]|$)/gi)) hosts.push(m[1]); // Übersetzer in der Pfadform: …/proxy_u/en-de.de/https/en.wikipedia.org/… (turbopages; elfte Prüfung, A-8); auch mit Schlusspunkt, Port oder Benutzerteil (N-2)
     if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
     const search = /(?:^|\/)search\/?$/i.test(t.split(/[?#]/)[0]) && !/[?&]btnI=/i.test(t); // Suchseite (…/search?q=): q= ist die Suche, keine Umleitung (Prüfung 5.12. Abend); «Auf gut Glück» (btnI) springt aber auf den Treffer (Prüfer)
     for (const m of t.matchAll(search ? /[?&](?:u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi : /[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
@@ -551,10 +552,12 @@ export function coverage(lesson) {
   const sources = arr(lesson?.sources).filter(isObj);
   if (!sources.some((s) => Array.isArray(s.supports) && proves(s, lesson))) return null; // nur Belege, die zählen, lösen die Zählung aus (Nachprüfung N1)
   const hit = new Set(sources.filter((s) => proves(s, lesson)).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
-  const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
+  // eigene Unterlage: Schritte ohne Sachaussage («braucht keinen Beleg», 14.12.2026) zählen nicht mit, ausser eine Quelle belegt sie doch
+  const free = lesson?.sourceType === "document" ? new Set(arr(lesson?.noClaim).filter((k) => Number.isInteger(k) && !hit.has(k)).map((k) => k - 1)) : new Set();
+  const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s, i]) => isObj(s) && !s.image && !s.branch && !free.has(i)).map(([, i]) => i);
   const open = counted.filter((i) => !hit.has(i + 1));
   // levels: Ampel je gezähltem Schritt («belegt», «unsicher»: nur eine Quelle, «nicht belegt»), siehe source-trust.js
-  if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel
+  if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open, free: [...free].sort((a, b) => a - b) }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel; free: ohne Beleg nötig (Index ab 0)
   // n zählt mit Ampel nur «belegt» (grün): die Kopfzeile nennt dieselbe Zahl wie die Ampel darunter (Prüfung 7); open bleibt «ohne jede Quelle»
   const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted); // jede Quelle zählt als eine, auch bei einem Thema, das nicht umstritten ist (Entscheid Guy, 11.12.2026)
   return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels };
@@ -669,7 +672,9 @@ export function validateLesson(raw) {
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
   // Veraltete Stellen wandern wie die Belege mit; ein weggefallener oder nicht vorhandener Schritt nimmt seine Stelle mit (Prüfung 5.12.2026, Klein)
   const outdated = base.outdated.map((x) => ({ ...x, step: newAt.get(x.step) ?? 0 })).filter((x) => x.step >= 1 && x.step <= steps.length);
-  return { lesson: withSupports({ ...base, steps, outdated }, rawSources, newAt), problems };
+  // «braucht keinen Beleg» (14.12.2026): Schritte einer Unterlage ohne prüfbare Sachaussage (Überblick, Zusammenfassung, eigene Entscheide), vom Task gemeldet
+  const nc = [...new Set(arr(r.noClaim).filter((k) => Number.isInteger(k)).map((k) => newAt.get(k) ?? 0))].filter((k) => k >= 1 && k <= steps.length && isObj(steps[k - 1]) && !steps[k - 1].image && !steps[k - 1].branch).sort((a, b) => a - b);
+  return { lesson: withSupports({ ...base, steps, outdated, ...(nc.length ? { noClaim: nc } : {}) }, rawSources, newAt), problems };
 }
 // Eigener Abschnitt (Abzweigung) nach «Ganze Lektion gründlich recherchieren» (i ab 0): "ok" = belegt (zwei voneinander unabhängige Quellen, wie bei jedem
 // Schritt; Entscheid Guy, 11.12.2026), "unsure" = nur eine unabhängige Quelle, "" = keine Quelle oder kein eigener Abschnitt (Prüfung 12.12.2026: vorher genügte eine).

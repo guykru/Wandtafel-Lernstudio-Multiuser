@@ -25,7 +25,9 @@ export const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wik
 // Kurzadressen der gesperrten Seiten (Prüfung 13); seit Prüfung 16 auch wikipedia.com und Nebenadressen von Reddit
 export const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.com", "redditmedia.com", "reddit.app.link"];
 // Spiegel der gesperrten Seiten (Prüfung vom 5.12.2026, Nachmittag)
-export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com"];
+export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com",
+  // elfte Prüfung (A-8, B-7): weitere Kopien und Auszüge von Wikipedia, Lese-Kopien von Reddit, Druckansicht von Stack Overflow / Stack Exchange
+  "wikizero.org", "wikibrief.org", "second.wiki", "zxc.wiki", "everybodywiki.com", "wikimonde.com", "dbpedia.org", "unddit.com", "reveddit.com", "removeddit.com", "safereddit.com", "rdt.li", "stackprinter.appspot.com"];
 // Endung aus Buchstaben oder in Punycode («xn--p1ai» für .рф): Umlaut- und kyrillische Adressen werden in Punycode gespeichert (Prüfung 7)
 const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/;
 const puny = (host) => { if (/^[a-z0-9.-]*$/.test(host)) return host; try { return new URL(`https://${host}/`).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };
@@ -123,15 +125,17 @@ const SECOND_PAIR = ["go.jp", "ne.jp", "go.kr", "re.kr", "gouv.fr", "nhs.uk", "s
 const COPY_PATH = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "smry.ai"];
 const REDIRECTS = [[/^google\.[a-z.]+$/, /^\/url\?/i, "q|url"], [/^(?:[a-z0-9-]+\.)?bing\.com$/, /^\/ck\/a\?/i, "u"], [/^duckduckgo\.com$/, /^\/l\/?\?/i, "uddg"],
   [/^lm?\.facebook\.com$/, /^\/l\.php\?/i, "u"], [/^translate\.yandex\.[a-z.]+$/, /^\/translate\/?\?/i, "url"]];
-export const AMP_PATH = /^\/(?:c|v|i|wp)\/(?:s\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?)$/i;
-const hostLike = (v) => /^(?:https?:\/\/)?(?:[^/@\s]*@)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+(?:[:/?#]|$)/i.test(String(v ?? "")); // beginnt mit einem Hostnamen mit Punkt
+// Hostname in einer getragenen Adresse: auch mit Benutzerteil, Schlusspunkt und Port (Nachprüfung 11, N-2); new URL() liest ihn danach einheitlich.
+const IN_HOST = String.raw`(?:[^/?#@\s]*@)?(?:[a-z0-9-]+\.)+[a-z]{2,}\.?(?::\d+)?`;
+export const AMP_PATH = new RegExp(String.raw`^\/(?:c|v|i|wp)\/(?:s\/)?(${IN_HOST}(?:[/?#]\S*)?)$`, "i");
+const hostLike = (v) => /^(?:https?:\/\/)?(?:[^/@\s]*@)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+\.?(?:[:/?#]|$)/i.test(String(v ?? "")); // beginnt mit einem Hostnamen mit Punkt
 function carriedUrl(url) {
   const host = hostOf(url).replace(/^www\./, ""); let raw = String(url ?? ""); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ }
   const tail = raw.replace(/^https?:\/\/[^/?#]*/i, ""), abs = (v) => (v ? (/^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`) : "");
   if (host === "web.archive.org" || host === "archive.org") return abs(/^\/web\/[^/]*\/(.+)$/i.exec(tail)?.[1]);
-  if (/^archive\.(ph|is|today|li|vn|fo|md)$/.test(host)) return abs(/(https?:\/\/\S+)$/i.exec(tail)?.[1] ?? /^\/(?:[^/]+\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
-  if (COPY_PATH.includes(host)) return abs(/^\/(?:proxy\/?\?[^#]*?(?:url|q)=)?(https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
-  if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
+  if (/^archive\.(ph|is|today|li|vn|fo|md)$/.test(host)) return abs(/(https?:\/\/\S+)$/i.exec(tail)?.[1] ?? new RegExp(String.raw`^\/(?:[^/]+\/)?(${IN_HOST}(?:\/.*)?)$`, "i").exec(tail)?.[1]);
+  if (COPY_PATH.includes(host)) return abs(new RegExp(String.raw`^\/(?:proxy\/?\?[^#]*?(?:url|q)=)?(https?:\/\/\S+|${IN_HOST}(?:\/.*)?)$`, "i").exec(tail)?.[1]);
+  if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/.@]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^translate\.google\.[a-z.]+$/.test(host)) return abs(/[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^google\.[a-z.]+$/.test(host) && /^\/amp\//i.test(tail)) { const v = /^\/amp\/(?:s\/)?([^\s?#]+)/i.exec(tail)?.[1] ?? ""; return hostLike(v) ? abs(v) : ""; }
   // Reine Umleitungen tragen die Seite in der Abfrage: dieselbe Seite direkt und über die Umleitung ist ein Herausgeber, nicht zwei (Prüfung 9).
@@ -140,6 +144,8 @@ function carriedUrl(url) {
     if (host.endsWith("bing.com")) { try { const d = /^a1/.test(v) ? atob(v.slice(2).replace(/-/g, "+").replace(/_/g, "/")) : ""; return hostLike(d) ? abs(d) : ""; } catch { return ""; } }
     return hostLike(v) ? abs(v) : ""; // nur eine Adresse mit Hostnamen; «q=foo» ist ein Suchwort, kein Herausgeber (Nachprüfung 9)
   }
+  // Yandex-Übersetzer in der Pfadform: translated.turbopages.org/proxy_u/<Sprachen>/https/<Seite> (elfte Prüfung, A-8)
+  if (host === "turbopages.org" || host.endsWith(".turbopages.org")) { const m = new RegExp(String.raw`^\/proxy_u\/[^/]+\/(https?)\/(${IN_HOST}(?:[/?#]\S*)?)$`, "i").exec(tail); if (m) return `${m[1].toLowerCase()}://${m[2]}`; }
   // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Seite> (Prüfung 8)
   if (host === "cdn.ampproject.org" || host.endsWith(".cdn.ampproject.org")) { const m = AMP_PATH.exec(tail); if (m) return abs(m[1]); }
   for (const end of [".translate.goog", ".cdn.ampproject.org"]) if (host.endsWith(end)) return abs(host.slice(0, -end.length).replace(/--/g, "\u0000").replace(/-/g, ".").replace(/\u0000/g, "-"));
@@ -159,11 +165,13 @@ export function siteOf(url) {
 
 // Herausgeber für die Zählung (Prüfung 12.12.2026). Zweitadressen desselben Hauses zählen als ein Herausgeber (bewusst kurze, feste Liste).
 const ALIAS = { "bbc.co.uk": "bbc.com", "youtu.be": "youtube.com", "azure.com": "microsoft.com", "office.com": "microsoft.com", "windows.com": "microsoft.com", "microsoft365.com": "microsoft.com",
-  "cloud.com": "citrix.com", "netscaler.com": "citrix.com", "googleblog.com": "google.com" };
+  "cloud.com": "citrix.com", "netscaler.com": "citrix.com", "googleblog.com": "google.com",
+  "visualstudio.com": "microsoft.com", "aka.ms": "microsoft.com", "android.com": "google.com", "fedoraproject.org": "redhat.com" }; // elfte Prüfung, A-9: häufige Nebenadressen desselben Herstellers
 // Schwestertitel eines Verlags haben eine gemeinsame Redaktion und zählen als ein Herausgeber (Entscheid Guy, 13.12.2026); bewusst kurze, feste Liste von Schweizer Verlagen.
 const HOUSES = { "tamedia.ch": ["tagesanzeiger.ch", "bernerzeitung.ch", "derbund.ch", "bazonline.ch", "20min.ch", "20minutes.ch", "24heures.ch", "tdg.ch", "lematin.ch", "sonntagszeitung.ch", "fuw.ch", "bilan.ch", "zsz.ch", "thunertagblatt.ch", "bielertagblatt.ch", "langenthalertagblatt.ch", "landbote.ch", "zuonline.ch"],
   "chmedia.ch": ["aargauerzeitung.ch", "luzernerzeitung.ch", "tagblatt.ch", "bzbasel.ch", "solothurnerzeitung.ch", "limmattalerzeitung.ch", "watson.ch", "grenchnertagblatt.ch", "oltnertagblatt.ch"],
-  "ringier.ch": ["blick.ch", "handelszeitung.ch", "beobachter.ch", "schweizerillustrierte.ch"] };
+  "ringier.ch": ["blick.ch", "handelszeitung.ch", "beobachter.ch", "schweizerillustrierte.ch"],
+  "srgssr.ch": ["srf.ch", "rts.ch", "rsi.ch", "rtr.ch", "swissinfo.ch"] }; // SRG: ein Haus (elfte Prüfung, A-9)
 for (const [root, titles] of Object.entries(HOUSES)) for (const t of titles) ALIAS[t] = root;
 // Ämter derselben Verwaltung zählen als ein Herausgeber (admin.ch, europa.eu: schon eine Zeile; «ons.gov.uk» und «bmf.gv.at» haben drei Teile)
 const ADMIN = /(?:^|\.)(gov\.uk|gv\.at)$/;

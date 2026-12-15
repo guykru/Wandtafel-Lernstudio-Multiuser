@@ -182,7 +182,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   applyCalm(calmOn());
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
   // Vorwissen und Interessen gehen zusammen als Profil in die Erzeugung.
-  const profile = (l) => profileOf(state.settings, l);
+  const profile = (l) => profileOf(state.settings, l), readerProfile = (l) => profileOf(state.settings, kidsMode(state.settings) ? null : l); // Hilfen in der Lektion: im Modus «Kinder» immer die Altersgruppe, auch in einer freigegebenen Lektion der Erwachsenen (N-8)
   // Merkliste
   let later = [];
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
@@ -223,7 +223,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   } });
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"), ...EXTRA_MODES.map(([id, label]) => purposeBtn(id, label)));
   let lock = null; const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) { const p = b.getAttribute("data-purpose"); b.setAttribute("aria-pressed", p === purposeOf(state.settings) ? "true" : "false"); b.hidden = !["explore", "learn"].includes(p) && !shownModes(state.settings).some(([m]) => m === p); } doc.documentElement.classList.toggle("kids-mode", purposeOf(state.settings) === "kids"); lock?.sync(); if (settingsLoaded) markLock(win, state.settings); /* zusätzliche Modi nur, wenn in den Einstellungen aktiviert */ if (!learnMode()) markDue(nav.querySelector('a[href="#karten"]'), 0); }; // «Entdecken»: keine Zahl fälliger Karten am Reiter (neunte Prüfung, E3)
-  nav.appendChild(purposeBox); applyPurpose(); lock = createKidsLock({ h, doc, win, nav, view, state, store, keepSetting, applyPurpose, now, safe, route: () => route(), allLessons: () => allLessons(), cardsOf: (l) => cardsOf(l), stop: () => stopCurrent(), closeQuick: () => quick.hide() }); lock.sync(); // gleich gesperrt, nicht erst nach dem Laden der Lektionen; Eltern-Sperre des Kinder-Modus (kids-lock-view.js)
+  nav.appendChild(purposeBox); applyPurpose(); lock = createKidsLock({ h, doc, win, nav, view, state, store, keepSetting, applyPurpose, now, safe, route: () => route(), allLessons: () => visibleLessons() /* ungefiltert wie Pico: kidsMayOpen entscheidet (B-4) */, cardsOf: (l) => cardsOf(l), stop: () => stopCurrent(), closeQuick: () => quick.hide() }); lock.sync(); // gleich gesperrt, nicht erst nach dem Laden der Lektionen; Eltern-Sperre des Kinder-Modus (kids-lock-view.js)
   const languageOf = (lesson) => cleanLanguage(lesson?.language ?? lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
   const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
@@ -251,10 +251,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (fn) { ev.preventDefault(); fn(); }
   });
 
-  async function safe(fn, fallback) {
+  async function safe(fn, fallback, ms = 10000) { // ms: Zeitlimit; das Lesen einer ganzen Lektion bekommt 30 Sekunden (Nachprüfung 11, N-6)
     let timer;
     try {
-      return await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej({ code: "timeout" }), 10000); })]);
+      return await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej({ code: "timeout" }), ms); })]);
     } catch { return fallback; } finally { clearTimeout(timer); }
   }
   // Fingerabdruck einer Lektion: Inhalt der Schritte, unabhängig von der Reihenfolge der Felder (die Datenbank sortiert sie um).
@@ -262,7 +262,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
-  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null, l.excluded ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
+  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.noClaim ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null, l.excluded ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
   let undo = null; const visibleLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
@@ -330,13 +330,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   const onLesson = (cur) => state.current === cur && where() === "#lektion";
 
-  const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
+  const LOAD_FAILED = "Die Lektion konnte nicht geladen werden. Versuch es nochmals.", INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
   async function openLesson(id, { play = false, flash = "", startAt, startLine, focusPlay = false, keep = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
     if (lock.denies(id)) return; const mine = ++opening, from = where(); // bei zwei schnellen Klicks zählt der letzte; gesperrter Kinder-Modus: nur freigegebene Lektionen
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
-    const lesson = await loadLesson(id);
-    if (mine !== opening) return;
+    const lesson = await safe(() => loadLesson(id), undefined, 30000);
+    if (mine !== opening) return; band("lesson-failed", lesson === undefined ? [LOAD_FAILED] : null); if (lesson === undefined) return; // Lesefehler oder Zeitlimit: Meldung, die Ansicht und der Fokus bleiben (elfte Prüfung, C-3)
     if (!lesson && keep) return false; // keep: die offene Lektion bleibt, der Aufrufer meldet es («Wo bin ich?»)
     if (!lesson) { stopCurrent(); state.current = null; if (win.location.hash === "#lektion") showLesson(); return; } // weg: die laufende verstummt trotzdem
     if (where() !== from && where() !== "#lektion") return; // während des Ladens zu einer anderen Ansicht gewechselt: dort bleiben, auch state.current (Prüfung 6.12.2026, Prüfung 7)
@@ -352,14 +352,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { where, showCards: () => showCards(), baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { if (dictTarget && dictTarget !== t) dictTarget.state?.("idle", "taken"); dictTarget = t; dictation.fresh?.(); }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue, fetchBlob: (id) => fetchBlob(id) };
+  const lessonCtx = { where, showCards: () => showCards(), baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile: readerProfile, lessonProfile: profile, safe, sample, setDictTarget: (t) => { if (dictTarget && dictTarget !== t) dictTarget.state?.("idle", "taken"); dictTarget = t; dictation.fresh?.(); }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue, fetchBlob: (id) => fetchBlob(id) };
   function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) { const n = [...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((x) => !x.closest("[hidden]")) ?? view, d = n.closest?.("details:not([open])"), sum = d?.querySelector("summary"); (sum && n !== sum ? sum : n).focus({ preventScroll: true }); } } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
   // Karten einer bestimmten Lektion wiederholen (aus «Heute fällig», wenn die gemischte Wiederholung aus ist)
-  const reviewLesson = async (id) => { const lesson = await loadLesson(id); if (!lesson) return; stopCurrent(); state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) }; remember(id); if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten"; };
-  const cardsCtx = { sample, clearMode, calmOn, languageOf, baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win };
+  const reviewLesson = async (id) => { const lesson = await safe(() => loadLesson(id), undefined, 30000); band("lesson-failed", lesson === undefined ? [LOAD_FAILED] : null); if (!lesson) return; stopCurrent(); state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) }; remember(id); if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten"; };
+  const cardsCtx = { sample, profile: readerProfile, clearMode, calmOn, languageOf, baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win };
   function showCards() { const had = view.contains(doc.activeElement); mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) view.focus({ preventScroll: true }); } // Anstoss aus der Ansicht: der Fokus bleibt nach dem Neuaufbau darin (Prüfung 15)
   // Gemischte Wiederholung über alle Lektionen: läuft in der Ansicht «Karteikarten», bis man sie verlässt.
   const reviewAll = (only) => { state.mixed = only instanceof Set ? only : true; /* Prüfungsziel: nur dessen Lektionen */ if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };
