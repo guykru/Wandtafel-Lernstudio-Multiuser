@@ -32,18 +32,18 @@ Tests gehören zum Bereich, den sie prüfen.
 
 ## 3. Gegenseitig freigeben
 
-- Ein PR wird erst zusammengeführt, wenn **der andere** ihn auf GitHub mit **«Approve»** freigegeben hat.
-- Das gilt auch für PRs, die Claude für Guy erstellt: Sie gibt Albrecht frei. PRs, die Claude für Albrecht erstellt, gibt Guy frei.
-- Niemand führt seinen eigenen PR ohne Freigabe des anderen zusammen. Claude führt keinen PR zusammen, der diese Freigabe nicht hat.
+- **Guy** (und Claude für Guy) darf seine PRs **ohne «Approve»** von Albrecht zusammenführen (Entscheid Guy, 15.12.2026). Albrecht wird weiterhin als Reviewer eingetragen und kann freigeben oder Einwände schreiben; zusammengeführt wird trotzdem erst, wenn die Tests grün sind.
+- **Albrechts** PRs (auch die, die Claude für Albrecht erstellt) werden erst zusammengeführt, wenn **Guy** sie auf GitHub mit **«Approve»** freigegeben hat.
+- Niemand führt Albrechts PR ohne Freigabe von Guy zusammen. Claude führt für Albrecht keinen PR ohne diese Freigabe zusammen.
 - Wer den PR erstellt, trägt den anderen **von Hand als Reviewer** ein (Guy → `albrechtw`, Albrecht → `guykru`). Automatisch per CODEOWNERS geht es nicht: GitHub bietet das bei privaten Repositorys erst ab dem Plan Pro.
-- Kommen nach der Freigabe neue Commits dazu, braucht es eine neue Freigabe.
+- Kommen nach einer Freigabe neue Commits dazu, braucht es eine neue Freigabe.
 
 ## 4. Tests müssen grün sein
 
 - Die GitHub Action **«Tests»** (`.github/workflows/tests.yml`) läuft bei jedem PR auf `main` und prüft:
   - Plattform: `npm test` im Hauptordner
   - Wandtafel-App: dieselbe Suite wie `npm test` (auf dem Runner mit 2 statt 4 Dateien gleichzeitig) und Lint in `app/`
-- Zusammengeführt wird nur, wenn die Prüfung grün ist.
+- Zusammengeführt wird nur, wenn die Prüfung grün ist (für alle PRs).
 - Vor dem PR lokal laufen lassen: `npm test` im Hauptordner und `cd app && npm test`.
 
 ## Kurzablauf
@@ -51,5 +51,5 @@ Tests gehören zum Bereich, den sie prüfen.
 1. Issue mit der Vorlage anlegen, Bereich und Dateien eintragen, sich zuweisen.
 2. Branch anlegen, arbeiten, Tests lokal laufen lassen.
 3. PR auf `main` mit `Closes #N`, den anderen von Hand als Reviewer eintragen.
-4. Warten, bis die Tests grün sind und der andere «Approve» gegeben hat.
+4. Warten, bis die Tests grün sind; bei Albrechts PRs auch, bis Guy «Approve» gegeben hat.
 5. Zusammenführen.
