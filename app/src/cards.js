@@ -10,7 +10,7 @@ const UNSAVED = "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
 const langOf = (s) => (s && typeof s === "object" && s.language) || "de";
 export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {}, whenKnown = null, speak, hush = () => {}, after = "",
-  onDone = () => {}, onShow = () => {}, onLeft = () => {}, extra = null } = {}) {
+  onDone = () => {}, onShow = () => {}, onLeft = () => {}, extra = null, frontOf = null } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -48,9 +48,20 @@ export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {
   const live = announcer(doc); // sagt Vorleseprogrammen die gezeigte Seite an (Prüfung 16: der Fokus bleibt auf der Karte, nur ihr Name änderte sich)
   const bar = mk("div", "controls review-rate");
   const btn = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
-  const side = () => (back ? list[queue[0]].back : list[queue[0]].front);
+  // Wechselnde Formulierung (Idee 1, 16.12.2026): frontOf(i) liefert eine andere Fassung der Frage oder null;
+  // «Ursprüngliche Frage zeigen» gilt für diese Karte.
+  let variant = null, original = false;
+  const pickVariant = () => {
+    variant = null; original = false;
+    try { variant = frontOf ? frontOf(queue[0]) : null; } catch { /* nie die Karte blockieren */ }
+  };
+  const vFront = () => (variant && !original ? { text: variant.text, language: langOf(list[queue[0]].front) } : list[queue[0]].front);
+  const side = () => (back ? list[queue[0]].back : vFront());
   const sideLabel = mk("span", "card-side");
-  const top = mk("div", "card-top"); top.appendChild(sideLabel);
+  const vChip = mk("span", "card-variant"); vChip.hidden = true;
+  const vBtn = mk("button", "card-original", "Ursprüngliche Frage zeigen"); vBtn.type = "button"; vBtn.dataset.act = "card-original"; vBtn.hidden = true;
+  vBtn.addEventListener("click", () => { quiet(); original = true; show(); card.focus(); });
+  const top = mk("div", "card-top"); top.append(sideLabel, vChip);
   const foot = mk("div", "card-foot");
   const box = mk("div", "flashcard"); box.append(top, card, foot);
   const extraBox = mk("div", "card-extra"); box.appendChild(extraBox); // z. B. das Merkbild (Lernideen Paket 2), nur auf der Antwortseite
@@ -63,6 +74,8 @@ export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {
     face.textContent = textOf(side()); card.lang = face.lang = langOf(side());
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + textOf(side()));
     sideLabel.textContent = back ? "Antwort" : "Frage"; box.classList.toggle("back", back);
+    const vOn = !back && !!variant && !original; vChip.hidden = !vOn; vBtn.hidden = !vOn;
+    vChip.textContent = vOn ? `anders gefragt · Fassung ${variant.k} von ${variant.n}` : "";
     count.textContent = `Noch ${queue.length} fällig`;
     onLeft(queue.length);
     drawBars();
@@ -89,7 +102,7 @@ export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {
     if (!ok) queue.push(i); // kommt in dieser Runde nochmals
     back = false; typed.value = "";
     if (!queue.length) { finish(); return; }
-    show(); card.focus();
+    pickVariant(); show(); card.focus();
   };
   // Das Speichern der Bewertung schlug fehl (elfte Prüfung, C-2): wie in der Runde melden, die Karte zählt nicht; der Fokus bleibt, wo er ist.
   const unsaved = (i, m) => {
@@ -150,8 +163,9 @@ export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {
     else if (k === "s" && back && hard) { ev.preventDefault(); hard.click(); }
     else if (k === "l" && back && easy) { ev.preventDefault(); easy.click(); }
   });
+  bar.insertBefore(vBtn, reveal.nextSibling);
   el.append(prog, bars, nextMsg, box, bar, keys, live.el);
-  show();
+  pickVariant(); show();
 }
 
 // Karteikarten: umdrehen, blättern, vorlesen. Ohne Bewertung und ohne Zähler für richtig/falsch.

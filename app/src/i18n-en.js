@@ -1503,6 +1503,103 @@ export const EN = new Map([
 ["Fragen in der Lektion", "Questions in the lesson"], ["Nur schnelle Antwort", "Quick answer only"], ["Dazu Recherche per Knopf", "Plus research by button"], ["Dazu Recherche automatisch", "Plus research automatically"], ["Deine Frage:", "Your question:"],
 ["Die schnelle Antwort kommt sofort aus KI-Wissen. Die gründliche Recherche beantwortet genau deine Frage mit Quellen und prüft die schnelle Antwort; sie läuft über den Recherche-Task und braucht KI-Kontingent. Automatisch: startet, sobald du eine Antwort als Abzweigung anhängst. Die Fachbegriffe deiner Frage gehen dabei an die Websuche. Nie bei Lektionen aus eigenen Unterlagen oder Websites und nie im Kinder-Modus.", "The quick answer comes at once from AI knowledge. The thorough research answers exactly your question with sources and checks the quick answer; it runs through the research task and uses AI quota. Automatically: starts as soon as you attach an answer as a branch. The technical terms of your question go to the web search. Never for lessons from your own documents or websites and never in kids mode."],
 ["Für Kinder gründlich recherchieren?", "Research thoroughly for children?"], ["Erlaubt sind nur Wissenschaft, Hochschulen, Museen, Behörden und Hersteller, auch ihre Seiten für Kinder. Nie: Foren, soziale Medien, Videos, Nachrichten, Seiten mit Werbung oder Chat.", "Only science, universities, museums, authorities and makers are allowed, including their pages for children. Never: forums, social media, videos, news, pages with ads or chat."], ["Braucht KI-Kontingent. Die bisherige Fassung kannst du danach zurückholen.", "Uses AI quota. You can bring back the previous version afterwards."], ["Recherchieren", "Research"], ["Für Kinder recherchiert", "Researched for children"], ["Neu geschrieben, aber nicht belegt: Die Recherche fand keine passende Quelle", "Rewritten but not backed by sources: the research found no suitable source"], ["Für Lektionen für Kinder gibt es nur «Gründlich recherchieren».", "For lessons for children there is only “Research thoroughly”."], ["Umstrittene Themen (Politik, Krieg, Konflikte) recherchiert die App für Kinder erst ab 12 Jahren. Nimm «Neu erzeugen».", "The app researches contested topics (politics, war, conflicts) for children only from age 12. Use “Regenerate”."],
+// Vierte Ideenrunde (16.12.2026)
+["Nicht mehr anders fragen", "Stop asking differently"], ["Anders fragen erlauben", "Allow asking differently"],
+["Ursprüngliche Frage zeigen", "Show the original question"], ["Anders gefragt", "Asked differently"], ["Merkhilfe gelöscht.", "Memory aid deleted."],
+["Merkhilfe speichern", "Save memory aid"], ["Schreib zuerst einen Satz, oder überspring es.", "Write a sentence first, or skip it."],
+["Nie fragen", "Never ask"],
+["Die Einprägehilfe ist aus. Wieder ein unter Einstellungen → Lernen.", "The memory aid is off. Turn it back on under Settings → Learning."],
+["Wie merkst du dir das?", "How will you remember this?"], ["Ein Satz genügt", "One sentence is enough"], ["Deine Merkhilfe:", "Your memory aid:"],
+["Mit Bekanntem verknüpfen", "Link to something you know"],
+["Woran erinnert dich das, was du schon kennst?", "What does this remind you of that you already know?"], ["Eigenes Beispiel", "Your own example"],
+["Wo bist du dem schon begegnet?", "Where have you come across this before?"], ["Bild im Kopf", "Picture in your head"],
+["Wie sieht das aus?", "What does it look like?"], ["Meine Fehler", "My mistakes"], ["Alle nochmals", "All again"], ["1 weiterer", "1 more"],
+[
+  "Was zuletzt nicht gestimmt hat. Einmal richtig, und der Eintrag verschwindet.",
+  "What was wrong last time. Get it right once and the entry disappears."
+],
+["Was zuletzt nicht gestimmt hat, nochmals versuchen.", "Try again what was wrong last time."],
+["Richtig. Der Eintrag ist weg.", "Correct. The entry is gone."], ["Nächster Fehler", "Next mistake"], ["Noch nicht", "Not yet"],
+["Welche Antwort stimmt?", "Which answer is right?"],
+[
+  "Noch keine Fehler. Was im Multiple Choice, im Verwechsler-Training oder bei den Karteikarten nicht stimmt, steht hier.",
+  "No mistakes yet. Whatever goes wrong in multiple choice, mix-up training or flashcards appears here."
+],
+["Deine Wahl:", "Your choice:"], ["Richtig:", "Correct:"], ["«Nochmals»", "“Again”"], ["Verwechsler", "Mix-up"], ["Karte", "Card"],
+["Kurz prüfen, was du schon weisst", "Quick check of what you already know"], ["Lektion beginnen", "Start lesson"],
+["Doch alles ansehen", "Watch everything anyway"], ["Die KI schreibt drei kurze Fragen …", "The AI is writing three short questions …"],
+["Vorwissen", "Prior knowledge"], ["Stufenvergleich", "Tier comparison"],
+["Die Fragen konnten nicht geschrieben werden.", "The questions could not be written."],
+["kennst du schon", "you know this"], ["Diese Woche", "This week"], ["Diese Woche noch nicht geübt.", "Not practised yet this week."],
+["Neu sicher:", "Newly secure:"], ["Frag doch mal beim Essen: «", "Why not ask at dinner: “"], ["Antwort zum Nachlesen", "Answer to look up"],
+["Die Frage ist immer eine, die diese Woche gewusst wurde.", "The question is always one that was known this week."],
+// Unabhängige Prüfung PR 270 (16.12.2026)
+[
+  "Der Wochenblick braucht den eigenen Lernstand des Kindes (Einstellungen → Kinder).",
+  "The weekly view needs the child’s own learning progress (Settings → Children)."
+],
+[
+  "Richtig. Das liess sich aber nicht speichern, der Eintrag bleibt im Heft.",
+  "Correct. But that could not be saved, so the entry stays in the list."
+],
+["Vorschau der Karten", "Preview of the cards"], ["Die Datei ist leer.", "The file is empty."],
+["In der Datei steht keine Kartenliste (nur Textdateien).", "The file does not contain a card list (text files only)."],
+["Die Liste ist zu gross (höchstens 1 MB).", "The list is too large (1 MB at most)."],
+[
+  "Gezählt, aber die Zählung liess sich auf diesem Gerät nicht speichern. Sie gilt nur, bis du die Einstellungen verlässt.",
+  "Counted, but the count could not be saved on this device. It only lasts until you leave the settings."
+],
+["Antwort A", "Answer A"], ["Antwort B", "Answer B"], ["Welche Antwort ist besser?", "Which answer is better?"],
+["Karten einlesen und ausgeben", "Import and export cards"], ["Karten einlesen: Datei auswählen", "Import cards: choose file"],
+[
+  "Füge eine Liste ein: je Zeile Frage und Antwort, getrennt mit Tabulator (wie aus Anki), Semikolon oder Komma. Oder wähle eine "
+    + "Datei (.txt, .csv). Höchstens 500 Zeilen, nur Text.",
+  "Paste a list: one question and answer per line, separated by tab (as from Anki), semicolon or comma. Or choose a file (.txt, "
+    + ".csv). At most 500 lines, text only."
+],
+["Datei wählen", "Choose file"], ["Tabulator", "Tab"], ["Semikolon", "Semicolon"], ["Komma", "Comma"], ["1 Karte übernehmen", "Add 1 card"],
+["keine Frage", "no question"], ["keine Antwort", "no answer"], ["gibt es schon", "already exists"],
+["mehr als 500 Zeilen, der Rest wird nicht gelesen", "more than 500 lines, the rest is not read"],
+["Die Datei ist zu gross für eine Kartenliste (höchstens 1 MB).", "The file is too large for a card list (at most 1 MB)."],
+["Die Datei liess sich nicht lesen.", "The file could not be read."], ["Karten als Liste kopieren", "Copy cards as list"], ["Kopiert.", "Copied."],
+["Kopieren geht in diesem Fenster nicht. «Als Datei speichern» geht.", "Copying does not work in this window. “Save as file” does."],
+["Als Datei speichern", "Save as file"], ["Datei übergeben.", "File handed over."], ["Das Speichern hat nicht geklappt.", "Saving did not work."],
+[
+  "Karten anders fragen: beim Wiederholen wechselt die Formulierung der Frage (nicht bei «Klar strukturiert»; ein KI-Aufruf je Lektion)",
+  "Ask cards differently: when reviewing, the wording of the question changes (not with “Clearly structured”; one AI call per lesson)"
+],
+[
+  "Einprägehilfe: bei neuen Karten «Wie merkst du dir das?» (höchstens drei je Runde, ohne KI)",
+  "Memory aid: for new cards “How will you remember this?” (at most three per round, no AI)"
+],
+[
+  "Meine Fehler: was im Multiple Choice, im Verwechsler-Training oder bei den Karten nicht stimmte, zum Nochmals-Versuchen",
+  "My mistakes: what went wrong in multiple choice, mix-up training or flashcards, to try again"
+],
+[
+  "Vor einer neuen Lektion kurz prüfen, was ich schon weiss (drei Fragen; Bekanntes wird kürzer)",
+  "Before a new lesson, briefly check what I already know (three questions; known parts get shorter)"
+],
+["Stufen vergleichen", "Compare levels"],
+[
+  "Die App nutzt für kleine Aufgaben die Standard-Stufe der KI. Hier prüfst du blind, ob die schnelle Stufe reicht: je Aufgabe 10 "
+    + "Paare an deinen Lektionen, zufällig links oder rechts. Jedes Paar kostet zwei KI-Aufrufe, alles zusammen rund 80.",
+  "For small tasks the app uses the AI's standard level. Here you check blind whether the fast level is enough: 10 pairs per task "
+    + "from your lessons, randomly left or right. Each pair costs two AI calls, about 80 in total."
+],
+[
+  "Gezählt wird nur, welche Antwort du wählst; Inhalte werden nicht gespeichert. Umgestellt wird nichts von selbst.",
+  "Only your choice is counted; no content is stored. Nothing is switched automatically."
+],
+["Keine brauchbare Antwort.", "No usable answer."], ["Ergebnis des Stufenvergleichs", "Result of the level comparison"], ["Aufgabe", "Task"],
+["schnell besser", "fast better"], ["gleich", "equal"], ["Standard besser", "standard better"], ["Vorschlag", "Suggestion"],
+["schnelle Stufe", "fast level"], ["so lassen", "leave as is"],
+["Alle Aufgaben haben 10 Paare. Der Vorschlag steht in der Tabelle.", "All tasks have 10 pairs. The suggestion is in the table."],
+["Dafür braucht es zuerst Lektionen mit Karten.", "This needs lessons with cards first."],
+["Die KI schreibt zwei Antworten …", "The AI is writing two answers …"],
+["Beide Antworten waren unbrauchbar. Nochmals versuchen.", "Both answers were unusable. Try again."], ["Gezählt.", "Counted."],
+["A ist besser", "A is better"], ["B ist besser", "B is better"], ["Gleich gut", "Equally good"],
+["Die Stufe siehst du erst in der Tabelle.", "You only see the level in the table."],
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
@@ -1961,4 +2058,28 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^Eigener Abschnitt: (.+)$", "Your own section: $1"],
   ["^Der Auftrag steht in der Warteschlange: Daraus entsteht eine belegte Unterlektion, dein Abschnitt bleibt unverändert\\. ?(.*)$", "The job is queued: a sourced sublesson is created from it, your section stays unchanged. $1", [1]],
   ["^Wird jetzt recherchiert – dauert einige Minuten \\(seit weniger als 1 Min\\.\\)\\. Die Unterlektion erscheint von selbst\\. Du kannst weiterlernen\\.$", "Researching now – takes a few minutes (for less than 1 min). The sublesson appears by itself. You can keep learning."], ["^Wird jetzt recherchiert – dauert einige Minuten \\(seit (\\d+) Min\\.\\)\\. Die Unterlektion erscheint von selbst\\. Du kannst weiterlernen\\.$", "Researching now – takes a few minutes (for $1 min). The sublesson appears by itself. You can keep learning."],
+  // Vierte Ideenrunde (16.12.2026)
+  ["^anders gefragt · Fassung (\\d+) von (\\d+)$", "asked differently · version $1 of $2"],
+  ["^Noch nicht\\. Richtig ist: (.+)\\.$", "Not yet. The right answer is: $1."],
+  ["^(\\d+) Fragen aus dieser Lektion\\. Was du sicher kannst, wird kürzer\\.$", "$1 questions from this lesson. What you know well gets shorter."],
+  ["^An 1 Tag geübt, 1 Frage beantwortet\\.$", "Practised on 1 day, 1 question answered."],
+  ["^An 1 Tag geübt, (\\d+) Fragen beantwortet\\.$", "Practised on 1 day, $1 questions answered."],
+  ["^An (\\d+) Tagen geübt, (\\d+) Fragen beantwortet\\.$", "Practised on $1 days, $2 questions answered."],
+  ["^(\\d+) Karten übernehmen$", "Add $1 cards"],
+  ["^(.+), wird übersprungen$", "$1, skipped", [1]],
+  ["^1 Karte übernommen\\.$", "1 card added."],
+  ["^(\\d+) Karten übernommen\\.$", "$1 cards added."],
+  ["^1 Karte übernommen\\. Mehr eigene Karten hat eine Lektion nicht\\.$", "1 card added. A lesson cannot have more of your own cards."],
+  ["^(\\d+) Karten übernommen\\. Mehr eigene Karten hat eine Lektion nicht\\.$", "$1 cards added. A lesson cannot have more of your own cards."],
+  ["^Erkannt: (Tabulator|Semikolon|Komma)$", "Detected: $1", [1]],
+  ["^Und (\\d+) weitere Zeilen\\.$", "And $1 more lines."],
+  ["^(\\d+) weitere$", "$1 more"],
+  ["^(\\d+)-mal «Nochmals»$", "$1 times “Again”"],
+  ["^Zum Schritt (\\d+[a-z]?)$", "Go to step $1"],
+  ["^Bei Schritt (\\d+[a-z]?) beginnen$", "Start at step $1"],
+  ["^(\\d+) von (\\d+) richtig\\.$", "$1 of $2 correct."],
+  ["^(\\d+) von (\\d+) richtig\\. Bekannt: Schritt (.+)\\.$", "$1 of $2 correct. Known: step $3."],
+  ["^· Vergleich (\\d+) von (\\d+) · welche Antwort ist besser\\?$", "· comparison $1 of $2 · which answer is better?"],
+  ["^noch 1 Paar$", "1 pair left"],
+  ["^noch (\\d+) Paare$", "$1 pairs left"],
 ]).map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]);

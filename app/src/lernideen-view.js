@@ -9,6 +9,7 @@ import {
   predictOptions, addPrediction, addConfusion, settleConfusion, confusionRound, fadeLevelOf, setFadeLevel, fadeHidden, nextFadeLevel, sameLabel,
   FADE_LEVELS, mnemonicAllowed, buildMnemonicPrompt, parseMnemonic, setMnemonic, removeMnemonic, cleanLearn2,
 } from "./lernideen.js";
+import { noteConfuseError } from "./ideen4-view.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ROLE_NAMES = { data: "Daten", process: "Prozess", person: "Mensch", risk: "Risiko" };
@@ -169,6 +170,7 @@ export function confusePart(ctx, cur, lesson) {
       if (!ok) buttons.find((b) => b.textContent === t)?.setAttribute("data-state", "wrong");
       if (ok) right++;
       if (!counted.has(c.q)) { counted.add(c.q); write(ctx, cur, (x) => settleConfusion(x, c.q, ok, now?.() ?? new Date())).catch(() => {}); }
+      noteConfuseError(ctx, cur, lesson, c, t, ok); // Fehlerheft (vierte Ideenrunde)
       msg.textContent = ok ? "Richtig." : `Nicht richtig. Richtig ist: ${c.right}.`;
       const diff = c.why ? h("p", { class: "confuse-diff", translate: "no", text: c.why }) : null;
       const next = h("button", { type: "button", class: "primary", "data-act": "confuse-next", text: at + 1 < round.length ? "Nächstes Paar" : "Ergebnis zeigen", onclick: (e2) => { if (e2?.detail > 1) return; at++; show(); } });

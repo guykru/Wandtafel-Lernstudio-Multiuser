@@ -9,6 +9,7 @@ import { renderExplainBoard } from "./explain-board.js";
 import { stepLabel } from "./branch-view.js";
 import { keepTile } from "./practice-tiles.js";
 import { fadePart, confusePart, noteConfusion } from "./lernideen-view.js"; // Lernideen Paket 2
+import { noteMcError, errorsPart } from "./ideen4-view.js"; // Fehlerheft (vierte Ideenrunde)
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
@@ -67,7 +68,8 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const stored = () => extrasOf(cur.id).quiz;
     // Fokus nur setzen, wenn er im Bereich liegt oder verloren ging (der Knopf, der ihn hatte, ist weg) – nie jemandem wegnehmen, der anderswo tippt.
     const mayFocus = () => !doc.activeElement || doc.activeElement === doc.body || box.contains(doc.activeElement);
-    const show = (focus = false) => { msg.textContent = ""; renderMc(body, stored(), { focus, onAgain: () => show(true), onDone: (r) => keepTile(ctx, cur, "mc", r), onAnswer: (x, chosen, ok) => { if (!ok) noteConfusion(ctx, cur, x, chosen); } }); tidy(); };
+    const onAnswer = (x, chosen, ok) => { if (!ok) noteConfusion(ctx, cur, x, chosen); noteMcError(ctx, cur, lesson, x, chosen, ok); }; // Fehlerheft (Idee 3)
+    const show = (focus = false) => { msg.textContent = ""; renderMc(body, stored(), { focus, onAgain: () => show(true), onDone: (r) => keepTile(ctx, cur, "mc", r), onAnswer }); tidy(); };
     // Ein anderes Fenster kann die Fragen inzwischen erzeugt haben: vor dem ersten Aufruf frisch nachsehen.
     const refresh = async () => {
       if (!store?.ready) return;
@@ -156,6 +158,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   const fade = fadePart(ctx, cur, lesson, { goStep });
   if (fade) { out.push(fade); keys.set(fade, "aidFade"); }
   const confuse = confusePart(ctx, cur, lesson);
+  const errors = errorsPart(ctx, cur); out.push(errors); keys.set(errors, "aidErrors"); // Fehlerheft (vierte Ideenrunde)
   out.push(confuse); keys.set(confuse, "aidConfuse"); working.push(() => confuse.open && !confuse.hidden && !!confuse.querySelector(".confuse-pair"));
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();

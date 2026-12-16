@@ -11,6 +11,8 @@ import { picoRound, choicesFor, picoGuesses, picoWall, memoryOf, cleanAge, round
 import { picoFigure } from "./pico-figure.js";
 import { movedCardKey } from "./content-lang.js";
 import { kidsOwn, kidsProgress } from "./kids-lock.js";
+import { weekBox } from "./ideen4-view.js";
+import { weekView } from "./ideen4.js";
 
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
 const langOf = (s) => (s && typeof s === "object" && s.language === "en" ? "en" : "de");
@@ -256,6 +258,7 @@ export async function showPico(ctx) {
         : !wall.length || shut ? (wall.length ? "" : howTo)
           : h("p", { class: "meta" }, h("span", { text: "Auf der " }), h("a", { href: "#karte", text: "Wandtafel" }), h("span", { text: plain ? " kannst du ein neues Thema eingeben." : " kannst du ein neues Thema eingeben. Danach zeigst du es Pico." })),
       parentsBox !== undefined ? parentsBox ?? "" : h("details", { id: "pico-parents", class: "set-more" }, h("summary", { text: mirror ? "Zu diesem Modus" : "Für Eltern" }),
+        mirror ? "" : weekBox(h, weekView(lessons, progress, now()), { shared: !ownStand }),
         h("p", { class: "meta", text: `${who} fragt höchstens ${size} Fragen am Tag, in wachsenden Abständen (1, 3, 7, 14 und 30 Tage). Keine Punkte, keine Ranglisten, keine Serien.` }),
         h("p", { class: "meta", text: "Lernstand und Einstellungen liegen in der Datenbank dieser App. Beim Erstellen einer Lektion geht die Altersgruppe an die KI. Was hier ins Antwortfeld getippt wird, wird weder gespeichert noch gesendet." }),
         mirror ? "" : h("p", { id: "pico-open", class: "meta", text: "Der Kinder-Modus ist kein abgeschlossener Bereich: Einstellungen und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen." }),

@@ -3,6 +3,7 @@ import { mixedDue } from "./mixed.js";
 import { renderReview } from "./cards.js";
 import { rate, dueSummary, ratingLog } from "./review.js";
 import { markDue } from "./topbar.js"; import { gradesFor } from "./pico.js";
+import { variantsWanted, variantFor, learn4Of } from "./ideen4.js"; import { noteCardError } from "./ideen4-view.js"; // vierte Ideenrunde
 import { movedCardKey } from "./content-lang.js"; // inzwischen übersetzte Lektion: der Stand hängt am neuen Kartentext (Prüfung 5)
 
 export function showMixed(ctx) {
@@ -30,13 +31,19 @@ export function showMixed(ctx) {
     const states = new Map(items.map((x) => [x, progress[x.lessonId]?.cards?.[x.key]]));
     const saving = ratingLog();
     const grades = gradesFor(state.settings); // vier Stufen (Vorschlag 5), nie im Modus «Kinder»
+    const fronts = variantsWanted(ctx.aid, ctx.clearMode?.())
+      ? (i) => variantFor(items[i].card, states.get(items[i]), learn4Of(ctx.extrasOf?.(items[i].lessonId)), now()) : null;
     renderReview(box, items.map((x) => x.card), { grades, due: items.map((_, i) => i), speak: (line) => voice.speak([line], { rate: speechRate() }), hush: () => voice.stop(),
+      frontOf: fronts,
       onShow: (i) => { from.replaceChildren(h("span", { text: "Aus der Lektion: " }), h("span", { translate: "no", lang: items[i].card?.front?.language === "en" ? "en" : "de", text: items[i].title })); },
       onDone: () => { from.replaceChildren(); },
       whenKnown: (i) => rate(states.get(items[i]), true, now(), store.capFor?.(items[i].lessonId, now()))?.due, // Termin neben «Gewusst»
       onRate: (i, known, unsaved) => { const x = items[i], was = states.get(x), key = movedCardKey(state, x.lessonId, x.key); states.set(x, rate(was, known, now(), store.capFor?.(x.lessonId, now())));
         // nicht gespeichert: melden, die Karte bleibt fällig (elfte Prüfung, C-2); eine spätere, gespeicherte Bewertung derselben Karte bleibt gültig (N-3)
-        saving(x, was, () => store.rateCard(x.lessonId, key, known), { unsaved, restore: (v) => states.set(x, v), reread: () => store.listProgress({ fresh: true }).then((p) => states.set(x, p?.[x.lessonId]?.cards?.[key])) }).then(recount); return states.get(x)?.due; } });
+        // Fehlerheft (Idee 3) erst nach gelungenem Speichern (Prüfung PR 270, D-7)
+        const note = (r) => { noteCardError(ctx, x.lessonId, allLessons().find((l) => l.id === x.lessonId), x.card, known); return r; };
+        const save = () => Promise.resolve(store.rateCard(x.lessonId, key, known)).then(note);
+        saving(x, was, save, { unsaved, restore: (v) => states.set(x, v), reread: () => store.listProgress({ fresh: true }).then((p) => states.set(x, p?.[x.lessonId]?.cards?.[key])) }).then(recount); return states.get(x)?.due; } });
     if (!items.length) from.replaceChildren();
   });
 }

@@ -377,12 +377,12 @@ export function createMapView(ctx) {
     pathsBox.hidden = true;
     let allPaths = false;
     const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
-    // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
+    // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander; Prüfungsziel: goal-view.js
     const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: (saved) => { refreshExtras(); if (saved) msg.textContent = "Gespeichert: Vorwissen und Interessen stehen jetzt in den Einstellungen."; } }); // Fragebogen «Was du schon kannst»
-    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }), goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; /* Prüfungsziel (goal-view.js) */ const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, plansBox, backupHint); todayBox.hidden = true;
+    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }), goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, plansBox, backupHint); todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
-      const at = doc.activeElement, home = at?.closest?.("#goal-box, #resume, #due, #plans, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
+      const at = doc.activeElement, home = at?.closest?.("#goal-box, #resume, #due, #plans, #errors-all, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
       // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten).
       // Ohne data-id: gleiche data-act an gleicher Stelle unter ihresgleichen – nicht über den Text, der ist auf Englisch schon übersetzt,
       // der neu gezeichnete noch nicht (Nachprüfung 16).

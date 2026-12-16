@@ -17,7 +17,7 @@ import { sharePart } from "./share-view.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
-import { createTabs, hideFocused, answerTab } from "./tabs.js";
+import { createTabs, hideFocused, answerTab } from "./tabs.js"; import { priorPart } from "./ideen4-view.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn, MAX_ANSWER_STEPS } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js"; import { commandsPart } from "./voice-commands.js";
 import { predictPart, roleLegend } from "./lernideen-view.js"; // Lernideen Paket 2
@@ -213,7 +213,7 @@ export function showLesson(ctx) {
   // Rückblick beim Wiederöffnen (Idee 8): nur einmal je Öffnen und nicht bei einem gezielten Sprung. Er ersetzt das sofortige Abspielen
   // (Klick auf der Wandtafel): Abgespielt wird erst mit «Weiter» oder «nochmals».
   const recap = !cur.recapSeen && !Number.isInteger(cur.startAt) && state.settings.recap !== false ? recapOf({ lastVisit: cur.lastVisit, seen: seenSet, steps: lesson.steps, now: now() }) : null;
-  if (recap) { cur.recapSeen = true; cur.play = false; }
+  if (recap) { cur.recapSeen = true; cur.play = false; } const priorBox = priorPart(ctx, cur, lesson, { recap, seen: seenSet.size, stepBtns, again });
   const startAt = recap ? recap.last : Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
   cur.startAt = undefined;
   const imageEl = h("div", { class: "imagestep" }); imageEl.hidden = true; // translate="no" tragen nur die Inhalte aus der Lektion (imageview.js), die Texte der App werden übersetzt
@@ -473,7 +473,7 @@ export function showLesson(ctx) {
   // Neuaufbau am Lektionsende (z. B. der Anhang einer neuen Lektion kam an): die Abschlusskarte bleibt stehen (Prüfung 8).
   if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();
   updatePlay();
-  if (recapBox) recapBox.show();
+  if (recapBox) recapBox.show(); else if (priorBox) { svg.closest(".boardwrap")?.before(priorBox.box); priorBox.show(); } // Vorwissens-Check
   if (cur.askText) { if (cur.askFocus) { tabs.pick("ask", { silent: true }); askInput.focus({ preventScroll: true }); } cur.askText = ""; cur.askFocus = false; }
   if (cur.focusPlay) { cur.focusPlay = false; if (!recapBox) playBtn.focus?.({ preventScroll: true }); } // offener Rückblick: der Fokus bleibt auf ihm // nach «Anhängen» oder «Verwerfen» (branch-view.js)
 }
