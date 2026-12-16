@@ -254,6 +254,7 @@ test("«Für Eltern» entsperrt: Lernstand je Thema, Wege, PIN ändern, «Zurüc
   a.db.data.set("progress/s", { ...a.db.data.get("progress/s"), kidsCards: { [cardKey(BUTTERFLY[0])]: { box: 3, due: "2026-12-30T09:00:00.000Z" } } });
   await a.unlock();
   assert.match(a.$("#lock-parents-page .pico-parents-list").textContent, /Schmetterling: 1 von 4 sicher/);
+  assert.match(a.$("#lock-parents-page #pico-week").textContent, /Diese Woche noch nicht geübt/, "Wochenblick (Idee 6), hier ohne Bewertung in dieser Woche");
   for (const act of ["lock-create", "lock-adult", "lock-change", "lock-clear", "lock-again"]) assert.ok(a.$(`[data-act="${act}"]`), act);
   // entsperrt: Einstellungen und Wandtafel sind erreichbar
   await a.go("#profil"); assert.equal(a.win.location.hash, "#profil");

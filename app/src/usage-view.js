@@ -1,6 +1,7 @@
 // Einstellungen → Daten und Technik → «Verbrauch dieser App» (Skizze in der Spec 2026-12-04). Zahlen aus usage.js.
 // Jeder Satz und jede Zahl mit Wort als eigenes Element: so lässt sich jedes Stück übersetzen (i18n-en.js). Keine Bewegung.
 import { costOf, validPrice } from "./usage.js";
+import { compareBox } from "./tier-compare-view.js";
 const HEAD = [["Funktion"], ["Aufrufe", "num"], ["gesendet", "num wide"], ["empfangen", "num wide"], ["ca. Tokens", "num"],
   ["Ø Tokens je Aufruf", "num wide"]];
 const fmt = (n) => (n >= 1000 ? `${Math.round(n / 1000)} k` : String(n));
@@ -22,7 +23,7 @@ export function taskParts(task) {
   return parts;
 }
 
-export function usageBox({ h, usage }) {
+export function usageBox({ h, usage, sample = null, lessons = () => [], storage = null, rnd = Math.random }) {
   let days = 7;
   const body = h("div", { class: "usage-body" });
   const task = h("p", { id: "usage-task", class: "meta" });
@@ -85,5 +86,6 @@ export function usageBox({ h, usage }) {
     cost, task,
     h("p", { class: "meta" }, h("span", { text: where }), " ", h("span", { text: "Zeichen sind gemessen, Tokens geschätzt." })),
     h("p", { class: "meta", text: "Den wirklichen Verbrauch zeigt die Nutzungsanzeige deines KI-Anbieters." }),
-    h("p", {}, reset), status);
+    h("p", {}, reset), status, sample ? compareBox({ h, sample, lessons, storage, rnd }) : "");
 }
+

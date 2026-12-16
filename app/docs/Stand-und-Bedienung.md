@@ -468,3 +468,12 @@ Einstellungen → Lernen: «Vorhersage vor einem neuen Schritt» (aus), «Merkbi
 - **Prüfungsziel:** In der letzten Woche («Nur abrufen») ist eine eben gewusste Karte nicht mehr sofort wieder fällig; nach dem Prüfungstag gilt der normale Plan. Wird die Prüfung vorverlegt, kommen Karten mit späterem Termin vorher nochmals.
 - **Kinder:** siehe oben («Echt ansehen», «Gründlich recherchieren», «Auf Stand bringen»). Im Modus «Kinder» schreibt die KI auch in einer freigegebenen Lektion der Erwachsenen für die eingestellte Altersgruppe; «Weg zeigen» ebenso. Mit Eltern-Sperre und der Freigabe der übrigen Lektionen öffnen sich diese aus Pico.
 - **Englisch:** Die Kachel «Aus dem Gedächtnis zeichnen» ist übersetzt; der App-Name bleibt «Wandtafel Lernstudio».
+
+## Vierte Ideenrunde (16.12.2026, PR 270, Modus «Lernen»)
+
+- **Einstellungen → Lernen → Lernhilfen:** «Karten anders fragen» (ein, nicht bei «Klar strukturiert»), «Einprägehilfe» (ein), «Meine Fehler» (ein). Darunter «Vor einer neuen Lektion kurz prüfen, was ich schon weiss» (aus).
+- **Karteikarten:** Hinweis «anders gefragt» mit «Ursprüngliche Frage zeigen»; bei neuen Karten «Wie merkst du dir das?» (Speichern, Überspringen, Nie fragen). «Karten bearbeiten» → «Karten einlesen und ausgeben» (Liste oder Datei, Vorschau, übernehmen; kopieren oder als Datei speichern); bei eigenen Karten «Anders fragen erlauben».
+- **Meine Fehler:** Wandtafel, Zeile «Heute», und Kachel im Reiter «Üben». «Nochmals versuchen», «Alle nochmals», «Zum Schritt».
+- **Vorwissens-Check:** vor dem ersten Abspielen einer Lektion mit mindestens 4 Schritten; Ergebnis «kennst du schon» an den Schritten (Liste «Inhalt»). Kann die KI keine Fragen schreiben: «Lektion beginnen».
+- **Kinder, «Für Eltern»:** Kasten «Diese Woche» (ab Montag) mit Gesprächsfrage (nicht 12–18); bei gemeinsamem Lernstand nur ein Hinweis.
+- **Einstellungen → Daten und Technik → Verbrauch → «Stufen vergleichen»:** Blindvergleich der KI-Stufen; nur Zählung, keine Umstellung.

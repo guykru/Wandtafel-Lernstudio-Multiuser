@@ -591,3 +591,24 @@ test("Nachprüfung 10: Start ohne Adresse trägt die gezeigte Ansicht in den Ver
 test("Nachprüfung 10: CSS: Modus-Schalter auf dem Handy mindestens 44 px breit", () => {
   assert.match(readFileSync(new URL("../styles.css", import.meta.url), "utf8"), /\.topbar \.purpose button \{ padding: 4px 8px; font-size: 0\.8rem; min-width: 44px; \}/);
 });
+
+// Vierte Ideenrunde, Idee 6 (16.12.2026): Wochenblick für Eltern, ohne KI; nicht für 12–18
+test("Wochenblick für Eltern: Tage, Fragen, Neu sicher und eine Gesprächsfrage aus dieser Woche; leer ohne Üben; nicht im Spiegel", async () => {
+  const db = fakeDb(), k = (i) => cardKey(BUTTERFLY[i]);
+  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", kidsCards: {
+    [k(0)]: { box: 3, due: "2026-12-12T09:00:00.000Z", rated: "2026-12-05T09:00:00.000Z" },
+    [k(1)]: { box: 1, due: "2026-12-07T09:00:00.000Z", rated: "2026-12-04T09:00:00.000Z" },
+    [k(2)]: { box: 0, due: "2026-12-01T09:00:00.000Z", rated: "2026-11-20T09:00:00.000Z" } } });
+  const { $ } = await boot({ db, progress: false, settings: { kidsOn: true, purpose: "kids", kidsAge: "9-12", kidsOwn: true } });
+  await waitFor(() => $("#pico-week"));
+  assert.match($("#pico-week .week-sum").textContent, /An 2 Tagen geübt, 2 Fragen beantwortet/);
+  assert.match($("#pico-week").textContent, /Neu sicher: Schmetterling/);
+  assert.match($("#pico-week .week-ask").textContent, /Frag doch mal beim Essen: «(Was schlüpft aus dem Ei\?|Was frisst die Raupe\?)»/);
+  assert.ok($("#pico-week .week-answer summary"), "Antwort zum Nachlesen");
+  const empty = await boot({ settings: { kidsOn: true, purpose: "kids", kidsAge: "6-8" } });
+  await waitFor(() => empty.$("#pico-week"));
+  assert.match(empty.$("#pico-week").textContent, /Diese Woche noch nicht geübt/);
+  const teen = await boot({ settings: { kidsOn: true, purpose: "kids", kidsAge: "12-18" } });
+  await waitFor(() => teen.$("#pico-parents"));
+  assert.equal(teen.$("#pico-week"), null);
+});

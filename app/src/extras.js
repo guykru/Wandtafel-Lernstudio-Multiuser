@@ -5,6 +5,7 @@ import { cardKey } from "./review.js";
 import { cleanIncident } from "./incident.js";
 import { sceneOf } from "./schema.js";
 import { cleanLearn2, mergeLearn2, learn2Empty } from "./lernideen.js";
+import { cleanLearn4, mergeLearn4, learn4Empty } from "./ideen4.js"; // vierte Ideenrunde (16.12.2026)
 
 export const MAX_NOTES = 40;
 export const MAX_OWN_CARDS = 40;
@@ -144,7 +145,8 @@ export function cleanExtras(raw) {
   const incident = cleanIncident(r.incident);
   const drill = cleanDrill(r.drill);
   const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play), tiles = cleanTiles(r.tiles), feel = cleanFeel(r.feel), plan = cleanPlan(r.plan); const learn2 = cleanLearn2(r.learn2); // Lernideen Paket 2 (lernideen.js)
-  return { ...(learn2Empty(learn2) ? {} : { learn2 }), ...(tiles ? { tiles } : {}), ...(feel.length ? { feel } : {}), ...(plan ? { plan } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const learn4 = cleanLearn4(r.learn4), l2 = learn2Empty(learn2) ? {} : { learn2 }, l4 = learn4Empty(learn4) ? {} : { learn4 };
+  return { ...l2, ...l4, ...(tiles ? { tiles } : {}), ...(feel.length ? { feel } : {}), ...(plan ? { plan } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
@@ -155,13 +157,15 @@ export function mergeExtras(mine, theirs) {
     tiles: newerTiles(a.tiles, b.tiles),
     learn2: mergeLearn2(a.learn2, b.learn2),
     feel: [...(a.feel ?? []), ...(b.feel ?? []).filter((f) => !(a.feel ?? []).some((x) => x.at === f.at))], plan: a.plan ?? b.plan,
+    learn4: mergeLearn4(a.learn4, b.learn4),
     ink: Object.fromEntries([...Object.entries(b.ink ?? {}).filter(([k]) => !(k in (a.ink ?? {}))), ...Object.entries(a.ink ?? {})]), // eigene Striche je Schritt: die vorhandenen gehen vor (am Ende, bleiben bei der Obergrenze)
     moments: [...(a.moments ?? []), ...(b.moments ?? []).filter((m) => !(a.moments ?? []).some((x) => x.id === m.id || momentKey(x) === momentKey(m)))].sort((x, y) => y.at.localeCompare(x.at)),
     quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
     // Übungsstand je Schritt zusammenführen: der eigene geht vor
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
-export const isEmpty = (x) => !x || (!x.tiles && !x.feel && !x.plan && !x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill && learn2Empty(x.learn2));
+export const isEmpty = (x) => !x || (!x.tiles && !x.feel && !x.plan && !x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill
+  && learn2Empty(x.learn2) && learn4Empty(x.learn4));
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.

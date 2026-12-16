@@ -592,3 +592,17 @@ test("Quelle: das Feld origin (fremder Text des Tasks) wird bereinigt gespeicher
   for (const f of readdirSync(new URL("../src/", import.meta.url)).filter((x) => x.endsWith(".js") && !["source-trust.js", "schema.js", "store.js" /* reicht es nur weiter */, "i18n-en.js"].includes(x)))
     assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /\.origin\b/, f);
 });
+
+// Vierte Ideenrunde, Idee 7 (16.12.2026): eingelesene Kartenlisten (Anki, CSV) sind fremder Text. HTML wird zu Text, nie Markup;
+// höchstens 500 Zeilen und 1000 Zeichen je Seite; die Ansicht setzt nur value/textContent (innerHTML-Sperre oben gilt für ideen4-view.js).
+test("Kartenliste einlesen: HTML aus Anki wird Text, Grenzen für Zeilen und Länge", async () => {
+  const { parseCardList, MAX_IMPORT_LINES } = await import("../src/ideen4.js");
+  const r = parseCardList('<img src=x onerror="alert(1)">Frage<br>zwei\t<script>alert(1)</script>Antwort &lt;b&gt;');
+  assert.equal(r.cards[0].front, "Frage zwei");
+  assert.equal(r.cards[0].back, "alert(1)Antwort <b>", "Tags weg, Entitäten als Zeichen (angezeigt nur als Text)");
+  const many = parseCardList(Array.from({ length: MAX_IMPORT_LINES + 20 }, (_, i) => `F${i}\tA${i}`).join("\n"));
+  assert.equal(many.cards.length, MAX_IMPORT_LINES);
+  assert.ok(parseCardList(`${"x".repeat(5000)}\ty`).cards[0].front.length <= 1000);
+  const view = readFileSync(new URL("../src/ideen4-view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(view, /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML/);
+});

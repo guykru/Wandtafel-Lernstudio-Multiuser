@@ -32,6 +32,9 @@ const KIDS = {
   buildTipsPrompt: ["generate.js", (lesson, profile) => ({ titles: ["Raupen"], profile }), "profile"],
   buildGuidePrompt: ["generate.js", (lesson, profile) => ({ lesson, via: "portal", profile }), "profile"],
   buildRoutePrompt: ["route.js", (lesson, profile) => ({ lessons: [lesson, { ...lesson, id: "m", title: "Monde" }], from: lesson.id, to: "m", profile }), "profile"], // Nachprüfung 11, N-7: «Weg zeigen» im Kinder-Modus
+  // Vierte Ideenrunde (16.12.2026): andere Fassungen der Karten und der Vorwissens-Check
+  buildVariantsPrompt: ["ideen4.js", (lesson, profile) => ({ cards: lesson.cards ?? [], title: lesson.title, lesson, profile })],
+  buildPriorPrompt: ["ideen4.js", (lesson, profile) => ({ lesson, profile })],
 };
 // Nicht exportiert (nur über den Quelltext prüfbar): sie setzen das Profil über profileBlock ein, das für Kinder die feste Regel liefert.
 const INNER = { buildImagesPrompt: "generate.js", buildImageStepPrompt: "generate.js" };
@@ -56,7 +59,10 @@ test("B-2: jeder Prompt-Bauer in src/ ist eingeordnet (Regel für Kinder oder be
 
 test("B-2: jeder sample()-Aufruf in src/ bekommt seinen Auftrag von einem eingeordneten Prompt-Bauer", () => {
   // Durchreicher: der Auftrag kommt vom Aufrufer, der selbst einen Bauer verwendet
-  const PASS = { "generate.js": /return await sample\(prompt, /, "board-answer.js": /\(p, o\) => sample\(p, o\)/ };
+  const PASS = { "generate.js": /return await sample\(prompt, /, "board-answer.js": /\(p, o\) => sample\(p, o\)/,
+    // Stufenvergleich (Idee 8): die Aufträge kommen aus TASKS in tier-compare.js, jeder von einem Bauer aus KIDS (dort mit der Lektion aufgerufen)
+    "tier-compare-view.js": /sample\(job\.prompt, /,
+  };
   const names = new Set([...Object.keys(KIDS), ...Object.keys(INNER), ...Object.keys(EXEMPT)]);
   let calls = 0;
   for (const f of files) {

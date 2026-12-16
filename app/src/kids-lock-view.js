@@ -6,6 +6,8 @@
 import { PIN_LENGTH, FORGOT_WAIT_MS, IDLE_MS, LOCK_AGES, LOCK_FIELDS, NO_LOCK, LESSON_ACTS, okPin, canHash, makeLock, pinMatches, lockSet, lockOn, lockActive, isLocked, pauseLeft, pauseTick, triesLeft, afterFail, minutesText, sentenceFor, sameSentence, kidsMayOpen, keyAllowed, kidsOwn, kidsProgress } from "./kids-lock.js";
 import { picoWall, kidsLessons } from "./pico.js";
 import { purposeOf } from "./modes.js";
+import { weekBox } from "./ideen4-view.js";
+import { weekView } from "./ideen4.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const LIMIT = "Die Sperre gilt nur in dieser App. Sie hindert niemanden daran, die App zu schliessen, eine andere Seite zu öffnen oder ein anderes Gerät zu benutzen. Sie ersetzt keine Aufsicht.";
@@ -358,6 +360,7 @@ export function createKidsLock(ctx) {
       no.focus();
     });
     const box = page("lock-parents-page", "Für Eltern",
+      s().kidsAge === "12-18" ? "" : weekBox(h, weekView(lessons, progress, ctx.now()), { level: 3, shared: !kidsOwn(s()) }),
       h("h3", { class: "hand", text: "Lernstand des Kindes" }),
       known.length ? h("ul", { class: "pico-parents-list" }, ...known.map((w) => h("li", {}, h("span", { translate: "no", text: w.title }), h("span", { text: ": " }), h("span", { text: `${w.strong} von ${w.total} sicher, ${w.shaky} noch unsicher` })))) : h("p", { class: "meta", text: "Noch kein Thema angefangen." }),
       kidsOwn(s()) ? "" : h("p", { class: "meta", text: "Der Lernstand ist gemeinsam mit deinen Karteikarten (Einstellungen)." }),

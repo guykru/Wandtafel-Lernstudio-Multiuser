@@ -2413,3 +2413,45 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 
 /* «umstritten» (13.12.2026): kleiner Hinweis neben «N Quellen», in jedem Design mit den Farben des Designs */
 .sources > summary > .src-contested { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+
+/* Vierte Ideenrunde (16.12.2026, Mockup mockups/ideen-4): ruhige Kästen ohne Bewegung, Farben aus dem Design */
+.card-variant, .known-tag, .errors-item .pill { display: inline-block; font-size: 12.5px; padding: 0 9px; border: 1px solid var(--accent); color: var(--chalk); border-radius: 999px; margin-left: 6px; }
+.known-tag { border-color: var(--line); color: var(--chalk-dim); }
+.errors-item .pill { margin: 0 6px 0 0; }
+.card-original { background: none; border: 0; padding: 2px 0; color: var(--chalk-dim); text-decoration: underline; font-size: 13px; }
+.memo-box { border-left: 3px solid var(--accent); padding: 4px 12px; margin: 8px 0; text-align: left; }
+.memo-box .controls { flex-wrap: wrap; gap: 6px; }
+.memo-box textarea { width: 100%; max-width: 520px; }
+.memo-own { margin: 0; overflow-wrap: anywhere; }
+.errors-box { margin: 10px 0; }
+.errors-list { list-style: none; padding: 0; margin: 6px 0; }
+.errors-item { border: 1px solid color-mix(in srgb, var(--line) 55%, transparent); border-radius: 10px; padding: 8px 12px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.errors-item p { margin: 0 0 4px; }
+.confuse-pair { display: flex; flex-wrap: wrap; gap: 8px; }
+.prior { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 8px 0; }
+.prior-q { margin: 0 0 10px; }
+.prior-q .mc-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.prior-q button[data-state="right"] { border-color: var(--accent); }
+.prior-q button[data-state="wrong"] { border-color: var(--warn); }
+.week-box { border-left: 3px solid var(--accent); padding: 6px 12px; margin: 10px 0; border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--board-dark) 60%, transparent); }
+.week-box h4, .week-box h3 { margin: 0 0 4px; font-size: 1rem; }
+.week-box p { margin: 0 0 4px; overflow-wrap: anywhere; }
+#cards-port textarea { width: 100%; max-width: 640px; font-family: ui-monospace, monospace; font-size: 13px; }
+.port-table { border-collapse: collapse; font-size: 13px; margin: 6px 0; max-width: 100%; }
+.port-table th, .port-table td { border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); padding: 3px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.port-table tr.port-skip td { color: var(--chalk-dim); }
+.cmp-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
+.cmp-side { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; overflow-wrap: anywhere; }
+.cmp-side p { margin: 0 0 4px; }
+.cmp-label { font-weight: 700; }
+@media (max-width: 560px) { .cmp-sides { grid-template-columns: 1fr; } }
+#cards-port label[for="port-text"] { display: block; margin-top: 6px; }
+.errors-box h3 span + span { font-size: 0.8em; color: var(--chalk-dim); }
+.memo-box label { display: block; margin-top: 6px; }
+/* Unabhängige Prüfung PR 270: gewählter Weg sichtbar (nicht nur Farbe: auch fett und dickerer Rand); Vergleichstabelle bricht um und scrollt notfalls im eigenen Kasten */
+.memo-box button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.errors-box [aria-disabled="true"] { opacity: 0.6; cursor: default; }
+#usage .cmp-wrap { max-width: 100%; overflow-x: auto; }
+#usage .cmp-table th, #usage .cmp-table td { white-space: normal; hyphens: auto; padding: 5px 6px; }
+@media (max-width: 599px) { #usage .cmp-table { font-size: 0.82rem; } #usage .cmp-table th, #usage .cmp-table td { padding: 5px 4px; } }
+#tier-compare, #tier-compare > * { min-width: 0; max-width: 100%; }

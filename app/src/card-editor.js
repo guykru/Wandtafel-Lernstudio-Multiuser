@@ -2,7 +2,9 @@
 // gespeichert wird über die übergebenen Funktionen (sie werfen bei einem Fehler { message }).
 import { cardKey } from "./review.js";
 
-export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdit, onRemove, onRestore, messageOf = (e) => e?.message ?? "Das hat nicht geklappt." } = {}) {
+export function renderCardEditor(el, opts = {}) {
+  const { cards = [], hiddenCount = 0, onAdd, onEdit, onRemove, onRestore, variants = null } = opts;
+  const messageOf = opts.messageOf ?? ((e) => e?.message ?? "Das hat nicht geklappt.");
   const doc = el.ownerDocument;
   const mk = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (v !== null && v !== undefined) n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
   const btn = (text, act, fn, cls) => { const b = mk("button", { type: "button", "data-act": act, text, class: cls ?? null }); b.addEventListener("click", fn); return b; };
@@ -22,6 +24,9 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
           btn("Bearbeiten", "card-edit", edit),
           // Ausblenden lässt sich zurückholen, Löschen nicht: darum braucht Löschen einen zweiten Klick.
           btn(c.own ? "Löschen" : "Ausblenden", "card-remove", (ev) => { const b = ev.currentTarget; if (c.own && ev.detail > 1) return; /* der zweite Klick eines Doppelklicks bestätigt nicht (Prüfung 15) */ if (c.own && b.getAttribute("data-sure") !== "1") { b.setAttribute("data-sure", "1"); b.textContent = "Wirklich löschen"; return; } run(() => onRemove(key)); }),
+          // Wechselnde Formulierung (Idee 1): eigene Karten bekommen andere Fassungen nur mit Erlaubnis; variants: { allowed: Set, onToggle(key, on) }
+          c.own && variants ? btn(variants.allowed.has(key) ? "Nicht mehr anders fragen" : "Anders fragen erlauben", "card-variants",
+            () => run(() => variants.onToggle(key, !variants.allowed.has(key)))) : null,
           c.own ? mk("span", { class: "meta", text: "eigene Karte" }) : null));
     };
     const edit = () => {

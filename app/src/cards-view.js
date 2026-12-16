@@ -10,6 +10,8 @@ import { stepLabel } from "./branch-view.js"; import { mnemonicNode } from "./le
 import { keepLang, lessonLang } from "./content-lang.js";
 import { createTabs } from "./tabs.js";
 import { markDue } from "./topbar.js"; import { gradesFor } from "./pico.js";
+import { orderVariants, frontsFor, memoNode, noteCardError, cardsPort } from "./ideen4-view.js"; // vierte Ideenrunde (16.12.2026)
+import { variantsWanted, learn4Of, allowOwnVariants, moveLearn4Key, dropLearn4Key } from "./ideen4.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
@@ -56,11 +58,27 @@ export function showCards(ctx) {
   renderCardEditor(editBox, { cards, hiddenCount: hiddenCount(extrasOf(cur.id), baseCardsOf(lesson)), messageOf,
     onAdd: (f, b) => change((x) => addCard(x, baseCardsOf(lesson), f, b)), onEdit: async (key, f, b) => {
       const to = cardKey({ front: cardText(String(f)) }); // wie gespeichert (Prüfung 14)
-      await changeExtras(cur.id, (x) => editCard(x, baseCardsOf(lesson), key, f, b));
+      const sides = { front: cardText(String(f)), back: cardText(String(b)) }; // Merkhilfe, Erlaubnis, Fehler-Eintrag ziehen mit (PR 270, D-4)
+      await changeExtras(cur.id, (x) => moveLearn4Key(editCard(x, baseCardsOf(lesson), key, f, b), key, to, sides));
       if (to !== key) await store.moveCardState(cur.id, key, to).catch(() => {}); // neue Vorderseite: der Wiederholungsstand kommt mit
       redraw();
     },
-    onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))) });
+    onRemove: (key) => change((x) => dropLearn4Key(removeCard(x, baseCardsOf(lesson), key), key)),
+    onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))),
+    variants: variantsWanted(aid, ctx.clearMode?.())
+      ? { allowed: new Set(learn4Of(extrasOf(cur.id)).varOwn ?? []), onToggle: (key, on) => change((x) => allowOwnVariants(x, key, on)) } : null });
+  // Karten einlesen und ausgeben (Idee 7): eingelesene Karten werden eigene Karten; die Grenze für eigene Karten gilt
+  editBox.after(cardsPort(ctx, { cards, take: async (list) => {
+    let added = 0, full = false;
+    await changeExtras(cur.id, (x) => {
+      let y = x; added = 0; full = false;
+      for (const c of list) {
+        try { y = addCard(y, baseCardsOf(lesson), c.front, c.back); added++; } catch (e) { if (e?.code === "too_many_cards") { full = true; break; } }
+      }
+      return y;
+    });
+    redraw(); return { added, full };
+  } }));
   // Die Überschrift bleibt für Vorleseprogramme «Karteikarten: Titel»; sichtbar steht «Karteikarten» klein darüber
   const head = h("div", { class: "cards-head" }, h("h2", { class: "hand" }, h("span", { class: "kicker", text: "Karteikarten" }), h("span", { class: "sr-only", text: ": " }), h("span", { class: "cards-title", translate: "no", text: lesson.title })), tabs.bar);
   view.replaceChildren(dueAll, h("div", { class: "frame cards-frame" }, head, ...panels, h("div", { class: "cards-foot" }, editor, addNew)));
@@ -92,13 +110,24 @@ export function showCards(ctx) {
     };
     showHard();
     const grades = gradesFor(state.settings); // vier Stufen (Vorschlag 5), nie im Modus «Kinder»
+    // Vierte Ideenrunde: andere Fassungen der Frage (einmal im Hintergrund bestellt), Einprägehilfe bei neuen Karten, Fehlerheft
+    const memoRound = { asked: new Set(), skip: new Set(), draft: new Map() };
+    const first = { ...states }; // Stand vor der Runde: «neu» bleibt neu, auch nach einer Bewertung
+    orderVariants(ctx, cur.id, lesson, cards, states);
+    const merk = (i) => {
+      const k = cardKey(cards[i]), m = mnemonicNode({ ...ctx, doc }, cur, lesson, cards[i], k);
+      const e = memoNode({ ...ctx, doc }, cur.id, cards[i], first[k], memoRound);
+      return m && e ? h("div", {}, e, m) : e ?? m; };
     renderReview(box, cards, { grades, speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
-      extra: (i) => mnemonicNode({ ...ctx, doc }, cur, lesson, cards[i], cardKey(cards[i])), // Merkbild auf Wunsch (Lernideen Paket 2)
+      frontOf: frontsFor(ctx, cur.id, cards, states),
+      extra: merk, // Einprägehilfe (Idee 2) und Merkbild auf Wunsch (Lernideen Paket 2)
       whenKnown: (i) => rate(states[cardKey(cards[i])], true, now(), store.capFor?.(cur.id, now()))?.due, // Termin neben «Gewusst», bevor bewertet ist
       onLeft: (n) => tabs.dot("cards-due", n),
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
       onRate: (i, known, unsaved) => { const key = cardKey(cards[i]), was = states[key], put = (v) => { if (v === undefined) delete states[key]; else states[key] = v; showHard(); }; states[key] = rate(was, known, now(), store.capFor?.(cur.id, now()));
         // nicht gespeichert: der Stand bleibt der alte, die Karte bleibt fällig (elfte Prüfung, C-2); eine spätere, gespeicherte Bewertung derselben Karte bleibt gültig (N-3)
-        saving(key, was, () => store.rateCard(cur.id, key, known), { unsaved, restore: put, reread: () => store.listProgress({ fresh: true }).then((p) => put(p?.[cur.id]?.cards?.[key])) }).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
+        // Fehlerheft (Idee 3) erst nach gelungenem Speichern: sonst wäre der Eintrag weg, die Bewertung aber nicht gespeichert (Prüfung PR 270, D-7)
+        const save = () => Promise.resolve(store.rateCard(cur.id, key, known)).then((r) => { noteCardError(ctx, cur.id, lesson, cards[i], known); return r; });
+        saving(key, was, save, { unsaved, restore: put, reread: () => store.listProgress({ fresh: true }).then((p) => put(p?.[cur.id]?.cards?.[key])) }).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
   });
 }

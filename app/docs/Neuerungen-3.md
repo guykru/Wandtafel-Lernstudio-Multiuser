@@ -2,6 +2,65 @@
 
 Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, veröffentlicht als Version 1797415070-faa7; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
 
+## Vierte Ideenrunde: sieben neue Lernfunktionen (PR 270, 16.12.2026)
+
+Zusammengeführt als PR 271 (enthält PR 270 und die Behebung der Prüfung) und veröffentlicht am 16.12.2026, Version 1797423818-2838. Ideen-Seite und Mockup von Guy freigegeben («So bauen», 16.12.2026); Bilder der Umsetzung in den Projektdateien `mockups/ideen-4/umgesetzt/`. Gebaut mit Opus 5.5. Belege im Kopf von `src/ideen4.js`.
+
+- **1 Karten anders fragen** (Butler et al. 2017): Beim Wiederholen zeigt eine Karte ab dem zweiten Durchgang manchmal eine andere Fassung der Frage (Hinweis «anders gefragt · Fassung k von n», Knopf «Ursprüngliche Frage zeigen»). Die Fassungen schreibt die KI einmal je Kartensatz im Hintergrund (Standard-Stufe, Verbrauch «Anders gefragt»). Eigene Karten nur mit «Anders fragen erlauben» im Karten-Editor. Lernhilfe «Karten anders fragen», Standard ein, aber nie bei «Klar strukturiert» (Standard-Darstellung) und nie im Kinder-Modus.
+- **2 Einprägehilfe** (Minear et al. 2023; ADHS): Bei neuen Karten fragt die Antwortseite «Wie merkst du dir das?» (drei Wege: Mit Bekanntem verknüpfen, Eigenes Beispiel, Bild im Kopf), höchstens drei je Runde, ohne KI. Gespeicherte Merkhilfen stehen später auf der Antwortseite (Ändern, Löschen). «Nie fragen» schaltet die Lernhilfe aus.
+- **3 Meine Fehler** (Metcalfe 2017): Falsche Antworten aus Multiple Choice, Verwechsler-Training und «Nochmals» bei Karteikarten landen in einem Fehlerheft (höchstens 50, einmal richtig = weg). Auf der Wandtafel in der Zeile «Heute» und als Kachel «Meine Fehler» im Reiter «Üben»; «Nochmals versuchen» mit zwei Antworten zur Wahl, «Zum Schritt».
+- **4 Vorwissens-Check** (Kalyuga 2007, Expertise-Umkehr): Einstellung «Vor einer neuen Lektion kurz prüfen, was ich schon weiss», Standard aus. Drei Fragen vor dem ersten Abspielen (gespeicherte Multiple-Choice-Fragen, sonst ein Aufruf der schnellen Stufe, Verbrauch «Vorwissen»). Bekannte Schritte bekommen «kennst du schon», ihre Karten kommen in Fach 1, die Lektion beginnt beim ersten unbekannten Schritt («Doch alles ansehen» bleibt).
+- **6 Wochenblick für Eltern** (Kraft & Rogers 2015): In «Für Eltern» (Pico) und auf der entsperrten Elternseite: Tage und Fragen dieser Woche, «Neu sicher», eine Gesprächsfrage aus dieser Woche mit «Antwort zum Nachlesen». Ohne KI; nicht für 12–18.
+- **7 Karten einlesen und ausgeben**: Im Karten-Editor Liste einfügen oder Datei (.txt, .csv) wählen; Trennzeichen (Tabulator wie Anki, Semikolon, Komma) wird erkannt, Vorschau mit übersprungenen Zeilen (keine Antwort, gibt es schon). Höchstens 500 Zeilen, nur Text; HTML aus Anki wird Text. Grenze für eigene Karten (40) gilt. Ausgeben: «Karten als Liste kopieren», «Als Datei speichern» (Tabulator-Liste).
+- **8 Stufen vergleichen**: Einstellungen → Daten und Technik → Verbrauch → «Stufen vergleichen». Blindvergleich «schnell» gegen «Standard» an Merkbild, Multiple Choice, Störfall und Lernpfad, je 10 Paare (rund 80 Aufrufe, Verbrauch «Stufenvergleich»). Gespeichert wird nur die Zählung auf dem Gerät. Vorschlag «schnelle Stufe», wenn «Standard besser» höchstens jedes fünfte Mal; umgestellt wird nichts (erst nach Guys Ja in einem eigenen PR). Lektionen für Kinder kommen nicht in den Vergleich.
+- Abweichungen vom Mockup: Verwechsler hat keinen KI-Aufruf und fehlt deshalb im Vergleich; das Fehlerheft sammelt Multiple Choice, Verwechsler und Karteikarten (nicht «Tafel wird leerer» und Störfall); nach dem Vorwissens-Check werden spätere bekannte Schritte beim Abspielen nicht übersprungen, nur markiert.
+- Datenformat: neues Unterobjekt `learn4` in `extras/<id>` (geprüft in `cleanLearn4`, beim Abgleich zusammengeführt mit `mergeLearn4`); neue Einstellungen `aidVariants`, `aidMemo`, `aidErrors` (ein), `priorCheck` (aus).
+- Kinder: Die neuen KI-Aufträge (andere Fassungen, Vorwissens-Fragen) tragen bei Lektionen für Kinder die feste Alters- und Inhaltsregel.
+- Dateien: neu `src/ideen4.js`, `src/ideen4-view.js`, `src/tier-compare.js`, `src/tier-compare-view.js`; geändert u. a. `cards.js`, `cards-view.js`, `card-editor.js`, `mixed-view.js`, `aids-view.js`, `lernideen-view.js`, `learn-boxes.js`, `lesson-view.js`, `pico-view.js`, `kids-lock-view.js`, `settings-view.js`, `usage-view.js`, `extras.js`, `store.js`, `i18n-en.js`, `styles.css`.
+- Tests: `tests/ideen-4.test.js`, `tests/ideen-4-app.test.js`, `tests/stufenvergleich.test.js`, ergänzt `kinder-modus`, `eltern-sperre`, `sicherheit` (Kartenliste einlesen), `pruefung-11-b-kinder-auftraege`.
+
+### Unabhängige Prüfung von PR 270 (16.12.2026, Fable 5.2, drei Prüfer)
+
+Drei Prüfer (Daten und Abgleich; Sicherheit, Kinder, Belege; Bedienung im Browser) fanden 38 Befunde (1 hoch, 12 mittel, 25 niedrig, einige doppelt). Behoben in PR 271 (enthält PR 270 und ersetzt ihn), Tests `tests/pruefung-12-pr270.test.js` und `tests/pruefung-12-pr270-app.test.js`.
+
+**Sichtbar anders**
+
+- **Stufen vergleichen:** Bei 390 px war die Ergebnistabelle abgeschnitten (Vorschlag nicht lesbar, hoch). Sie bricht jetzt um; im Browser in allen fünf Designs nachgemessen. «Gezählt.» steht nicht mehr, wenn die Zählung nicht gespeichert werden konnte. Der Fokus springt nicht mehr aus einem anderen Feld auf «A ist besser». Die drei neuen Verbrauchsnamen («Anders gefragt», «Vorwissen», «Stufenvergleich») haben eigene Zeilen statt «Andere».
+- **Einprägehilfe:** Der gewählte Weg ist sichtbar (Rand, fett). Der getippte Text bleibt beim Umdrehen der Karte. Eine alte Fehlermeldung verschwindet nach dem Speichern.
+- **Meine Fehler:** «Richtig. Der Eintrag ist weg.» nur, wenn gespeichert wurde. Nach dem letzten Eintrag geht der Fokus nicht verloren; im Reiter «Üben» steht dann der Leertext. Ein Karten-Fehler verschwindet erst, wenn die Bewertung «Gewusst» wirklich gespeichert ist.
+- **Vorwissens-Check:** Die Fragen kosten je geöffneter Lektion nur einen Aufruf, gegebene Antworten bleiben. Scheitert die KI: «Lektion beginnen» (kein neuer Versuch beim nächsten Öffnen). Karten, die nur der Check ins Fach 1 gesetzt hat, werden erst nach einer echten Wiederholung «anders gefragt».
+- **Wochenblick:** «Diese Woche» zählt ab Montag (vorher gleitende 7 Tage); die Gesprächsfrage bleibt die ganze Woche dieselbe. Bei gemeinsamem Lernstand steht ein Hinweis statt der Zahlen der Erwachsenen. Der Satz «Erzählen festigt, Abfragen von Neuem eher nicht» ist gestrichen (kein Beleg).
+- **Karten einlesen und ausgeben:** Zeilenumbruch in Anführungszeichen bleibt eine Karte; «x<5 und y>3» und «Get-Item <Pfad>» bleiben stehen (nur bekannte HTML-Tags fallen weg); Karten, die mit # oder " beginnen, überstehen Ausgeben und Einlesen. Leere Datei, Nicht-Text-Datei und zu grosse Liste werden gemeldet. Ausgegebene Felder beginnen nie mit einem Formelzeichen.
+- **Karte bearbeiten:** Merkhilfe, «Anders fragen erlauben» und Fehler-Eintrag ziehen mit der neuen Vorderseite mit; alte Fassungen fallen weg; Löschen räumt auf.
+
+**Sicherheit und Daten**
+
+- Karten einlesen lief bei einer präparierten Zeile quadratisch (5 s bei 100 000 Zeichen): jetzt ein linearer Durchgang, Grenze 1 MB auch beim Einfügen.
+- Die Material-Markierung liess sich im Auftrag nachbauen (`><<<>>`): die neuen Aufträge, das Merkbild und «Erklär die Tafel» entfernen jetzt wiederholt (`unmark`).
+- Fassungen über 250 Zeichen oder mit gesperrt geschriebener Antwort fallen weg. Unsichtbare und Richtungszeichen fallen aus Karten, Fassungen, Fragen und Fehlern. Fehler-Quelle nur als eigener Schlüssel; Listen werden vor der Prüfung gekürzt. Beim Zusammenführen bleibt das Eigene auch über der Grenze.
+
+**Belege (zweimal an Verlagsseiten geprüft, nur Zusammenfassungen gelesen)**
+
+| Idee | Quelle | Trägt die Umsetzung | Neurodivergent |
+|---|---|---|---|
+| 1 Anders fragen | Butler et al. 2017 | teilweise: «anderes Beispiel», nicht blosses Umformulieren | nicht untersucht; aus bei «Klar strukturiert» ist Vorsicht der App |
+| 2 Einprägehilfe | Minear et al. 2023 | Anregung, nicht getestet | ADHS (16 Personen ohne Medikament, vorläufig) |
+| 3 Meine Fehler | Metcalfe 2017 | teilweise: braucht Rückmeldung mit Begründung | Quelle gilt ausdrücklich nur für neurotypische Lernende |
+| 4 Vorwissens-Check | Kalyuga 2007 | Prinzip ja; eine Frage je Schritt als Diagnose nicht | nicht untersucht |
+| 6 Wochenblick | Kraft & Rogers 2015 | schwach: Lehrpersonen schrieben Eltern von Jugendlichen | nicht untersucht |
+
+Zu Autismus und Legasthenie fand sich für keine der fünf Funktionen eine eigene Arbeit. Der Kopf von `src/ideen4.js` sagt das jetzt so.
+
+**Offen gelassen (bewusst)**
+
+- Ob eine Fassung wirklich nach derselben Antwort fragt, prüft nur die KI selbst; der Hinweis «anders gefragt» und «Ursprüngliche Frage zeigen» bleiben die Sicherung.
+- Eine ältere Sicherung bringt gelöschte Fehler und Merkhilfen zurück (wie bei den übrigen Extras).
+- Eine richtig geratene Frage im Vorwissens-Check (Chance ein Drittel) setzt die Karten des Schritts ins Fach 1.
+- «kennst du schon» steht in der Liste «Inhalt», die standardmässig zugeklappt ist.
+- Jede Änderung am Kartensatz bestellt die Fassungen neu (ein Aufruf).
+
+**Nicht geprüft:** echte Plattform (Datenbank, KI, zwei Fenster gleichzeitig), echte Vorleseprogramme, «Kopieren» und «Als Datei speichern» im Erfolgsfall im Browser, Stufenvergleich mit Merkbild, Störfall und Lernpfad im Browser, Volltexte der fünf Arbeiten, Multiuser-Repo.
+
 ## Vorschläge zur Optimierung (PR 268, 16.12.2026)
 
 Zehn Vorschläge aus der Prüfung vom 16.12.2026 (Seite «Vorschläge zur Optimierung»), alle auf Guys Wunsch umgesetzt. Punkte 1–3, 7–10 mit Sonnet 5.5, Punkt 5 mit Opus 5.5.

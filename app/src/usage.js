@@ -3,6 +3,7 @@
 // Antworten, Themen, Titel oder Lektions-IDs. Funktionsnamen und Stufen kommen aus festen Listen; alles andere wird «Andere».
 export const USAGE_KEY = "wandtafel.usage";
 export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Übersetzen", "Spielwiese", "Prüfungsziel", "Andere"];
+USAGE_NAMES.splice(-1, 0, "Anders gefragt", "Vorwissen", "Stufenvergleich"); // vierte Ideenrunde (Prüfung PR 270, B-8): vor «Andere»
 export const PRICE_KEY = USAGE_KEY + ".price"; // Preis je 1 Mio. Tokens in Franken, von Hand eingetragen (Annahme), nur auf diesem Gerät
 export const costOf = (tokens, price) => (Number.isFinite(price) && price > 0 ? (tokens / 1e6) * price : null);
 // Nur Dezimalzahlen wie 12.5 oder 12,5 (Prüfung PR 268, C-6: Number() nähme auch 0x10 und 1e2)
