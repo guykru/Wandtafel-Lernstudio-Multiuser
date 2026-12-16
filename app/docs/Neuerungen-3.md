@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, noch nicht zusammengeführt; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
+Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, veröffentlicht als Version 1797415070-faa7; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
 
 ## Vorschläge zur Optimierung (PR 268, 16.12.2026)
 
