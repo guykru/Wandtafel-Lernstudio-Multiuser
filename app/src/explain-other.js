@@ -6,7 +6,7 @@ import { flat } from "./explain.js";
 import { profileLine } from "./pico.js";
 import { branchAt } from "./branch-view.js";
 import { addMoment, stepSig } from "./extras.js";
-import { claudeBusy, WORKING, limited, timeoutText } from "./claude-busy.js";
+import { claudeBusy, WORKING, timeoutText } from "./claude-busy.js";
 
 export const OTHER_KINDS = [["analogy", "Mit Vergleich"], ["simple", "Einfacher"], ["technical", "Technischer"]];
 const KIND_RULE = {
@@ -55,7 +55,7 @@ export async function explainOther(sample, { lesson, stepIndex, kind, profile, l
   const question = (language === "en" ? `Explained differently (${["with an analogy", "simpler", "more technical"][i]}): ${title}` : `Anders erklärt (${OTHER_KINDS[i][1]}): ${title}`).slice(0, 200); // steht in der Sprache der Lektion an der Tafel
   let r;
   try { r = await sample(buildOtherPrompt({ lesson, stepIndex, kind, profile, language, clear }), { modelTier: "default", cache: false, usage: "Tafel-Antwort" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const steps = parseOther(r?.text, lesson, stepIndex, question);
   if (!steps.length) throw { code: "failed", message: "" };
   return { steps, question };
@@ -78,7 +78,7 @@ export function otherPart(ctx, cur, lesson, { say, index, pause, ok, show }) {
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
     otherBusy.add(cur.id); claudeBusy.take(cur.id, "other"); pause(); say("Die KI erklärt den Schritt anders …");
     try {
-      const { steps, question } = await limited(() => explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() })); // mit Zeitlimit: ein hängender Aufruf gibt die Sperre wieder frei (elfte Prüfung, C-4)
+      const { steps, question } = await explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() }); // mit Zeitlimit: ein hängender Aufruf gibt die Sperre wieder frei (elfte Prüfung, C-4)
       if (!onLesson(cur)) return;
       show({ at, base, steps, question, other: true });
     } catch (e) { if (onLesson(cur)) say(timeoutText(e, messageOf)); } finally { otherBusy.delete(cur.id); claudeBusy.free(cur.id, "other"); }

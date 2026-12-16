@@ -2,7 +2,9 @@
 // lessons(), extras(): der aktuelle Stand. open(id, step): Lektion öffnen (step = Schritt des Treffers oder null).
 import { searchContent, findAt } from "./search.js";
 import { suggestItem } from "./suggest.js";
-import { EN } from "./i18n-en.js";
+// Das englische Wörterbuch (243 KB) wird erst beim ersten Öffnen der Schnellsuche geladen, nicht beim Start (Vorschlag 10, 16.12.2026).
+let EN = new Map(), enLoad = null;
+export const loadEnglishNames = () => (enLoad ??= import("./i18n-en.js").then((m) => { EN = m.EN; }, () => { enLoad = null; }));
 
 const MAX = 8;
 // Aktionen (Idee 9, 6.12.2026): Cmd+K findet auch Befehle der App. Jede drückt einen Knopf, den es in der Ansicht gerade gibt,
@@ -85,6 +87,9 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open, cr
     status.textContent = items.some((r) => !r.create) ? "" : (input.value.trim() ? "Nichts gefunden." : "Noch keine Lektionen.");
     mark();
   }
+  // Nachzeichnen ohne die Auswahl zu verlieren (Prüfung PR 268, B-6): derselbe Treffer bleibt gewählt, wenn es ihn noch gibt.
+  const keyOf = (r) => (r ? `${r.action ?? ""}|${r.create ? "+" : ""}|${r.id ?? ""}|${r.step ?? ""}` : null);
+  function redraw() { const k = keyOf(items[at]); draw(); const i = items.findIndex((r) => keyOf(r) === k); if (i > 0) { at = i; mark(); } }
   function hide(refocus = true) {
     if (node.hidden) return;
     node.hidden = true; input.blur();
@@ -108,6 +113,8 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open, cr
   return {
     node, hide,
     isOpen: () => !node.hidden,
-    show() { if (!node.hidden) { input.focus(); return; } back = doc.activeElement; input.value = ""; node.hidden = false; draw(); input.focus(); },
+    show() {
+      loadEnglishNames().then(() => { if (!node.hidden && input.value.trim()) redraw(); }); // englische Namen: mit Eingabe neu zeichnen
+      if (!node.hidden) { input.focus(); return; } back = doc.activeElement; input.value = ""; node.hidden = false; draw(); input.focus(); },
   };
 }

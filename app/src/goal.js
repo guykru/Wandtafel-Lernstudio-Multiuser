@@ -136,7 +136,8 @@ export function cappedProgress(goal, progress, now = null) {
 }
 
 // ---------- Abdeckung ----------
-// Je Thema: Anteil der Karten «sicher» (Fach 3 oder höher: mindestens dreimal in Folge mit wachsendem Abstand gewusst), «wackelig»
+// Je Thema: Anteil der Karten «sicher» (Fach 3 oder höher: mehrmals mit wachsendem Abstand gewusst; mit «Leicht» schneller, ein am selben Tag
+// neu gelerntes Fach bleibt unter 3, PR 268), «wackelig»
 // (schon bewertet, aber tiefer) und «offen» (nie bewertet, oder keine Lektion). Zählt nur Abrufe, nicht das Ansehen (Dunlosky & Rawson 2012).
 const textOf = (side) => (typeof side === "string" ? side : typeof side?.text === "string" ? side.text : "").trim();
 export function coverage(goal, lessons, progress, now = null) {

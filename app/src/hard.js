@@ -7,7 +7,8 @@ const STOP = new Set("aber alle allem allen aller alles also auch beim dabei daf
 // Wörter ab vier Buchstaben; ein Wort mit Bindestrich zählt auch in seinen Teilen (VHDX-Datei → vhdx, datei).
 const words = (t) => new Set((String(t).toLowerCase().match(/[a-zäöüàéèêç0-9]+/g) ?? []).filter((w) => w.length >= 4 && !STOP.has(w)));
 
-// min: so oft nicht gewusst. Eine Karte verlässt die Liste, sobald sie im dritten Fach angekommen ist.
+// min: so oft «Nochmals» («Schwer» zählt nicht). Eine Karte verlässt die Liste, sobald sie im dritten Fach angekommen ist;
+// fällt sie mit «Nochmals» von dort auf Fach 1 oder 2 zurück (PR 268), kommt sie wieder hinein.
 export function hardCards(cards, states, min = 2) {
   const seen = new Set(), out = [];
   for (const card of Array.isArray(cards) ? cards : []) {

@@ -58,12 +58,12 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
     },
     // Eine Sitzung für eine Lektion. mayOpen(): die Person ist noch dort, wo sie die Lektion bestellt hat.
     start({ mayOpen = () => true } = {}) {
-      let id = null, last = null, opened = false, chain = Promise.resolve();
+      let id = null, last = null, opened = false, chain = Promise.resolve(), over = false; // over: finish() ist bestellt, kein Entwurf mehr (B-1)
       const then = (fn) => { chain = chain.then(fn, fn); chain.catch(() => {}); return chain; };
       const gone = () => id !== null && building.get(id)?.cancelled;
       return {
         // Entwurf mit den bisher fertigen Schritten.
-        draft: (lesson, { outline = [] } = {}) => then(async () => {
+        draft: (lesson, { outline = [] } = {}) => (over ? chain : then(async () => {
           if (gone()) return;
           last = lesson;
           if (id === null) {
@@ -77,9 +77,9 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           if (hasStore() && !(await exists(id))) { building.get(id).cancelled = true; return; }
           await keepLesson({ ...lesson, id, building: true, buildingAt: new Date(clock()).toISOString() });
           if (!gone()) apply(id, lesson, false);
-        }),
+        })),
         // Die fertige Lektion (oder, nach einem Abbruch, der letzte Entwurf als unvollständige Lektion). noAppendix: Begriffe und Karten fehlen.
-        finish: (lesson, { incomplete = false, noAppendix = false } = {}) => then(async () => {
+        finish: (lesson, { incomplete = false, noAppendix = false } = {}) => { over = true; return then(async () => {
           const full = { ...(lesson ?? last), id: id ?? "" };
           if (id === null) { id = await keepLesson(full); return id; } // kein Entwurf unterwegs: wie bisher erst am Schluss
           if (gone() || (hasStore() && !(await exists(id)))) { building.delete(id); return id; }
@@ -98,7 +98,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
             else if (onLessonView()) c.notice?.(text); else c.flash = text; // nicht in der Lektion: die Meldung steht beim nächsten Öffnen da
           }
           return id;
-        }),
+        }); },
         hasDraft: () => last !== null,
         opened: () => opened,
       };

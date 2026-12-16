@@ -1,6 +1,35 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 15.12.2026 (zuletzt: Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2, Task-Text unverändert; davor «Eigene Unterlage · recherchiert am», PR 265; davor «braucht keinen Beleg», PR 264, veröffentlicht als Version 1797258605-3594, Task-Text neu gesetzt; davor Unterlage prüfen ohne Kasten, PR 263, veröffentlicht als Version 1797258228-5c3e; davor eigene Unterlagen frei recherchieren, PR 262, veröffentlicht als Version 1797257568-6413, Task-Text neu gesetzt; davor Logikprüfung der Recherche, PR 260; davor Quellen-Regel ausgebaut, PR 258; davor unabhängige Prüfung der strengen Quellen-Regel, PR 254; davor strenge Quellen-Regel, PR 252; davor Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, noch nicht zusammengeführt; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
+
+## Vorschläge zur Optimierung (PR 268, 16.12.2026)
+
+Zehn Vorschläge aus der Prüfung vom 16.12.2026 (Seite «Vorschläge zur Optimierung»), alle auf Guys Wunsch umgesetzt. Punkte 1–3, 7–10 mit Sonnet 5.5, Punkt 5 mit Opus 5.5.
+
+**Sichtbar anders**
+
+- **Abstand im Lesetext** (Einstellungen → Aussehen, unter «Textgrösse»): Normal, Weit, Sehr weit. Mehr Buchstaben-, Wort- und Zeilenabstand in Erklärtext, Begriffen, Info-Kasten und Karteikarten; Tafel und Knöpfe bleiben. Keine Spezialschrift. Belege: Zorzi et al. 2012 (PNAS 109: rund 0.18em mehr Buchstabenabstand half Kindern mit Legasthenie, Kindern ohne Legasthenie nicht; Erwachsene nicht untersucht); Wery & Diliberto 2017 (Annals of Dyslexia 67, die Schrift OpenDyslexic brachte keinen Vorteil). «Sehr weit» entspricht den Werten aus WCAG 1.4.12 (Buchstaben 0.12em, Wörter 0.16em, Zeilen 1.5); das sind Mindestwerte, die eine Seite aushalten muss, keine Obergrenze und kein Wirkbeleg. Angebot ohne Wirkversprechen. Im Modus «Kinder» gilt auf Picos Tafel weiter dessen eigene Lesehilfe; die Einstellung wirkt dort nicht.
+- **Vier Stufen beim Wiederholen** (Einstellungen → Lernen → Lernhilfen, Standard aus; nie im Modus «Kinder»): «Nochmals», «Schwer» (gleiches Fach, gleicher Abstand, zählt nicht als Fehler), «Gewusst», «Leicht» (zwei Fächer weiter). Tasten N, S, G, L (auch in der Tastenhilfe). Vier Knöpfe in einer Reihe oder zwei mal zwei, nie drei und einer. Der Termin unter den Knöpfen heisst «Gewusst: wieder am …»; nach «Schwer» und «Leicht» steht «Schwer.» bzw. «Leicht.» statt «Gewusst.».
+- **«Nochmals» für lange gekonnte Karten:** Karten aus Fach 3 fallen auf Fach 1, aus Fach 4 und 5 auf Fach 2 (bisher immer auf 0); Fach 0–2 wie bisher auf 0. Wird eine solche Karte am selben Tag wieder gewusst, bleibt sie im Rückfall-Fach (aus Fach 3: Fach 1, 1 Tag; aus Fach 4 und 5: Fach 2, 3 Tage), nicht Fach 3: sie zählt erst nach einem echten Abstand wieder als «sicher». Bewusste Vereinfachung, nicht eigens belegt. Gilt auch mit zwei Knöpfen, nicht für den Lernstand «Kind» (dort wie bisher zurück auf Fach 0, nur zwei Stufen).
+- **Verbrauch dieser App:** neue Spalte «Ø Tokens je Aufruf» und Feld «Preis je 1 Mio. Tokens in Franken» (Annahme, nur auf diesem Gerät). Mit Preis: «Geschätzte Kosten in diesem Zeitraum» und «Ø je Aufruf «Lektion»» in CHF (eine neue Lektion kann mehrere Aufrufe brauchen). Das Feld nimmt 12.5 oder 12,5 (eine ungültige Eingabe meldet sich und lässt den gemerkten Preis stehen); die Kostenzeile wird angesagt. Der Recherche-Task ist nicht eingerechnet.
+- **Zeitlimit für jeden KI-Aufruf:** Kommt eine Antwort nach 10 Minuten nicht, erscheint überall «Die KI hat zu lange nicht geantwortet. Versuch es nochmals.» (bisher nur bei Frage, «Anders erklären» und Hineinzoomen; sonst blieb «wird geschrieben …» stehen). Schreibt die KI laufend (neue Lektion), gilt die Frist ab dem letzten Text. Beim Übersetzen einer Lektion steht nach dem Zeitlimit die Übersetzungs-Meldung («konnte nicht übersetzt werden»).
+
+**Technik**
+
+- `claude-busy.js` `limitSample` umhüllt `sample` einmal (app.js); die Fehlerumwandlung der Funktionen gibt `ai_timeout` weiter, `MESSAGES.ai_timeout`; Übersetzen versucht nach einem Zeitlimit nicht nochmals.
+- `review.js`: `GRADES`, `gradeOf`, `LAPSE`; `rate()` nimmt true/false oder eine Stufe. Datenformat `{ box 0–5, due, misses, rated }` unverändert (Sicherung, Abgleich, Prüfungsziel, Wochenrückblick, Fading). `store.rateCardNow` wertet «again» als Text richtig.
+- Einstellungen `textSpacing` (normal, wide, xwide; `data-spacing` am Dokument) und `cardGrades4` (false).
+- Schnellsuche lädt `i18n-en.js` (243 KB) erst beim ersten Öffnen (`loadEnglishNames`), nicht mehr bei jedem Start.
+- `tests/zeilenlaenge.test.js`: Zeilen über 160 Zeichen dürfen je Datei nicht mehr werden (Basis `tests/zeilenlaenge-basis.json`); CLAUDE.md nachgeführt, Testbefehl mit `timeout 300` (Suite rund 140 s).
+- `scripts/uebertrag-multiuser.mjs`: Übertrag ins Multiuser-Repo als Dreiwegevergleich (Basis = Hauptrepo beim letzten Übertrag); Plattform-Anpassungen bleiben, Widersprüche meldet es als «Handarbeit». Probelauf am 16.12.2026: 26 kopiert, 2 zusammengeführt (i18n-en.js, styles.css), 1 Handarbeit (store.js, lange Zeile `DEFAULT_SETTINGS`).
+- Neu in `docs/`: `Nutzertest-Plan.md` (Vorschlag 4), `Pilot-Messung.md` (Vorschlag 6, nur Konzept, nichts gebaut).
+- Tests: 3475 grün, Lint sauber. Darstellung in Chromium nachgemessen (Kreidetafel und Hell, 1280 und 390): nichts steht über, keine Knopfschrift abgeschnitten.
+
+**Unabhängige Prüfung (Fable 5.2, 3 Prüfer, 16.12.2026), behoben mit Tests (`tests/pruefung-268-*.test.js`)**
+
+- Kein hoher Befund. Mittel: am selben Tag neu gelernte Karte sprang zurück auf Fach 3 (A-1); Text zu WCAG 1.4.12 als «Obergrenze» falsch (A-2); ein später Strom nach dem Zeitlimit überschrieb die fertige Lektion mit einem Entwurf (B-1, jetzt `ask()` in generate.js und `live-create` nach `finish` taub); Übertrag-Skript (B-7: Umlaute, fehlende Dateien, Binärdateien, Links aus `app/` hinaus, `--seit` als Option, Start aus Pfad mit Leerzeichen).
+- Weiter: Lernstand «Kind» nimmt keine Stufen an (A-4); `gradesFor` in pico.js für Karten und gemischte Runde (A-5); Unbekanntes gilt als «Nochmals» (A-8); Zeitlimit als Ruhezeit bei Strom (B-2); Zähler aussen, Zeitlimit innen: `meter(limitSample(rawSample))` (B-3); Schnellsuche behält die Auswahl beim Nachzeichnen (B-6); Zeilensperre zählt auch Zeichen langer Zeilen und schreibt die Basis nur nach unten (B-8); «Fr..» (C-3); Preisfeld (C-6); veraltete Kommentare in week.js, fade.js, goal.js, hard.js (A-7).
+- Nachprüfung (Fable 5.2): 0 hoch, 0 mittel, 5 niedrig, behoben: Doku zum Wiederlernen, ungültiger Preis löscht den gemerkten nicht mehr (Meldung), Skript beschreibt keinen Datei-Link, Zeilensperre nimmt neue Dateien nie mit langen Zeilen in die Basis, Kommentar in review.js. Tests: 3507 grün, Lint sauber.
 
 ## Prüfung 11 (PR 266, 15.12.2026)
 

@@ -8,18 +8,40 @@ export function notDueYet(state, now) {
 // Wiederholen nach Abstand (Leitner-Fächer): gewusst → nächstes Fach mit längerem Abstand, nicht gewusst → zurück an den Anfang.
 export const INTERVALS = [1, 3, 7, 14, 30]; // Tage bis zur nächsten Wiederholung, pro Fach 1 bis 5
 
+// Vier Stufen (Vorschlag 5, 16.12.2026): «Nochmals», «Schwer», «Gewusst», «Leicht». Mit zwei Knöpfen kommt true (= Gewusst) oder false (= Nochmals).
+// Das Datenformat bleibt { box 0–5, due, misses }: Sicherung, Abgleich, Prüfungsziel (box ≥ 3 = sicher), Wochenrückblick und Fading lesen es wie bisher.
+export const GRADES = ["again", "hard", "good", "easy"];
+// Nur true und die drei Stufen gelten als gewusst; jeder andere Wert (auch ein Tippfehler) als «Nochmals» (Fable-Prüfung PR 268, A-8).
+export const gradeOf = (known) => (known === true ? "good" : GRADES.includes(known) ? known : "again");
+// Rückfall bei «Nochmals» je Fach (Index = Fach vorher): junge Karten (Fach 0–2) wie bisher zurück auf 0; lange gekonnte fallen nicht ganz
+// zurück (Fach 3 → 1, 4 und 5 → 2); wieder gewusst kommt sie nach dem nächsten echten Abstand höher (siehe Wiederlernen unten).
+// Bewusste Vereinfachung, nicht eigens belegt; der Termin selbst ist wie bisher sofort (die Karte kommt in der Runde nochmals).
+// Wiederlernen am selben Tag (Fable-Prüfung PR 268, A-1): Wer die eben vergessene Karte in derselben Runde weiss, hebt sie nicht über das
+// Rückfall-Fach (mindestens 1); sonst zählte sie Sekunden später wieder als «sicher» (Prüfungsziel) und verschwände aus «Schwierige Karten».
+// Erkannt am Stand: heute bewertet (rated) und Termin schon fällig – meist nach «Nochmals»; auch wenn ein Prüfungsziel den Termin vorzieht
+// (dann bleibt die Karte im Fach, harmlos).
+export const LAPSE = [0, 0, 0, 1, 2, 2];
+const sameDay = (iso, now) => { const t = new Date(iso ?? ""); return Number.isFinite(t.getTime()) && t.toDateString() === now.toDateString(); };
+
 // misses: wie oft die Karte nicht gewusst wurde (für die Liste «Schwierige Karten»); fehlt, solange es keinen Fehler gab.
 // cap: spätester Termin (Prüfungsziel, goal.js dueCap); kürzt nur, nie vor morgen.
-export function rate(state, known, now, cap = null) {
+// known: true/false oder eine Stufe aus GRADES. «Schwer» bleibt im Fach (mindestens 1) und zählt nicht als Fehler, «Leicht» springt zwei Fächer.
+// soft: sanfter Rückfall und Wiederlernen wie oben; false (Lernstand «Kind») = wie bisher: «Nochmals» zurück auf 0, danach ein Fach weiter.
+// rated: Zeitpunkt der Bewertung (goal.js, week.js, fade.js); steht jetzt schon hier, damit auch der Stand in der Ansicht ihn kennt.
+export function rate(state, known, now, cap = null, { soft = true } = {}) {
+  const grade = gradeOf(known);
   const before = Number.isInteger(state?.misses) && state.misses > 0 ? Math.min(99, state.misses) : 0;
-  const misses = known ? before : Math.min(99, before + 1);
+  const misses = grade === "again" ? Math.min(99, before + 1) : before;
   const more = misses ? { misses } : {};
-  if (!known) return { box: 0, due: now.toISOString(), ...more };
-  const box = Math.min(INTERVALS.length, (Number.isInteger(state?.box) ? Math.max(0, state.box) : 0) + 1);
+  const cur = Number.isInteger(state?.box) ? Math.min(INTERVALS.length, Math.max(0, state.box)) : 0;
+  const rated = now.toISOString();
+  if (grade === "again") return { box: soft ? LAPSE[cur] : 0, due: rated, ...more, rated };
+  const relearn = soft && sameDay(state?.rated, now) && Date.parse(state?.due ?? "") <= now.getTime();
+  const box = relearn || grade === "hard" ? Math.max(1, cur) : Math.min(INTERVALS.length, cur + (grade === "easy" ? 2 : 1));
   // In Kalendertagen zur selben Uhrzeit (Prüfung 12): mit festen 24 Stunden verschöbe die Sommerzeitumstellung den Termin um einen Tag.
   let due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + INTERVALS[box - 1], now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
   if (cap instanceof Date && cap < due && cap.getTime() >= startOfTomorrow(now)) due = cap;
-  return { box, due: due.toISOString(), ...more };
+  return { box, due: due.toISOString(), ...more, rated };
 }
 
 // Schlüssel einer Karte: hängt am Text der Vorderseite, nicht an ihrer Position. So bleibt der Stand, wenn eine neue Fassung die Karten umstellt.

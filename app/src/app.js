@@ -1,7 +1,6 @@
 // Verdrahtung: Fähigkeiten laden, Ansichten zeichnen, Aktionen ausführen.
 import { validateLesson, imageAssetIds } from "./schema.js";
-import { createVoice } from "./voice.js";
-import { createStore, profileOf } from "./store.js";
+import { createVoice } from "./voice.js"; import { createStore, profileOf } from "./store.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
@@ -21,7 +20,7 @@ import { createLessonSync } from "./sync.js"; import { createLiveRefresh, newLes
 import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js"; import { topbarMenu, markDue } from "./topbar.js";
-import { createLive } from "./live-create.js";
+import { createLive } from "./live-create.js"; import { limitSample } from "./claude-busy.js";
 import { lessonAction } from "./keys.js"; import { purposeOf, isModeView, modeView, shownModes, EXTRA_MODES } from "./modes.js"; import { createUsage, meter } from "./usage.js"; import { startBlocked, markLock } from "./lock-flag.js"; import { lockOn } from "./kids-lock.js"; import { createKidsLock } from "./kids-lock-view.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -69,7 +68,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
 
   const [db, rawSample, tts, dictationCap, desktop, assets, mcp, downloads] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp", "downloads"].map(use));
-  const usage = createUsage({ storage: (() => { try { return win.localStorage; } catch { return null; } })(), now }), sample = meter(rawSample, usage); // Verbrauchsanzeige: jeder KI-Aufruf wird gezählt (usage.js)
+  const usage = createUsage({ storage: (() => { try { return win.localStorage; } catch { return null; } })(), now }), sample = meter(limitSample(rawSample), usage); // zählt jeden KI-Aufruf
   // Der geplante Task, der die Warteschlange abarbeitet; «Jetzt abarbeiten» startet ihn ausser der Reihe.
   // Die ID des Tasks steht in den Einstellungen (jede Kopie der App hat ihren eigenen Task).
   const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger" };
@@ -173,7 +172,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   await applyUiLanguage(state.settings.uiLanguage);
   // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
   const applyAnims = () => { doc.documentElement.classList.toggle("no-anim", state.settings.anim === false); for (const k of ["Flow", "State", "Swap", "Zoom", "Count", "Feedback"]) doc.documentElement.classList.toggle(`no-anim-${k.toLowerCase()}`, state.settings.anim === false || state.settings[`anim${k}`] === false); };
-  const applyText = () => { const t = state.settings.textSize; if (t === "large" || t === "xlarge") doc.documentElement.setAttribute("data-text", t); else doc.documentElement.removeAttribute("data-text"); };
+  const attr = (n, v, ok) => (ok.includes(v) ? doc.documentElement.setAttribute(n, v) : doc.documentElement.removeAttribute(n));
+  const applyText = () => { attr("data-text", state.settings.textSize, ["large", "xlarge"]); attr("data-spacing", state.settings.textSpacing, ["wide", "xwide"]); };
   const applyCalm = (on) => { doc.documentElement.classList.toggle("calm", !!on); applyAnims(); applyText(); }; // ruhige Darstellung: keine Animationen; die Schalter der Animationen gehen mit
   // Ohne ausdrückliche Wahl folgt die ruhige Darstellung der Version.
   const calmOn = () => state.settings.calm ?? (state.settings.mode !== "normal");

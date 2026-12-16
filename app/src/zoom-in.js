@@ -6,7 +6,7 @@ import { flat } from "./explain.js";
 import { profileLine } from "./pico.js";
 import { parseOther } from "./explain-other.js";
 import { branchAt, stepLabel, originalIndex } from "./branch-view.js";
-import { claudeBusy, WORKING, limited, timeoutText } from "./claude-busy.js";
+import { claudeBusy, WORKING, timeoutText } from "./claude-busy.js";
 
 export function buildZoomPrompt({ lesson, stepIndex, label, profile = "", language = "de", clear = false }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
@@ -33,7 +33,7 @@ export async function zoomIn(sample, { lesson, stepIndex, label, path, base, pro
   const question = `${language === "en" ? "Zoomed in" : "Hineingeschaut"}: ${path.join(" › ")}`.slice(0, 200); // steht in der Sprache der Lektion an der Tafel
   let r;
   try { r = await sample(buildZoomPrompt({ lesson, stepIndex, label, profile, language, clear }), { modelTier: "default", cache: false, usage: "Tafel-Antwort" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const steps = parseOther(r?.text, lesson, base, question, "zoom");
   if (!steps.length) throw { code: "failed", message: "" };
   return { steps, question };
@@ -62,7 +62,7 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
     const path = deeper ? [...d.zoom, label] : [`${languageOf(lesson) === "en" ? "Step" : "Schritt"} ${stepLabel(src, base)}`, label];
     zoomBusy.add(cur.id); claudeBusy.take(cur.id, "zoom"); pause(); say(`Die KI zeichnet das Innere von «${label}» …`);
     try {
-      const r = await limited(() => zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() })); // mit Zeitlimit (elfte Prüfung, C-4)
+      const r = await zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() }); // mit Zeitlimit (elfte Prüfung, C-4)
       if (!onLesson(cur)) return;
       show({ at, base, steps: r.steps, question: r.question, other: true, zoom: path }, from);
     } catch (e) { if (onLesson(cur)) say(timeoutText(e, messageOf)); } finally { zoomBusy.delete(cur.id); claudeBusy.free(cur.id, "zoom"); }

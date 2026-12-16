@@ -26,9 +26,9 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 ## Befehle
 
 - Abhängigkeiten: `npm install` (nur beim ersten Klonen).
-- Tests: `timeout 118 npm test > /tmp/t.log 2>&1; grep -E "^# (pass|fail)|^not ok" /tmp/t.log` – alle grün.
+- Tests (Suite dauert rund 140 s bei 3450 Tests, gemessen 16.12.2026): `timeout 300 npm test > /tmp/t.log 2>&1; grep -E "^# (pass|fail)|^not ok" /tmp/t.log` – alle grün.
 - Lint: `npx --no-install eslint --quiet src` – keine Fehler.
-- `src/app.js` bleibt unter 450 Zeilen.
+- `src/app.js` bleibt unter 450 Zeilen, **ohne** das mit langen Zeilen zu erkaufen: Neue Zeilen höchstens 160 Zeichen (`tests/zeilenlaenge.test.js` sperrt nach unten; Basis `tests/zeilenlaenge-basis.json`, Stand 16.12.2026). Kein Massen-Umbruch alter Zeilen (Konflikte beim Übertrag ins Multiuser-Repo).
 - Tests warten auf Ergebnisse (`waitFor`), nicht auf feste Zeiten.
 
 ## Pull Requests und Commits

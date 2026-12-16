@@ -156,11 +156,11 @@ test("Einstellungen → Daten und Technik: Verbrauch als Tabelle, sortiert, mit 
   const table = box.querySelector("table");
   assert.ok(table.querySelector("caption").textContent.length > 0);
   assert.deepEqual([...table.querySelectorAll("thead th")].map((t) => [t.textContent, t.getAttribute("scope")]),
-    [["Funktion", "col"], ["Aufrufe", "col"], ["gesendet", "col"], ["empfangen", "col"], ["ca. Tokens", "col"]]);
+    [["Funktion", "col"], ["Aufrufe", "col"], ["gesendet", "col"], ["empfangen", "col"], ["ca. Tokens", "col"], ["Ø Tokens je Aufruf", "col"]]);
   const rows = () => [...$("#usage table").querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((c) => c.textContent));
-  assert.deepEqual(rows(), [["Lektion", "10", "150 k", "70 k", "63 k"], ["Frage", "31", "88 k", "12 k", "29 k"]]);
+  assert.deepEqual(rows(), [["Lektion", "10", "150 k", "70 k", "63 k", "6 k"], ["Frage", "31", "88 k", "12 k", "29 k", "922"]]);
   assert.ok([...table.querySelectorAll("tbody th")].every((t) => t.getAttribute("scope") === "row"));
-  assert.deepEqual([...table.querySelectorAll("tfoot tr > *")].map((c) => c.textContent), ["Summe", "41", "238 k", "82 k", "91 k"]);
+  assert.deepEqual([...table.querySelectorAll("tfoot tr > *")].map((c) => c.textContent), ["Summe", "41", "238 k", "82 k", "91 k", "2 k"]);
   assert.equal(table.querySelector("tfoot th").getAttribute("scope"), "row");
   // Umschalter
   const [b7, b30] = $$("#usage [data-days]");
@@ -168,7 +168,7 @@ test("Einstellungen → Daten und Technik: Verbrauch als Tabelle, sortiert, mit 
   b30.focus(); b30.click();
   await waitFor(() => rows().length === 3);
   assert.deepEqual(rows().map((r) => r[0]), ["Lektion", "Frage", "Quiz"]);
-  assert.deepEqual(rows()[0], ["Lektion", "14", "210 k", "96 k", "87 k"]);
+  assert.deepEqual(rows()[0], ["Lektion", "14", "210 k", "96 k", "87 k", "6 k"]);
   assert.equal(b30.getAttribute("aria-pressed"), "true"); assert.equal(b7.getAttribute("aria-pressed"), "false");
   assert.equal(win.document.activeElement, b30, "der Fokus bleibt auf dem Umschalter");
   // Task und Hinweise

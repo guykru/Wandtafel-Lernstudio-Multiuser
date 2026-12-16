@@ -23,6 +23,7 @@ export const MESSAGES = {
   no_sample: "Erzeugen ist hier nicht möglich, weil kein KI-Modell verbunden ist.",
   rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",
   not_granted: "Der Zugriff auf das KI-Modell wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
+  ai_timeout: "Die KI hat zu lange nicht geantwortet. Versuch es nochmals.", // Zeitlimit für jeden KI-Aufruf (claude-busy.js limitSample)
   no_db: "Speichern ist hier nicht möglich.",
   quota_exceeded: "Der Speicher der App ist voll.",
   image_rejected: "Das KI-Modell konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",

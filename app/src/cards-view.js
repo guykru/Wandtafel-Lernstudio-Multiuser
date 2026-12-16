@@ -9,7 +9,7 @@ import { hardCards, stepFor } from "./hard.js";
 import { stepLabel } from "./branch-view.js"; import { mnemonicNode } from "./lernideen-view.js";
 import { keepLang, lessonLang } from "./content-lang.js";
 import { createTabs } from "./tabs.js";
-import { markDue } from "./topbar.js";
+import { markDue } from "./topbar.js"; import { gradesFor } from "./pico.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
@@ -91,7 +91,8 @@ export function showCards(ctx) {
       if (focused && !hardBox.contains(doc.activeElement)) (hardBox.querySelector("button") ?? tabs.bar.querySelector('[aria-selected="true"]'))?.focus?.({ preventScroll: true });
     };
     showHard();
-    renderReview(box, cards, { speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
+    const grades = gradesFor(state.settings); // vier Stufen (Vorschlag 5), nie im Modus «Kinder»
+    renderReview(box, cards, { grades, speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
       extra: (i) => mnemonicNode({ ...ctx, doc }, cur, lesson, cards[i], cardKey(cards[i])), // Merkbild auf Wunsch (Lernideen Paket 2)
       whenKnown: (i) => rate(states[cardKey(cards[i])], true, now(), store.capFor?.(cur.id, now()))?.due, // Termin neben «Gewusst», bevor bewertet ist
       onLeft: (n) => tabs.dot("cards-due", n),

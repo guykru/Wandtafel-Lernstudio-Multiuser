@@ -647,6 +647,10 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
 :root[data-theme="paper"] .search-hit:hover, :root[data-theme="paper"] .search-hit:focus-visible { background: rgba(0, 0, 0, 0.05); }
 :root[data-theme="paper"] .explain-list.ok, :root[data-theme="paper"] .mc-option[data-state="right"] { border-color: #2E7D46; } :root[data-theme="paper"] .mc-option[data-state="right"] { box-shadow: inset 4px 0 0 #2E7D46; }
 :root[data-theme="paper"] .explain-list.bad, :root[data-theme="paper"] .mc-option[data-state="wrong"] { border-color: #B3261E; } :root[data-theme="paper"] .mc-option[data-state="wrong"] { box-shadow: inset 4px 0 0 #B3261E; }
+/* Abstand im Lesetext (Einstellungen, Vorschlag 2): Letter-, Word- und Zeilenabstand; obere Grenze = WCAG 1.4.12 (0.12em, 0.16em, 1.5). Keine Schrift, keine Bewegung, nichts an der Tafel. */
+:root[data-spacing="wide"] .spoken, :root[data-spacing="wide"] .tabpanel :is(p, li, dd, dt), :root[data-spacing="wide"] #glossary, :root[data-spacing="wide"] .glossary, :root[data-spacing="wide"] .intro, :root[data-spacing="wide"] .card { letter-spacing: 0.06em; word-spacing: 0.1em; line-height: 1.65; }
+:root[data-spacing="xwide"] .spoken, :root[data-spacing="xwide"] .tabpanel :is(p, li, dd, dt), :root[data-spacing="xwide"] #glossary, :root[data-spacing="xwide"] .glossary, :root[data-spacing="xwide"] .intro, :root[data-spacing="xwide"] .card { letter-spacing: 0.12em; word-spacing: 0.16em; line-height: 1.8; }
+:root[data-spacing] .card { line-height: 1.5; } /* Karteikarte: grosse Schrift, sonst zu luftig (Prüfung PR 268) */
 /* Textgrösse (Einstellungen): der Lesetext wächst, Tafel und Knöpfe bleiben */
 :root[data-text="large"] .spoken, :root[data-text="large"] .tabpanel, :root[data-text="large"] #glossary, :root[data-text="large"] .glossary, :root[data-text="large"] .intro { font-size: 1.15rem; }
 :root[data-text="xlarge"] .spoken, :root[data-text="xlarge"] .tabpanel, :root[data-text="xlarge"] #glossary, :root[data-text="xlarge"] .glossary, :root[data-text="xlarge"] .intro { font-size: 1.3rem; }
@@ -1654,8 +1658,11 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .review-rate button { min-height: 50px; min-width: 200px; border-radius: 14px; font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .review-rate button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .review-rate [data-act="review-again"] { background: transparent; border: 1.5px solid color-mix(in srgb, var(--warn) 60%, transparent); color: var(--warn); }
-.review-rate [data-act="review-again"]::after, .review-rate [data-act="review-known"]::after { content: attr(aria-keyshortcuts); content: attr(aria-keyshortcuts) / ""; font-size: 11.5px; font-weight: 500; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; line-height: 17px; opacity: .65; }
+.review-rate [data-act="review-again"]::after, .review-rate [data-act="review-known"]::after, .review-rate [data-act="review-hard"]::after, .review-rate [data-act="review-easy"]::after { content: attr(aria-keyshortcuts); content: attr(aria-keyshortcuts) / ""; font-size: 11.5px; font-weight: 500; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; line-height: 17px; opacity: .65; }
 .review-rate .review-when { flex-basis: 100%; text-align: center; margin-top: -6px; font-size: 13px; color: var(--chalk-dim); }
+/* Vier Stufen: alle vier in einer Reihe oder zwei mal zwei, nie drei und einer (Prüfung PR 268, C-4). Unter 842px Breite der Leiste
+   (4 x 200px + Abstände) wird die Basis riesig und auf 50 % begrenzt, darüber negativ und auf 25 % begrenzt. */
+.review-rate[data-grades="4"] button:not([data-act="review-reveal"]) { min-width: 0; flex: 1 1 clamp(calc(25% - 11px), calc((842px - 100%) * 999), calc(50% - 7px)); }
 .review-keys { text-align: center; margin-top: 10px; }
 .card-nav .icon-btn { background: transparent; padding: 0; width: 46px; min-width: 46px; height: 46px; min-height: 46px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
 .card-nav .icon-btn[aria-disabled="true"] { opacity: .35; cursor: default; }

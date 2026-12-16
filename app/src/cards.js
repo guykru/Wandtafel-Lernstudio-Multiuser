@@ -9,7 +9,8 @@ const UNSAVED = "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig
 // Eine Kartenseite ist { text, language } oder (ältere und rohe Lektionen) ein blosser Text – beides gilt (Prüfung 5: die gemischte Wiederholung zeigte sonst leere Karten).
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
 const langOf = (s) => (s && typeof s === "object" && s.language) || "de";
-export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown = null, speak, hush = () => {}, after = "", onDone = () => {}, onShow = () => {}, onLeft = () => {}, extra = null } = {}) {
+export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {}, whenKnown = null, speak, hush = () => {}, after = "",
+  onDone = () => {}, onShow = () => {}, onLeft = () => {}, extra = null } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -68,20 +69,23 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
     if (doc.activeElement === card) live.say(back, side()); // nur wenn der Fokus schon auf der Karte liegt: sonst liest das Vorleseprogramm die Karte beim Fokuswechsel ohnehin (Nachprüfung 16)
     onShow(queue[0]);
     extraBox.replaceChildren(); let more = null; try { more = back && extra ? extra(queue[0]) : null; } catch { /* ein Zusatz darf die Karte nie blockieren */ } if (more) extraBox.appendChild(more);
-    known.hidden = again.hidden = !back;
+    known.hidden = again.hidden = !back; if (hard) hard.hidden = easy.hidden = !back;
     reveal.hidden = back;
     typed.hidden = back; keys.hidden = back;
     const t = back && whenKnown ? Date.parse(whenKnown(queue[0]) ?? "") : NaN;
-    when.textContent = Number.isFinite(t) ? `wieder am ${dayDate(new Date(t))}` : ""; when.hidden = !when.textContent;
+    // vier Stufen: der Termin gilt nur für «Gewusst» (A-3)
+    when.textContent = Number.isFinite(t) ? `${easy ? "Gewusst: " : ""}wieder am ${dayDate(new Date(t))}` : ""; when.hidden = !when.textContent;
     if (back) { compare(); if (!lost && nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; foot.hidden = false; } // Vorderseite: das Antwortfeld ist immer da (Prüfer 7.12.2026)
   };
-  const answer = (ok) => {
+  // g: true/false (zwei Knöpfe) oder eine Stufe «hard»/«easy» (vier Stufen, Vorschlag 5); nur «Nochmals» legt die Karte zurück in die Runde.
+  const answer = (g) => {
     quiet();
     const i = queue.shift();
+    const ok = g !== false && g !== "again";
     const m = ok ? "ok" : "again";
-    const due = onRate(i, ok, () => unsaved(i, m));
+    const due = onRate(i, g, () => unsaved(i, m));
     marks.set(i, m);
-    nextMsg.textContent = lost ? UNSAVED : ok ? whenBack(due) : ""; // nach «Gewusst»: wann die Karte wiederkommt (Punkt 7b), ohne Bewegung
+    nextMsg.textContent = lost ? UNSAVED : ok ? whenBack(due, g) : ""; // nach «Gewusst»: wann die Karte wiederkommt (Punkt 7b), ohne Bewegung
     if (!ok) queue.push(i); // kommt in dieser Runde nochmals
     back = false; typed.value = "";
     if (!queue.length) { finish(); return; }
@@ -118,10 +122,20 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
   }
   const reveal = btn("Antwort zeigen", (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Gewusst»: die nächste Antwort bleibt zu (Prüfung 13) */ quiet(); back = true; foot.hidden = false; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.className = "primary"; reveal.setAttribute("aria-keyshortcuts", "Space");
   const again = btn("Nochmals", (ev) => { if (ev?.detail > 1) return; answer(false); }); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
+  // Vier Stufen (Einstellung, Vorschlag 5): «Schwer» gleiches Fach, «Leicht» zwei Fächer weiter (review.js rate)
+  const grade = (label, g, act, key) => {
+    if (grades !== 4) return null;
+    const b = btn(label, (ev) => { if (ev?.detail > 1) return; answer(g); });
+    b.dataset.act = act; b.setAttribute("aria-keyshortcuts", key);
+    return b;
+  };
+  const hard = grade("Schwer", "hard", "review-hard", "S");
   const known = btn("Gewusst", (ev) => { if (ev?.detail > 1) return; answer(true); }); /* der zweite Klick eines Doppelklicks auf «Antwort zeigen» zählt nicht (Prüfung 12) */ known.dataset.act = "review-known"; known.className = "primary"; known.setAttribute("aria-keyshortcuts", "G");
   // Der nächste Termin steht neben «Gewusst» (Mockup): ein eigenes Element, damit der Knopf «Gewusst» heisst und der Termin für sich übersetzt wird
   const when = mk("span", "review-when"); when.id = "review-when"; when.hidden = true; known.setAttribute("aria-describedby", when.id);
   bar.insertBefore(when, known.nextSibling);
+  const easy = grade("Leicht", "easy", "review-easy", "L");
+  if (easy) { bar.appendChild(when); bar.dataset.grades = "4"; } // der Termin steht unter allen vier Knöpfen
   if (speak) { const say = mk("button", "icon-btn card-say", "Vorlesen"); say.type = "button"; say.dataset.act = "card-say"; say.addEventListener("click", () => { SPOKE.add(doc); speak({ text: textOf(side()), language: langOf(side()) }); }); top.appendChild(say); }
   const prog = mk("div", "card-prog"); prog.append(count, tally);
   const keys = mk("p", "meta review-keys", "Leertaste: Antwort zeigen"); // G und N stehen in den Knöpfen (styles.css, aus aria-keyshortcuts)
@@ -133,6 +147,8 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
     if (k === " " && !back && !ev.target?.closest?.("button")) { ev.preventDefault(); reveal.click(); }
     else if (k === "g" && back) { ev.preventDefault(); known.click(); }
     else if (k === "n" && back) { ev.preventDefault(); again.click(); }
+    else if (k === "s" && back && hard) { ev.preventDefault(); hard.click(); }
+    else if (k === "l" && back && easy) { ev.preventDefault(); easy.click(); }
   });
   el.append(prog, bars, nextMsg, box, bar, keys, live.el);
   show();
@@ -205,9 +221,10 @@ function announcer(doc) {
 // «Gewusst. Die Karte kommt am Mo, 08.12. wieder.» – due: Termin aus onRate (ISO); ohne gültigen Termin nichts.
 const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const dayDate = (d) => `${DAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
-function whenBack(due) {
+const SAID = { hard: "Schwer", easy: "Leicht" }; // nach «Schwer»/«Leicht» nicht «Gewusst.» melden (Fable-Prüfung PR 268, C-2)
+function whenBack(due, g) {
   const t = Date.parse(typeof due === "string" ? due : "");
   if (!Number.isFinite(t)) return "";
   const d = new Date(t), two = (n) => String(n).padStart(2, "0");
-  return `Gewusst. Die Karte kommt am ${DAYS[d.getDay()]}, ${two(d.getDate())}.${two(d.getMonth() + 1)}. wieder.`;
+  return `${SAID[g] ?? "Gewusst"}. Die Karte kommt am ${DAYS[d.getDay()]}, ${two(d.getDate())}.${two(d.getMonth() + 1)}. wieder.`;
 }

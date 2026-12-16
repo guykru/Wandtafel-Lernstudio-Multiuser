@@ -77,7 +77,7 @@ export async function boardAnswer(sample, { lesson, stepIndex, question, profile
   if (!sample) throw { code: "no_sample", message: "Fragen ist hier nicht möglich." };
   let r;
   try { r = await sample(buildBoardAnswerPrompt({ lesson, stepIndex, question, profile, language, clear, max }), { modelTier: "default", cache: false, usage: "Tafel-Antwort" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const steps = parseBoardAnswer(r?.text, lesson, stepIndex, String(question).trim(), max);
   if (!steps.length) throw { code: "failed", message: "" };
   return steps;
