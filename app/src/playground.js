@@ -90,7 +90,7 @@ export function buildPlayPrompt({ lesson, profile = "", language = "de", clear =
 export async function makeRules(sample, { lesson, profile, language, clear }) {
   let r;
   try { r = await sample(buildPlayPrompt({ lesson, profile, language, clear }), { modelTier: "default", cache: false, usage: "Spielwiese" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const raw = parseLessonText(String(r?.text ?? ""));
   if (raw?.none === true) return { none: true };
   const rules = cleanRules(raw);

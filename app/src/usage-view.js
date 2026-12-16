@@ -1,5 +1,8 @@
 // Einstellungen → Daten und Technik → «Verbrauch dieser App» (Skizze in der Spec 2026-12-04). Zahlen aus usage.js.
 // Jeder Satz und jede Zahl mit Wort als eigenes Element: so lässt sich jedes Stück übersetzen (i18n-en.js). Keine Bewegung.
+import { costOf, validPrice } from "./usage.js";
+const HEAD = [["Funktion"], ["Aufrufe", "num"], ["gesendet", "num wide"], ["empfangen", "num wide"], ["ca. Tokens", "num"],
+  ["Ø Tokens je Aufruf", "num wide"]];
 const fmt = (n) => (n >= 1000 ? `${Math.round(n / 1000)} k` : String(n));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const TASK_GROUPS = [[["research", "refresh"], "Lektion", "Lektionen"], [["check", "verify"], "Prüfung", "Prüfungen"], [["url"], "Website", "Websites"], [["pdf"], "PDF", "PDFs"]];
@@ -30,7 +33,33 @@ export function usageBox({ h, usage }) {
     onclick: (ev) => { usage.reset(); draw(); status.textContent = "Zähler zurückgesetzt."; ev.currentTarget.focus(); } });
   const cell = (tag, text, cls, scope) => h(tag, { ...(cls ? { class: cls } : {}), ...(scope ? { scope } : {}), text });
   const row = (name, r) => h("tr", {}, cell("th", name, null, "row"),
-    cell("td", String(r.calls), "num"), cell("td", fmt(r.sent), "num wide"), cell("td", fmt(r.recv), "num wide"), cell("td", fmt(r.tokens), "num"));
+    cell("td", String(r.calls), "num"), cell("td", fmt(r.sent), "num wide"), cell("td", fmt(r.recv), "num wide"), cell("td", fmt(r.tokens), "num"),
+    cell("td", fmt(r.avg ?? 0), "num wide"));
+  // Preis (Vorschlag 3, 16.12.2026): von Hand eingetragen, nur auf diesem Gerät; daraus Kosten im Zeitraum und je Aufruf «Lektion»
+  // (B-5: der Durchschnitt gilt je Aufruf, nicht je fertige Lektion).
+  // Textfeld mit Dezimal-Tastatur: ein Zahlenfeld machte aus «3,5» je nach Browser 35 (Prüfung PR 268, C-6)
+  const priceInput = h("input", { id: "usage-price", type: "text", inputmode: "decimal", autocomplete: "off",
+    "aria-describedby": "usage-price-hint", value: usage.price() ?? "" });
+  const priceHint = h("span", { id: "usage-price-hint", text: "Zum Beispiel 12.5 oder 12,5. Leer lassen: keine Kosten anzeigen." });
+  // Ungültige Eingabe löscht den gemerkten Preis nicht, sondern meldet sich (Nachprüfung PR 268)
+  priceInput.addEventListener("change", () => {
+    if (priceInput.value.trim() && !validPrice(priceInput.value)) {
+      priceInput.setAttribute("aria-invalid", "true"); status.textContent = "Kein gültiger Preis. Zum Beispiel 12.5 oder 12,5."; return;
+    }
+    priceInput.removeAttribute("aria-invalid"); status.textContent = "";
+    usage.setPrice(priceInput.value); priceInput.value = usage.price() ?? ""; draw();
+  });
+  const cost = h("p", { id: "usage-cost-box", class: "meta", role: "status" }); // wird nach dem Eintragen angesagt (C-6)
+  const fr = (n) => `CHF ${n.toFixed(2)}`; // nicht «Fr.»: sonst steht vor dem Satzpunkt «Fr..» (C-3)
+  function drawCost(s) {
+    const p = usage.price(), all = costOf(s.total.tokens, p);
+    if (all === null) { cost.replaceChildren(); return; }
+    const lesson = s.rows.find((r) => r.name === "Lektion");
+    cost.replaceChildren(h("span", { text: "Geschätzte Kosten in diesem Zeitraum:" }), " ", h("b", { id: "usage-cost", text: fr(all) }),
+      ...(lesson ? [". ", h("span", { text: "Ø je Aufruf «Lektion»:" }), " ", h("b", { id: "usage-lesson", text: fr(costOf(lesson.avg, p)) }), ". "]
+        : [". "]),
+      h("span", { text: "Der Recherche-Task ist nicht eingerechnet." }));
+  }
   function draw() {
     for (const b of toggles) b.setAttribute("aria-pressed", String(Number(b.dataset.days) === days));
     const s = usage.summary(days);
@@ -38,10 +67,11 @@ export function usageBox({ h, usage }) {
     else {
       body.replaceChildren(h("div", { class: "usage-scroll" }, h("table", { class: "usage-table" },
         h("caption", { class: "sr-only", text: "Verbrauch je Funktion, nach geschätzten Tokens sortiert" }),
-        h("thead", {}, h("tr", {}, ...[["Funktion"], ["Aufrufe", "num"], ["gesendet", "num wide"], ["empfangen", "num wide"], ["ca. Tokens", "num"]].map(([t, c]) => cell("th", t, c, "col")))),
+        h("thead", {}, h("tr", {}, ...HEAD.map(([t, c]) => cell("th", t, c, "col")))),
         h("tbody", {}, ...s.rows.map((r) => row(r.name, r))),
         h("tfoot", {}, row("Summe", s.total)))));
     }
+    drawCost(s);
     task.replaceChildren(...taskParts(s.task).map(([t, tr]) => (tr ? h("span", { text: t }) : t)));
   }
   draw();
@@ -49,7 +79,10 @@ export function usageBox({ h, usage }) {
   return h("section", { id: "usage", class: "usage", "aria-labelledby": "usage-title" },
     h("div", { class: "usage-head" }, h("h3", { id: "usage-title", text: "Verbrauch dieser App" }),
       h("div", { class: "usage-range", role: "group", "aria-label": "Zeitraum" }, ...toggles)),
-    body, task,
+    body,
+    h("p", { class: "meta" },
+      h("label", { for: "usage-price", text: "Preis je 1 Mio. Tokens in Franken (deine Annahme, ein Mischpreis)" }), " ", priceInput, " ", priceHint),
+    cost, task,
     h("p", { class: "meta" }, h("span", { text: where }), " ", h("span", { text: "Zeichen sind gemessen, Tokens geschätzt." })),
     h("p", { class: "meta", text: "Den wirklichen Verbrauch zeigt die Nutzungsanzeige deines KI-Anbieters." }),
     h("p", {}, reset), status);

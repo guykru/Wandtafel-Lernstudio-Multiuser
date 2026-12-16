@@ -10,7 +10,7 @@ import { buildLessonPrompt, stepRule, cleanLength, LESSON_RULES } from "../src/g
 import { validateLesson } from "../src/schema.js";
 import { renderScene } from "../src/scene.js";
 import { recapOf } from "../src/recap.js";
-import { findActions } from "../src/quick-open.js";
+import { findActions, loadEnglishNames } from "../src/quick-open.js";
 import { lookup } from "../src/i18n.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 
@@ -146,6 +146,7 @@ test("Cmd+K: Aktionen nur, wo ihr Knopf in der Ansicht da ist; deutsch und engli
   await openLesson(app);
   const labels = (q) => findActions(app.doc, q).map((a) => a.title);
   assert.deepEqual(labels("verg"), ["Vergleichen mit …"]);
+  await loadEnglishNames(); // englische Namen lädt die Schnellsuche erst beim Öffnen (Vorschlag 10)
   assert.deepEqual(labels("compare"), ["Vergleichen mit …"]);
   assert.ok(labels("ges").includes("Gesamtbild zeigen"));
   assert.deepEqual(labels("ablauf"), []); // Ablauf-Knopf ist verborgen (kein Ablauf in dieser Lektion)

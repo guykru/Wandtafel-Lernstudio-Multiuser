@@ -11,7 +11,8 @@ const TEXT_KEYS = new Set(["title", "topic", "label", "sub", "text", "prompt", "
 const SKIP = new Set(["sources", "watch", "changedReason", "verifyTerms", "language", "find", "now"]);
 const LANG_NAME = { de: "Deutsch", en: "Englisch" };
 const CHUNK = 6000; // Zeichen pro Aufruf
-const FINAL = ["rate_limited", "not_granted", "aborted", "cancelled", "canceled"]; // kein zweiter Versuch
+const KEEP = ["rate_limited", "not_granted", "ai_timeout"]; // diese Codes bleiben erhalten, alles andere heisst «failed»
+const FINAL = ["rate_limited", "not_granted", "ai_timeout", "aborted", "cancelled", "canceled"]; // kein zweiter Versuch
 const LONG = 25; // kürzere Texte sind Beschriftungen oder Namen
 // Sieht ein Text wie ein Satz aus? Mindestens LONG Zeichen und entweder ein Satzzeichen am Schluss oder ein klein geschriebenes Funktionswort (deutsch oder englisch).
 // Produktnamen («Azure Virtual Desktop Host Pool») sind keine Sätze und dürfen unverändert zurückkommen (Nachprüfung 6).
@@ -125,7 +126,7 @@ export async function translateLesson(sample, lesson, to, { onProgress, original
       let reply;
       const limits = part.map((t) => limitOf.get(t) ?? Infinity);
       try { reply = await sample(buildTranslatePrompt(part, from, to, limits), { modelTier: "default", cache: false, usage: "Übersetzen" }); }
-      catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "", final: FINAL.includes(e?.code) || e?.name === "AbortError" }; }
+      catch (e) { throw { code: KEEP.includes(e?.code) ? e.code : "failed", message: e?.message ?? "", final: FINAL.includes(e?.code) || e?.name === "AbortError" }; }
       if (reply?.truncated) throw { code: "failed", message: "" }; // abgeschnitten: gar nicht erst lesen
       return readReply(parseLessonText(String(reply?.text ?? "")), part, limits, cut);
     };

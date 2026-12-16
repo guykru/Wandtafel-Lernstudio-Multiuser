@@ -3,6 +3,15 @@
 // Antworten, Themen, Titel oder Lektions-IDs. Funktionsnamen und Stufen kommen aus festen Listen; alles andere wird «Andere».
 export const USAGE_KEY = "wandtafel.usage";
 export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Übersetzen", "Spielwiese", "Prüfungsziel", "Andere"];
+export const PRICE_KEY = USAGE_KEY + ".price"; // Preis je 1 Mio. Tokens in Franken, von Hand eingetragen (Annahme), nur auf diesem Gerät
+export const costOf = (tokens, price) => (Number.isFinite(price) && price > 0 ? (tokens / 1e6) * price : null);
+// Nur Dezimalzahlen wie 12.5 oder 12,5 (Prüfung PR 268, C-6: Number() nähme auch 0x10 und 1e2)
+export const validPrice = (v) => cleanPrice(v) !== null;
+const cleanPrice = (v) => {
+  const t = typeof v === "string" ? v.trim().replace(",", ".") : null;
+  const n = t === null ? v : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  return typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 1000 ? n : null;
+};
 export const TASK_TYPES = ["research", "refresh", "check", "verify", "url", "pdf"];
 const TIERS = ["quick", "default", "complex"];
 const KEEP_DAYS = 30, KEEP_IDS = 500;
@@ -61,6 +70,17 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
   const dropFuture = (data) => { const max = daysBefore(now(), -1); for (const day of Object.keys(data.days)) if (day > max) delete data.days[day]; }; // Tage nach morgen gibt es nicht
   const dayEntry = (data, day) => (data.days[day] ??= { fn: {}, task: {} });
   load();
+  // Preis (Vorschlag 3, 16.12.2026): gespeichert wird nur eine Zahl; ohne Speicher gilt er für diese Sitzung.
+  let priceMem = null;
+  const price = () => {
+    if (storage) { try { const raw = storage.getItem(PRICE_KEY); if (raw !== null) priceMem = cleanPrice(raw); } catch { /* Sitzungswert */ } }
+    return priceMem;
+  };
+  const setPrice = (v) => {
+    priceMem = cleanPrice(v);
+    if (!storage) return;
+    try { if (priceMem === null) storage.removeItem(PRICE_KEY); else storage.setItem(PRICE_KEY, String(priceMem)); } catch { /* Sitzungswert */ }
+  };
 
   // Ein Aufruf von Claude: nur Zahlen, Name und Stufe aus festen Listen.
   function record({ name, tier, sent = 0, recv = 0, images = 0, error = false } = {}) {
@@ -125,9 +145,10 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
     }
     if (timed) task.avgMs = Math.round(ms / timed);
     const tokens = (r) => Math.round((r.sent + r.recv) / CHARS_PER_TOKEN);
-    const rows = [...byName.values()].filter((r) => r.calls > 0).map((r) => ({ ...r, tokens: tokens(r) })).sort((a, b) => b.tokens - a.tokens || b.calls - a.calls);
+    const rows = [...byName.values()].filter((r) => r.calls > 0).map((r) => ({ ...r, tokens: tokens(r), avg: Math.round(tokens(r) / r.calls) }))
+      .sort((a, b) => b.tokens - a.tokens || b.calls - a.calls);
     const total = rows.reduce((s, r) => ({ calls: s.calls + r.calls, sent: s.sent + r.sent, recv: s.recv + r.recv, images: s.images + r.images, errors: s.errors + r.errors }), { calls: 0, sent: 0, recv: 0, images: 0, errors: 0 });
-    return { days, rows, total: { ...total, tokens: tokens(total) }, task };
+    return { days, rows, total: { ...total, tokens: tokens(total), avg: total.calls ? Math.round(tokens(total) / total.calls) : 0 }, task };
   }
 
   function reset() {
@@ -136,7 +157,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
     save(mem);
   }
 
-  return { record, recordQueue, summary, reset, persistent: () => !!storage && ok };
+  return { record, recordQueue, summary, reset, price, setPrice, persistent: () => !!storage && ok };
 }
 
 // Hülle um sample(prompt, opts): liest den Funktionsnamen aus opts.usage, gibt ihn nicht weiter und zählt den Aufruf.

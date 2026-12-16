@@ -4,7 +4,10 @@ import { allSeen as seenAll } from "./step-count.js";
 
 const DAY = 86400000;
 const allSeen = (l, p) => seenAll(l, p?.seen); // gezählt wie in der Lektion (Prüfung 8)
-// Zeitpunkt der letzten Bewertung einer Karte: der Termin minus der Abstand ihres Fachs (Fach 0: gleich bewertet wie fällig).
+// Zeitpunkt der letzten Bewertung einer Karte: rated. Nur alte Stände ohne rated rechnen zurück:
+// Termin minus Abstand ihres Fachs (Fach 0: gleich bewertet wie fällig).
+// Seit PR 268 stimmt die Rückrechnung nach «Nochmals» (Fach 1–2, sofort fällig) nicht mehr;
+// jede neue Bewertung schreibt rated.
 // In Kalendertagen zurück, so wie review.js den Termin setzt: mit festen 24 Stunden läge die Bewertung rund um die Zeitumstellung eine Stunde in der Zukunft.
 // Steht der Zeitpunkt im Kartenstand (rated, seit der elften Prüfung, A-11), gilt er: ein Prüfungsziel kürzt den Termin, die Rückrechnung läge dann zu früh.
 const ratedAt = (st) => { const r = typeof st?.rated === "string" ? Date.parse(st.rated) : NaN; if (Number.isFinite(r) && r <= Date.parse(st.due ?? "")) return r; const due = new Date(st?.due ?? ""); if (!Number.isFinite(due.getTime())) return NaN; if (st.box >= 1) due.setDate(due.getDate() - (INTERVALS[st.box - 1] ?? 0)); return due.getTime(); };

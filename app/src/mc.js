@@ -62,7 +62,7 @@ export async function generateQuiz(sample, { lesson, profile = "", language = "d
   if (!sample) throw { code: "no_sample", message: "Fragen der KI sind hier nicht möglich." };
   let r;
   try { r = await sample(buildQuizPrompt({ lesson, profile, language, clear }), { modelTier: "default", cache: false, usage: "Quiz" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const quiz = parseQuiz(String(r?.text ?? ""));
   if (quiz.length < MIN_QUIZ) throw { code: "failed", message: "" };
   return quiz;

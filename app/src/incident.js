@@ -60,7 +60,7 @@ export async function generateIncident(sample, { lesson, profile, language, clea
   if (!sample) throw { code: "no_sample", message: "Ein Störfall der KI ist hier nicht möglich." };
   let r;
   try { r = await sample(buildIncidentPrompt({ lesson, profile, language, clear }), { modelTier: "default", cache: false, usage: "Störfall" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const inc = fitIncident(cleanIncident(parseLessonText(String(r?.text ?? ""))), lesson);
   if (!inc) throw { code: "failed", message: "" };
   return inc;

@@ -21,7 +21,7 @@ export async function askQuestion({ sample, question, lesson, stepIndex, profile
     const u = tutor ? { understood: "", readings: [] } : readUnderstanding(parsed, q);
     return { text, scene: scene.elements.some((e) => e.type !== "arrow") ? scene : null, ...(u.understood ? { understood: u.understood } : {}), ...(u.readings.length ? { readings: u.readings } : {}) };
   } catch (e) {
-    throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" };
+    throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" };
   }
 }
 

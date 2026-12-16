@@ -62,7 +62,7 @@ export async function explainFeedback(sample, { lesson, text, profile = "", lang
   if (!sample) throw { code: "no_sample", message: "Eine Rückmeldung der KI ist hier nicht möglich." };
   let r;
   try { r = await sample(buildExplainPrompt({ lesson, text: mine, profile, language, clear, question }), { modelTier: "quick", cache: false, usage: "Erklär es selbst" }); }
-  catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
+  catch (e) { throw { code: ["rate_limited", "not_granted", "ai_timeout"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const out = cleanFeedback(parseLessonText(String(r?.text ?? "")), (lesson?.steps ?? []).length);
   if (!out) throw { code: "failed", message: "" };
   return out;

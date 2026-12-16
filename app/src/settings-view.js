@@ -49,6 +49,8 @@ export async function showSettings(ctx) {
     ["aidPlan", "Wenn–dann-Plan: am Ende einer Lektion festlegen, wann und wo du wiederholst (Zeile «Heute»)"], ["aidFeel", "Gefühl gegen Wirklichkeit: vor dem Selbsttest deine Sicherheit, danach der Vergleich"]];
   // Lernideen Paket 2: drei Schalter ausserhalb der Lernhilfen (Vorhersage und Merkbild sind aus, bis du sie einschaltest)
   const predictBox = h("input", { id: "set-predict", type: "checkbox" }); predictBox.checked = s.predictOn === true;
+  // Vorschlag 5: vier Stufen beim Wiederholen
+  const gradesBox = h("input", { id: "set-grades4", type: "checkbox" }); gradesBox.checked = s.cardGrades4 === true;
   const mnemonicBox = h("input", { id: "set-mnemonic", type: "checkbox" }); mnemonicBox.checked = s.mnemonicOn === true;
   const legendBox = h("input", { id: "set-role-legend", type: "checkbox" }); legendBox.checked = s.roleLegend !== false;
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
@@ -259,6 +261,10 @@ export async function showSettings(ctx) {
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
+  // Abstand im Lesetext (Vorschlag 2, 16.12.2026): Zorzi et al. 2012 (PNAS); Spezialschriften ohne Vorteil (Wery & Diliberto 2017).
+  const SPACING = [["normal", "Normal"], ["wide", "Weit"], ["xwide", "Sehr weit"]];
+  const spaceSel = h("select", { id: "set-textSpacing" }, ...SPACING.map(([v, t]) => h("option", { value: v, text: t })));
+  spaceSel.value = ["wide", "xwide"].includes(s.textSpacing) ? s.textSpacing : "normal";
   // «Übernehmen»: die Listen aus der Datenbank frisch lesen und auf diesem Gerät bestätigen (Prüfung 7)
   // «Übernehmen»: die Listen frisch lesen und auf diesem Gerät bestätigen (Prüfung 7) – aber nur, wenn die Datenbank noch nennt, was der Hinweis zeigte; sonst zeigt der Hinweis den neuen Stand (again).
   const acceptLists = async (seen) => { try { const got = await store.readSettings(); const lists = { trustHosts: got.trustHosts, blockHosts: got.blockHosts };
@@ -271,7 +277,8 @@ export async function showSettings(ctx) {
   const keptPurpose = () => { const p = state.settings.purpose ?? s.purpose; return extraOn[p] ? (extraOn[p]() ? p : "explore") : p; };
   const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, kidsOwn: !kidsOwnOff.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked, kidsRead: kidsRead.checked, kidsShort: kidsShort.checked, queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), predictOn: predictBox.checked, mnemonicOn: mnemonicBox.checked, roleLegend: legendBox.checked, ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", askResearch: ["off", "auto"].includes(askSel.value) ? askSel.value : "button", rate: Number(rateSet.value),
-    language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
+    language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear",
+    textSpacing: spaceSel.value, cardGrades4: gradesBox.checked });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
   const extra = h("div", { class: "tech-extra" });
@@ -293,6 +300,9 @@ export async function showSettings(ctx) {
     group("set-look", "Aussehen",
       h("div", { class: "set-row set-design" }, h("span", { class: "set-row-name", text: "Design" }), themeSel, segmentFor(h, themeSel, { label: "Design", cls: "seg swatches", item: (o) => [h("i", { class: "swatch", "data-swatch": o.value }), h("span", { text: o.value === "auto" ? "Automatisch" : o.textContent })] })),
       h("div", { class: "set-row" }, h("span", { class: "set-row-name" }, h("span", { text: "Textgrösse" }), h("small", { text: "Erklärtext und Begriffe" })), textSel, segmentFor(h, textSel, { label: "Textgrösse" })),
+      h("div", { class: "set-row" },
+        h("span", { class: "set-row-name" }, h("span", { text: "Abstand" }), h("small", { text: "Buchstaben- und Wortabstand im Lesetext" })),
+        spaceSel, segmentFor(h, spaceSel, { label: "Abstand" })),
       h("label", {}, "Kopfbereich der Wandtafel", headSel),
       h("label", {}, "Sprache der Bedienoberfläche", uiSel),
       h("label", { class: "check" }, calm, h("span", {}, h("span", { text: "Ruhige Darstellung" }), h("small", { text: "Ohne Animationen und ohne Blinken" }))),
@@ -302,6 +312,7 @@ export async function showSettings(ctx) {
       purposeBox, modesBox, modeBox,
       h("details", { id: "aids-more", class: "set-more" }, aidSum,
         h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label)),
+          h("label", { class: "check" }, gradesBox, "Vier Stufen beim Wiederholen: Nochmals, Schwer, Gewusst, Leicht"),
           h("label", { class: "check" }, predictBox, "Vorhersage vor einem neuen Schritt: «Was glaubst du, wie geht es weiter?» (einmal je Schritt, ohne Bewertung, überspringbar)"),
           h("label", { class: "check" }, mnemonicBox, "Merkbild für Auswendig-Fakten auf Karteikarten vorschlagen (nur auf Wunsch; nie bei «Klar strukturiert» und «Ruhig und vorhersehbar»)"),
           h("label", { class: "check" }, legendBox, "Legende der festen Bildsprache über der Tafel zeigen (Daten, Prozess, Mensch, Risiko)")))),

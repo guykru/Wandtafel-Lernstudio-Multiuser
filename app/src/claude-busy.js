@@ -20,10 +20,25 @@ export const LATE = "Die KI hat zu lange nicht geantwortet. Versuch es nochmals.
 // Zeitgeber zum Einsetzen (Tests lassen die Frist von Hand ablaufen)
 export const aiClock = { set: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, clear: (t) => clearTimeout(t) };
 export function limited(run, ms = AI_LIMIT_MS) {
-  let timer = null, job;
-  try { job = Promise.resolve(run()); } catch (e) { job = Promise.reject(e); } // der Aufruf beginnt sofort, wie ohne Zeitlimit
-  const late = new Promise((_, rej) => { timer = aiClock.set(() => rej({ code: "ai_timeout", message: LATE }), ms); });
-  return Promise.race([job, late]).finally(() => aiClock.clear(timer));
+  let timer = null, fail = null, over = false, job;
+  const late = new Promise((_, rej) => { fail = rej; });
+  // arm: Frist (neu) starten; run bekommt arm, damit ein Strom die Frist bei jedem Text neu setzen kann (Prüfung PR 268, B-2)
+  const arm = () => { if (over) return; aiClock.clear(timer); timer = aiClock.set(() => fail({ code: "ai_timeout", message: LATE }), ms); };
+  arm();
+  try { job = Promise.resolve(run(arm)); } catch (e) { job = Promise.reject(e); } // der Aufruf beginnt sofort, wie ohne Zeitlimit
+  return Promise.race([job, late]).finally(() => { over = true; aiClock.clear(timer); });
+}
+// Zeitlimit für jeden KI-Aufruf (Vorschlag 1, 16.12.2026): sample einmal umhüllen, statt jede Aufrufstelle einzeln. Ein Proxy lässt alle
+// Eigenschaften (z. B. limits) und Argumente unverändert durch. Die Meldung kommt über MESSAGES.ai_timeout in jeder Ansicht an.
+// Mit Strom: jeder neue Text zählt als Lebenszeichen, das Zeitlimit gilt dann als Ruhezeit (B-2).
+const streamed = (args, arm) => {
+  const opts = args[1];
+  if (typeof opts?.onText !== "function") return args;
+  return [args[0], { ...opts, onText: (x) => { arm(); return opts.onText(x); } }, ...args.slice(2)];
+};
+export function limitSample(sample, ms = AI_LIMIT_MS) {
+  if (!sample) return sample;
+  return new Proxy(sample, { apply: (target, self, args) => limited((arm) => Reflect.apply(target, self, streamed(args, arm)), ms) });
 }
 // Text zur Meldung: beim Zeitlimit der eigene Satz, sonst wie bisher (messageOf)
 export const timeoutText = (e, messageOf) => (e?.code === "ai_timeout" ? e.message : messageOf(e));

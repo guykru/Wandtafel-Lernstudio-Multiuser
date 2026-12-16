@@ -1,0 +1,626 @@
+{
+ "aids-view.js": {
+  "lines": 22,
+  "chars": 5072
+ },
+ "anim.js": {
+  "lines": 10,
+  "chars": 1858
+ },
+ "app.js": {
+  "lines": 101,
+  "chars": 29572
+ },
+ "ask-context.js": {
+  "lines": 5,
+  "chars": 1112
+ },
+ "ask-view.js": {
+  "lines": 16,
+  "chars": 3422
+ },
+ "ask.js": {
+  "lines": 5,
+  "chars": 931
+ },
+ "backup.js": {
+  "lines": 7,
+  "chars": 1400
+ },
+ "board-answer.js": {
+  "lines": 11,
+  "chars": 2797
+ },
+ "board-mini.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "branch-view.js": {
+  "lines": 12,
+  "chars": 2883
+ },
+ "bulk-delete.js": {
+  "lines": 19,
+  "chars": 4973
+ },
+ "card-columns.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "card-editor.js": {
+  "lines": 10,
+  "chars": 2270
+ },
+ "cards-view.js": {
+  "lines": 24,
+  "chars": 5359
+ },
+ "cards.js": {
+  "lines": 19,
+  "chars": 3946
+ },
+ "claude-busy.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "command-cards.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "compact-head.js": {
+  "lines": 2,
+  "chars": 393
+ },
+ "company-view.js": {
+  "lines": 49,
+  "chars": 12986
+ },
+ "compare.js": {
+  "lines": 16,
+  "chars": 3495
+ },
+ "content-lang.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "days.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "demo.js": {
+  "lines": 8,
+  "chars": 1733
+ },
+ "due-box.js": {
+  "lines": 5,
+  "chars": 1144
+ },
+ "editor.js": {
+  "lines": 4,
+  "chars": 741
+ },
+ "explain-board.js": {
+  "lines": 26,
+  "chars": 5396
+ },
+ "explain-other.js": {
+  "lines": 19,
+  "chars": 4082
+ },
+ "explain.js": {
+  "lines": 7,
+  "chars": 1281
+ },
+ "extras.js": {
+  "lines": 32,
+  "chars": 6575
+ },
+ "fade.js": {
+  "lines": 3,
+  "chars": 523
+ },
+ "feel.js": {
+  "lines": 12,
+  "chars": 2322
+ },
+ "flow-scrub.js": {
+  "lines": 1,
+  "chars": 268
+ },
+ "fullscreen.js": {
+  "lines": 10,
+  "chars": 2171
+ },
+ "generate.js": {
+  "lines": 93,
+  "chars": 25916
+ },
+ "goal-view.js": {
+  "lines": 59,
+  "chars": 14096
+ },
+ "goal.js": {
+  "lines": 16,
+  "chars": 3393
+ },
+ "hard.js": {
+  "lines": 1,
+  "chars": 667
+ },
+ "i18n-en.js": {
+  "lines": 239,
+  "chars": 197885
+ },
+ "i18n.js": {
+  "lines": 1,
+  "chars": 180
+ },
+ "icons.js": {
+  "lines": 1,
+  "chars": 172
+ },
+ "images.js": {
+  "lines": 3,
+  "chars": 533
+ },
+ "imageview.js": {
+  "lines": 1,
+  "chars": 164
+ },
+ "incident.js": {
+  "lines": 20,
+  "chars": 4853
+ },
+ "ink-part.js": {
+  "lines": 16,
+  "chars": 3047
+ },
+ "intro.js": {
+  "lines": 7,
+  "chars": 1480
+ },
+ "jump-log.js": {
+  "lines": 11,
+  "chars": 2763
+ },
+ "keys.js": {
+  "lines": 1,
+  "chars": 572
+ },
+ "kids-lock-view.js": {
+  "lines": 44,
+  "chars": 8689
+ },
+ "kids-lock.js": {
+  "lines": 6,
+  "chars": 1134
+ },
+ "learn-boxes.js": {
+  "lines": 2,
+  "chars": 370
+ },
+ "lernideen-view.js": {
+  "lines": 24,
+  "chars": 5506
+ },
+ "lernideen.js": {
+  "lines": 19,
+  "chars": 3701
+ },
+ "lesson-commands.js": {
+  "lines": 25,
+  "chars": 5278
+ },
+ "lesson-end.js": {
+  "lines": 10,
+  "chars": 1913
+ },
+ "lesson-grow.js": {
+  "lines": 1,
+  "chars": 227
+ },
+ "lesson-head.js": {
+  "lines": 6,
+  "chars": 1135
+ },
+ "lesson-links.js": {
+  "lines": 25,
+  "chars": 5134
+ },
+ "lesson-lower.js": {
+  "lines": 4,
+  "chars": 987
+ },
+ "lesson-parts.js": {
+  "lines": 21,
+  "chars": 5271
+ },
+ "lesson-regen.js": {
+  "lines": 10,
+  "chars": 2122
+ },
+ "lesson-translate.js": {
+  "lines": 23,
+  "chars": 4966
+ },
+ "lesson-view.js": {
+  "lines": 118,
+  "chars": 34291
+ },
+ "listview.js": {
+  "lines": 13,
+  "chars": 2947
+ },
+ "live-create.js": {
+  "lines": 3,
+  "chars": 666
+ },
+ "live-refresh.js": {
+  "lines": 3,
+  "chars": 543
+ },
+ "lock-flag.js": {
+  "lines": 1,
+  "chars": 191
+ },
+ "logo.js": {
+  "lines": 2,
+  "chars": 548
+ },
+ "map-create.js": {
+  "lines": 20,
+  "chars": 4504
+ },
+ "map-tips.js": {
+  "lines": 9,
+  "chars": 2055
+ },
+ "map-toolbar.js": {
+  "lines": 3,
+  "chars": 545
+ },
+ "map-view.js": {
+  "lines": 74,
+  "chars": 17378
+ },
+ "map.js": {
+  "lines": 25,
+  "chars": 5220
+ },
+ "mc.js": {
+  "lines": 7,
+  "chars": 1239
+ },
+ "memory-draw.js": {
+  "lines": 24,
+  "chars": 5021
+ },
+ "menu-tidy.js": {
+  "lines": 5,
+  "chars": 988
+ },
+ "messages.js": {
+  "lines": 6,
+  "chars": 1582
+ },
+ "mixed-view.js": {
+  "lines": 9,
+  "chars": 1796
+ },
+ "mixed.js": {
+  "lines": 1,
+  "chars": 173
+ },
+ "modes.js": {
+  "lines": 1,
+  "chars": 161
+ },
+ "moments-view.js": {
+  "lines": 9,
+  "chars": 2100
+ },
+ "name-match.js": {
+  "lines": 1,
+  "chars": 162
+ },
+ "narrate-board.js": {
+  "lines": 12,
+  "chars": 2470
+ },
+ "narrate-motion.js": {
+  "lines": 13,
+  "chars": 3068
+ },
+ "narrate.js": {
+  "lines": 11,
+  "chars": 2060
+ },
+ "narration-hint.js": {
+  "lines": 1,
+  "chars": 177
+ },
+ "notes-view.js": {
+  "lines": 4,
+  "chars": 978
+ },
+ "overview-part.js": {
+  "lines": 3,
+  "chars": 621
+ },
+ "paths-view.js": {
+  "lines": 3,
+  "chars": 588
+ },
+ "paths.js": {
+  "lines": 1,
+  "chars": 195
+ },
+ "pico-figure.js": {
+  "lines": 3,
+  "chars": 558
+ },
+ "pico-view.js": {
+  "lines": 49,
+  "chars": 11488
+ },
+ "pico.js": {
+  "lines": 11,
+  "chars": 2540
+ },
+ "plan.js": {
+  "lines": 10,
+  "chars": 2154
+ },
+ "player-bar.js": {
+  "lines": 2,
+  "chars": 409
+ },
+ "player.js": {
+  "lines": 19,
+  "chars": 4089
+ },
+ "playground.js": {
+  "lines": 22,
+  "chars": 5095
+ },
+ "poster-view.js": {
+  "lines": 27,
+  "chars": 5769
+ },
+ "poster.js": {
+  "lines": 14,
+  "chars": 2890
+ },
+ "practice-tiles.js": {
+  "lines": 4,
+  "chars": 737
+ },
+ "practice-view.js": {
+  "lines": 5,
+  "chars": 974
+ },
+ "profile-quiz-view.js": {
+  "lines": 22,
+  "chars": 4480
+ },
+ "profile-quiz.js": {
+  "lines": 9,
+  "chars": 1705
+ },
+ "queue-drain.js": {
+  "lines": 15,
+  "chars": 3037
+ },
+ "queue-run.js": {
+  "lines": 4,
+  "chars": 785
+ },
+ "queue.js": {
+  "lines": 1,
+  "chars": 182
+ },
+ "quick-open.js": {
+  "lines": 11,
+  "chars": 2414
+ },
+ "quiz.js": {
+  "lines": 2,
+  "chars": 388
+ },
+ "rebuild.js": {
+  "lines": 12,
+  "chars": 2602
+ },
+ "recap.js": {
+  "lines": 3,
+  "chars": 515
+ },
+ "renew-all.js": {
+  "lines": 43,
+  "chars": 8780
+ },
+ "renew-policy.js": {
+  "lines": 4,
+  "chars": 767
+ },
+ "research-progress.js": {
+  "lines": 24,
+  "chars": 5585
+ },
+ "reveal-align.js": {
+  "lines": 1,
+  "chars": 166
+ },
+ "review.js": {
+  "lines": 3,
+  "chars": 512
+ },
+ "round.js": {
+  "lines": 21,
+  "chars": 5467
+ },
+ "route.js": {
+  "lines": 24,
+  "chars": 5322
+ },
+ "scene.js": {
+  "lines": 39,
+  "chars": 7410
+ },
+ "schema.js": {
+  "lines": 89,
+  "chars": 20903
+ },
+ "search.js": {
+  "lines": 4,
+  "chars": 751
+ },
+ "section-research.js": {
+  "lines": 33,
+  "chars": 7475
+ },
+ "selftest.js": {
+  "lines": 3,
+  "chars": 535
+ },
+ "settings-layout.js": {
+  "lines": 7,
+  "chars": 1311
+ },
+ "settings-view.js": {
+  "lines": 102,
+  "chars": 24946
+ },
+ "share-view.js": {
+  "lines": 12,
+  "chars": 2355
+ },
+ "share.js": {
+  "lines": 57,
+  "chars": 12983
+ },
+ "sheet.js": {
+  "lines": 24,
+  "chars": 5650
+ },
+ "source-chips.js": {
+  "lines": 2,
+  "chars": 394
+ },
+ "source-trust.js": {
+  "lines": 88,
+  "chars": 18839
+ },
+ "sources.js": {
+  "lines": 7,
+  "chars": 1217
+ },
+ "spot-edit.js": {
+  "lines": 3,
+  "chars": 689
+ },
+ "step-count.js": {
+  "lines": 1,
+  "chars": 176
+ },
+ "store.js": {
+  "lines": 150,
+  "chars": 36420
+ },
+ "suggest.js": {
+  "lines": 6,
+  "chars": 1152
+ },
+ "swipe.js": {
+  "lines": 0,
+  "chars": 0
+ },
+ "sync.js": {
+  "lines": 31,
+  "chars": 7030
+ },
+ "tabs.js": {
+  "lines": 5,
+  "chars": 1015
+ },
+ "task-box.js": {
+  "lines": 10,
+  "chars": 2276
+ },
+ "task-schedule.js": {
+  "lines": 2,
+  "chars": 333
+ },
+ "topbar.js": {
+  "lines": 2,
+  "chars": 435
+ },
+ "translate.js": {
+  "lines": 18,
+  "chars": 3727
+ },
+ "trouble.js": {
+  "lines": 5,
+  "chars": 1033
+ },
+ "trust-settings.js": {
+  "lines": 13,
+  "chars": 2810
+ },
+ "undo-delete.js": {
+  "lines": 8,
+  "chars": 1595
+ },
+ "usage-view.js": {
+  "lines": 1,
+  "chars": 179
+ },
+ "usage.js": {
+  "lines": 8,
+  "chars": 1545
+ },
+ "verify-view.js": {
+  "lines": 18,
+  "chars": 3624
+ },
+ "verify.js": {
+  "lines": 5,
+  "chars": 1058
+ },
+ "voice-choice.js": {
+  "lines": 3,
+  "chars": 527
+ },
+ "voice-commands.js": {
+  "lines": 15,
+  "chars": 2974
+ },
+ "voice-log.js": {
+  "lines": 4,
+  "chars": 798
+ },
+ "voice.js": {
+  "lines": 19,
+  "chars": 4008
+ },
+ "week.js": {
+  "lines": 5,
+  "chars": 1090
+ },
+ "what-if.js": {
+  "lines": 19,
+  "chars": 3964
+ },
+ "whole-research.js": {
+  "lines": 13,
+  "chars": 2702
+ },
+ "word-sync.js": {
+  "lines": 1,
+  "chars": 166
+ },
+ "zoom-in.js": {
+  "lines": 16,
+  "chars": 3217
+ }
+}

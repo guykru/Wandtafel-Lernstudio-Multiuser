@@ -213,21 +213,23 @@ ${PRECISE}`}
 }
 
 function fail(e) {
-  const code = ["rate_limited", "not_granted", "images_unavailable", "image_rejected"].includes(e?.code) ? e.code : "failed";
+  const code = ["rate_limited", "not_granted", "ai_timeout", "images_unavailable", "image_rejected"].includes(e?.code) ? e.code : "failed";
   return { code, message: e?.message ?? "" };
 }
 
 // onSteps(n): wie viele Schritte in der entstehenden Antwort schon begonnen sind (für die Anzeige beim Warten).
 // onPartial(text): der bisher aufgelaufene Antworttext (für Entwürfe und den Plan).
 async function ask(sample, prompt, { tier = "complex", onSteps, onPartial, use = "Lektion" } = {}) {
-  let seen = 0;
+  let seen = 0, over = false; // over: der Aufruf ist zurückgekehrt (auch nach dem Zeitlimit); ein später Strom zählt nicht mehr (Prüfung PR 268, B-1)
   const onText = onSteps || onPartial ? ({ text }) => {
+    if (over) return;
     const t = String(text ?? "");
     if (onSteps) { const n = (t.match(/"lines"\s*:/g) ?? []).length; if (n > seen) { seen = n; onSteps(n); } }
     if (onPartial) { try { onPartial(t); } catch { /* ein Entwurf darf das Erzeugen nicht stören */ } }
   } : undefined;
   try { return await sample(prompt, { modelTier: tier, cache: false, usage: use, ...(onText ? { onText } : {}) }); }
   catch (e) { throw fail(e); }
+  finally { over = true; }
 }
 // Eine Antwort lesen; ist sie abgeschnitten oder kaputt, zählt, was vollständig ist. cut: es fehlt etwas;
 // stepsClosed: die Schritte selbst sind vollständig, es fehlt höchstens der Schluss (Begriffe, Karten …).

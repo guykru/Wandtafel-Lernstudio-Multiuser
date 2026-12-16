@@ -9,6 +9,8 @@ import { mixedDue } from "./mixed.js";
 export const AGES = ["6-8", "9-12", "12-18"];
 export const cleanAge = (v) => (AGES.includes(v) ? v : "6-8");
 export const kidsMode = (settings) => settings?.kidsOn === true && settings?.purpose === "kids";
+// Vier Stufen beim Wiederholen (Vorschlag 5): nur mit Einstellung, nie im Modus «Kinder» (Fable-Prüfung PR 268, A-5).
+export const gradesFor = (settings) => (settings?.cardGrades4 === true && !kidsMode(settings) ? 4 : 2);
 
 // Kurze Runden: 6–8 Jahre höchstens 3 Fragen am Tag, 9–12 Jahre höchstens 5, 12–18 Jahre höchstens 7.
 // Mit «Kurze Schritte» (kidsShort) 2 statt 3, 3 statt 5, 5 statt 7.

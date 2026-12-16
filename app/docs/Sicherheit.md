@@ -130,7 +130,7 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
 - **Modus «Kinder» und freigegebene Lektionen (Entscheid Claude, sicherere Variante):** Die Hilfen in der Lektion und im Karteikasten bekommen im Modus «Kinder» immer den festen Wert der Altersgruppe (`readerProfile` in `src/app.js`), nie das Profil der Erwachsenen. Erneuern, Recherche und Bild-Schritt nehmen weiter die Zielgruppe der Lektion (`lessonProfile`). Test: `tests/pruefung-11-n-kinder.test.js`.
 - **Aufträge aus fremden Dateien:** `research`/`refresh` für Lektionen aus Website oder eigener Unterlage und `check` für Unterlagen lehnt `store.js` zentral ab (Anlegen, «Nochmals versuchen», Einlesen einer Sicherung). Der Task-Text sperrt das nur für `document`; für `website` schützt allein die App.
 - **Kein Link nach aussen in Lektionen für Kinder:** auch nicht die YouTube-Suche. Eltern-Sperre: freigegeben ist eine Lektion der Erwachsenen nur mit `kidsAllLessons === true` (`kidsMayOpen`).
-- **Offen:** Ein Zeitlimit haben nur vier KI-Aufrufe (Frage, Tafel-Antwort, «Anders erklären», Hineinzoomen; `limited` in `src/claude-busy.js`); die übrigen haben keines.
+- Seit PR 268 hat jeder KI-Aufruf ein Zeitlimit von 10 Minuten (`limitSample` in `src/claude-busy.js`, in app.js um `sample`); mit Strom gilt es ab dem letzten Text. Ein später Strom nach dem Zeitlimit wird nicht mehr verarbeitet (generate.js `ask`, live-create).
 
 ## Bewusst offen (6.12.2026)
 

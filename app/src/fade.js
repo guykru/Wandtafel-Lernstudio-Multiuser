@@ -26,7 +26,8 @@ export function lessonFade(lesson, prog, now) {
     const box = Number.isInteger(st.box) ? Math.min(INTERVALS.length, Math.max(0, st.box)) : 0, due = Date.parse(st.due ?? "");
     boxes.push(box);
     const rated = typeof st.rated === "string" ? Date.parse(st.rated) : NaN; // Zeitpunkt der Bewertung, falls gespeichert: ein Prüfungsziel kürzt den Termin (elfte Prüfung, A-11)
-    if (Number.isFinite(due)) last = Math.max(last, Number.isFinite(rated) && rated <= due ? rated : box ? back(due, INTERVALS[box - 1]) : due); // Karte nicht gewusst: der Termin ist der Zeitpunkt der letzten Wiederholung
+    // ohne rated (alte Stände) zurückgerechnet; nach «Nochmals» seit PR 268 ungenau, neue Bewertungen haben rated
+    if (Number.isFinite(due)) last = Math.max(last, Number.isFinite(rated) && rated <= due ? rated : box ? back(due, INTERVALS[box - 1]) : due); // ohne rated: Rückrechnung
   }
   if (!Number.isFinite(last)) return null; // nie angefangen: nichts, was verblassen könnte
   const avg = boxes.length ? boxes.reduce((a, b) => a + b, 0) / boxes.length : 0;

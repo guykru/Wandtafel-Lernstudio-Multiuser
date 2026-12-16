@@ -61,7 +61,7 @@ test("rate mit Obergrenze: ein Termin nach Fach 5 (30 Tage) wird auf den Plan ge
   const r = rate({ box: 4, due: NOW.toISOString() }, true, NOW, cap);
   assert.equal(r.box, 5); assert.equal(r.due, cap.toISOString());
   const plain = rate({ box: 0 }, true, NOW, cap); assert.ok(Date.parse(plain.due) <= cap.getTime()); // 1 Tag bleibt 1 Tag
-  assert.equal(rate({ box: 4 }, false, NOW, cap).box, 0);
+  assert.equal(rate({ box: 4 }, false, NOW, cap).box, 2); // Vorschlag 5: lange gekonnte Karten fallen nicht ganz zurück (review.js LAPSE)
 });
 test("coverage: sicher ab Fach 3, wackelig schon bewertet, offen nie bewertet; Thema ohne Lektion ganz offen; gewichtet", () => {
   const k = (f) => cardKey(card(f));

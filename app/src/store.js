@@ -4,7 +4,7 @@ import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { cleanGoal, newerGoal, dueCap, cappedCards } from "./goal.js";
-import { rate, notDueYet } from "./review.js";
+import { rate, notDueYet, gradeOf } from "./review.js";
 import { audienceToken, kidsMode, cleanAge } from "./pico.js";
 import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
 import { rewroteSince, normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource, SECTION_KEY } from "./schema.js";
@@ -18,9 +18,11 @@ const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. D
 // Eine Zeile Text für einen Auftrag (Frage, schnelle Antwort): ohne Steuer-, unsichtbare und Richtungszeichen, begrenzt (ask-context.js).
 const queueLine = oneLine;
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", predictOn: false, mnemonicOn: false, roleLegend: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, aidChalk: true, aidPlan: true, aidFeel: true, aidDraw: true, aidFade: true, aidConfuse: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", askResearch: "button", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", predictOn: false, mnemonicOn: false, roleLegend: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, aidChalk: true, aidPlan: true, aidFeel: true, aidDraw: true, aidFade: true, aidConfuse: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", askResearch: "button", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false,
+  textSpacing: "normal", cardGrades4: false }; // Vorschlag 2 und 5 (PR 268)
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
+  textSpacing: ["normal", "wide", "xwide"],
   purpose: ["explore", "learn", "kids", "company"], kidsAge: ["6-8", "9-12", "12-18"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], askResearch: ["off", "button", "auto"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
 const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear", "normal"] };
 // Aufträge, deren Ergebnis im Warteschlangen-Eintrag liegt und die App an die Lektion legt (Teil-Aktualisierung, Prüfung einer eigenen Unterlage)
@@ -813,8 +815,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!kid) goalNow = cleanGoal((await one("settings/goal").catch(() => null))?.goal); // Prüfungsziel frisch (anderes Fenster, Start auf #karten; Prüfung)
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
       await writeProgress(lessonId, (p) => { const t = now(), st = (kid ? cleanCards(p?.[field]) : cappedCards(goalNow, lessonId, cleanCards(p?.[field]), t))[key]; // vorgezogener Termin zählt als fällig
-        if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
-        next = { ...rate(st, known, t, kid ? null : dueCap(goalNow, lessonId, t)), rated: t.toISOString() }; return { [field]: { [key]: { misses: 0, ...next } } }; }); // rated: Zeitpunkt der Bewertung (goal.js cappedCards, week.js, fade.js) // Prüfungsziel: Termin höchstens bis zum Plan (goal.js)
+        const grade = kid ? gradeOf(known) !== "again" : known; // Lernstand «Kind»: nie vier Stufen (Fable-Prüfung PR 268, A-4)
+        if (gradeOf(grade) !== "again" && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
+        // rated: Zeitpunkt der Bewertung (goal.js cappedCards, week.js, fade.js); Prüfungsziel: Termin höchstens bis zum Plan (goal.js)
+        next = { ...rate(st, grade, t, kid ? null : dueCap(goalNow, lessonId, t), { soft: !kid }), rated: t.toISOString() };
+        return { [field]: { [key]: { misses: 0, ...next } } }; });
       return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
