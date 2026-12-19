@@ -1660,3 +1660,11 @@ Wunsch Guy (9.12.2026): Fragen während der Lektion genauer übernehmen, genauer
 - Jetzt zeigt das angeklickte, leere Suchfeld fünf Einstiege: «Neue Lektion mit eigenem Thema», «Aus Bildern», «Aus einer Website», «Aus Text», «Aus einem PDF». Jede Zeile öffnet die Eingabe ohne Thema und klappt die Quelle auf; Tippen wechselt zu den Treffern mit «Neue Lektion zu …».
 - Tests: `tests/suche-quellen.test.js`, angepasst `ui-app.test.js`. Mockup: mockups/neue-lektion-suche/quellen-*.png.
 
+## Suchfeld wird zur Lektions-Eingabe (PR 277, 19.12.2026)
+
+- Im kompakten Kopf gab es nach «Neue Lektion» zwei Felder untereinander (Suche und Thema) und schon vor dem Tippen die Meldung «Gib zuerst ein Thema ein.».
+- Jetzt tritt die Eingabe an die Stelle der Suche: ein Rahmen mit Etikett «Neue Lektion ✕», Themenfeld und «Lektion erstellen»; darunter in einer Zeile die Länge und «Oder aus: Bildern · Website · Text · PDF». Ein geöffnetes Quellenfeld steht im Rahmen zwischen den beiden Zeilen. Die Suche ist solange verborgen.
+- «Lektion erstellen» wirkt ruhend (umrandet), solange weder Thema noch Quelle da ist. Mit einer Quelle heisst das Themenfeld «Thema (freiwillig)».
+- Etikett ✕ oder Escape im Themenfeld schliessen die Eingabe, der Fokus geht zur Suche. Tabulator: Etikett, Thema, Knopf, Länge, Quellen. Ausführlicher Kopf unverändert.
+- Tests: `tests/suche-eingabe-ein-feld.test.js`, angepasst `app.test.js` (Beispieltext), `pruefung.test.js` (Reihenfolge, getrennt für beide Köpfe). Bilder: mockups/neue-lektion-suche/umgesetzt/ (Projektdateien).
+

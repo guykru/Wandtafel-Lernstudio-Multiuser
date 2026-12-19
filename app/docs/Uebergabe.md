@@ -16,6 +16,7 @@ Stand: 16.12.2026, PR 268 (Vorschläge zur Optimierung, 10 Punkte) zusammengefü
 
 ## Stand
 
+- **PR 277** (19.12.2026): Suchfeld wird zur Lektions-Eingabe (Etikett «Neue Lektion ✕», kein zweites Feld), veröffentlicht (Version 1797688618-4de1). Multiuser-Übertrag mit PR 64.
 - **PR 275** (19.12.2026): Einstiege im leeren Suchfeld (Bilder, Website, Text, PDF ohne Thema), veröffentlicht (Version 1797686650-cd36). Multiuser-Übertrag mit PR 64.
 - **PR 273** (19.12.2026): «Neue Lektion» und Suche in einem Feld (kompakter Kopf), veröffentlicht (Version 1797683498-d7aa). Multiuser-Übertrag offen, braucht Guys Ja.
 - **PR 271** (16.12.2026, enthält und ersetzt PR 270): Vierte Ideenrunde, sieben Lernfunktionen (Karten anders fragen, Einprägehilfe, Meine Fehler, Vorwissens-Check, Wochenblick für Eltern, Karten einlesen/ausgeben, Stufen vergleichen), gebaut mit Opus 5.5, unabhängig geprüft mit Fable 5.2 (3 Prüfer, 38 Befunde behoben). Mit Guys Ja zusammengeführt (5a4b91b) und veröffentlicht: Version 1797423818-2838 (26 Dateien, Live-Stand vorher = 7238ad8 per sha geprüft). Task-Text unverändert. Übertrag ins Multiuser-Repo als eigener PR dort. Einzelheiten «Neuerungen 3».

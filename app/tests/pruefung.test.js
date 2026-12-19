@@ -504,8 +504,15 @@ test("die Kennzeichnung des kompakten Kopfs gilt nur auf der Wandtafel", async (
   assert.equal($("#view").classList.contains("compact-head"), false);
 });
 test("Eingabe für ein neues Thema: die Tabulator-Reihenfolge ist Feld, Länge, Knopf (optisch steht der Knopf auf breiten Fenstern links)", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { mapHeader: "full" }); // ausführlicher Kopf: wie bisher
+  const { $ } = await boot({ db });
+  const row = $("#new-form .row");
+  assert.deepEqual([...row.children].map((n) => n.id || n.tagName), ["new-topic", "new-length", "BUTTON"]);
+  assert.equal(row.firstElementChild, $("#new-topic"));
+});
+test("Kompakter Kopf (19.12.2026): im Rahmen Etikett, Thema, Knopf; die Länge folgt in der Zeile darunter", async () => {
   const { $ } = await boot({ db: fakeDb() });
   const row = $("#new-form .row");
-  assert.deepEqual([...row.children].map((n) => n.id || n.getAttribute("data-act") || n.tagName), [$("#new-topic").id, row.querySelector("select").id || "SELECT", row.querySelector(".primary").id || row.querySelector(".primary").getAttribute("data-act") || "BUTTON"]);
-  assert.equal(row.firstElementChild, $("#new-topic"));
+  assert.deepEqual([...row.children].map((n) => n.getAttribute("data-act") || n.id || n.tagName), ["new-close", "new-topic", "BUTTON"]);
+  assert.ok($("#new-form .new-opts > #new-length"));
 });

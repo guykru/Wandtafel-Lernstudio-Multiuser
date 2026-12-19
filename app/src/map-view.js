@@ -469,7 +469,7 @@ export function createMapView(ctx) {
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, back: search, open: allLessons().length === 0 });
-    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, feelBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
+    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, feelBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 

@@ -1,18 +1,35 @@
-// Kopfbereich der Wandtafel in der Fassung «Kompakt»: Die Eingabe für ein neues Thema öffnet sich erst über «Neue Lektion»;
-// Suche und Werkzeuge stehen zuoberst, «Weiterlernen» in der Zeile «Heute». So bekommt die Karte den Platz.
+// Kopfbereich der Wandtafel in der Fassung «Kompakt»: Suche und Werkzeuge stehen zuoberst, «Weiterlernen» in der Zeile «Heute».
+// Das Suchfeld ist der Einstieg für neue Lektionen; die Eingabe tritt an seine Stelle (Guy, 19.12.2026): Etikett «Neue Lektion ✕»,
+// Thema und «Lektion erstellen» in einem Rahmen, darunter Länge und Quellen. So gibt es kein zweites Feld.
 // open: die Eingabe ist zu Beginn offen (z. B. solange es noch keine Lektion gibt).
+const TOPIC_HINT = "Thema eingeben, z. B. Wie man die Weltherrschaft an sich reisst", TOPIC_FREE = "Thema (freiwillig)";
 export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, back = null, open = false }) {
   // Der Knopf ist verborgen: das Suchfeld (erste Zeile der Vorschläge) ist der Einstieg. Er bleibt als Auslöser für Schnellsuche, Ziele und Poster.
   const btn = h("button", { type: "button", class: "primary", "data-act": "new-lesson", "aria-controls": form.id, text: "Neue Lektion", hidden: "" });
-  const set = (on) => { form.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); };
-  // Der zweite Klick eines Doppelklicks schliesst nicht wieder (der Fokus stünde sonst im verborgenen Feld); schliesst die Eingabe mit dem Fokus darin, geht er zum Knopf.
-  btn.addEventListener("click", (ev) => {
-    if (ev?.detail > 1) return;
-    const inForm = form.contains(btn.ownerDocument?.activeElement); set(form.hidden);
-    if (!form.hidden) topic.focus?.(); else if (inForm) (back ?? btn).focus?.();
-  });
+  const wrap = back?.closest?.(".search-wrap") ?? null, home = back ?? btn;
+  const go = form.querySelector('button[type="submit"]'), length = form.querySelector("#new-length"), chips = form.querySelector(".sources");
+  // Ruhend, solange weder Thema noch Quelle da ist; mit einer Quelle ist das Thema freiwillig.
+  const filled = (f) => (f.type === "file" ? (f.files?.length ?? 0) > 0 : f.type !== "checkbox" && String(f.value ?? "").trim() !== "");
+  const sync = () => {
+    const source = [...form.querySelectorAll("input, textarea")].some((f) => f !== topic && filled(f));
+    go?.classList.toggle("idle", !source && !topic.value.trim()); topic.placeholder = source ? TOPIC_FREE : TOPIC_HINT;
+  };
+  const set = (on) => { form.hidden = !on; if (wrap) wrap.hidden = on; btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) sync(); };
+  const close = () => { const inForm = form.contains(btn.ownerDocument?.activeElement); set(false); if (inForm) home.focus?.(); };
+  // Der zweite Klick eines Doppelklicks schliesst nicht wieder (der Fokus stünde sonst im verborgenen Feld);
+  // schliesst die Eingabe mit dem Fokus darin, geht er zur Suche.
+  btn.addEventListener("click", (ev) => { if (ev?.detail > 1) return; if (form.hidden) { set(true); topic.focus?.(); } else close(); });
+  const shut = () => { set(false); home.focus?.(); };
+  const tag = h("button", { type: "button", class: "new-tag", "data-act": "new-close", "aria-label": "Neue Lektion schliessen", onclick: shut },
+    h("span", { text: "Neue Lektion" }), h("span", { class: "new-tag-x", "aria-hidden": "true", text: "✕" }));
+  form.querySelector(":scope > .row")?.prepend(tag);
+  if (length && chips) { // Länge links, Quellen rechts in einer Zeile
+    const opts = h("div", { class: "new-opts" }); chips.before(opts); opts.append(length, chips);
+  }
+  for (const ev of ["input", "change", "focusin"]) form.addEventListener(ev, sync);
   // Escape im Themenfeld: Eingabe schliessen, der Fokus geht zum Suchfeld.
-  topic.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !form.hidden) { ev.preventDefault(); set(false); (back ?? btn).focus?.(); } });
+  topic.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !form.hidden) { ev.preventDefault(); shut(); } });
+  if (wrap) wrap.after(form); // die Eingabe steht dort, wo die Suche stand
   set(open);
   if (back) { // das Suchfeld ist auch der Einstieg für ein neues Thema
     back.placeholder = "Suchen oder neues Thema eingeben";
