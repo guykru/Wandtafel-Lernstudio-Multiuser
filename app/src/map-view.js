@@ -21,7 +21,7 @@ import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js";
 import { sourceChips } from "./source-chips.js";
-import { compactHead } from "./compact-head.js";
+import { compactHead, newTopicRow } from "./compact-head.js";
 import { saveBackup, backupSentences } from "./backup.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
@@ -264,10 +264,10 @@ export function createMapView(ctx) {
       if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
       return found;
     };
-    // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
-    const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit });
-    const searchWrap = h("span", { class: "search-wrap" }, search, suggest.node);
-    search.addEventListener("input", applySearch);
+    // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche vor (kompakt: mit «Neue Lektion zu …»).
+    const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit,
+      newRow: newTopicRow({ view, win, search, parts: () => mapParts, applySearch }) });
+    const searchWrap = h("span", { class: "search-wrap" }, search, suggest.node); search.addEventListener("input", applySearch);
     search.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
       ev.preventDefault();
@@ -468,7 +468,7 @@ export function createMapView(ctx) {
     mapTools.appendChild(toolGroup(h, { views: [mapBtn, listBtn, poster.button], zoom: zoomGroup, listSel, more: moreMenu.node }));
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
-    mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
+    mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, back: search, open: allLessons().length === 0 });
     const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, feelBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }

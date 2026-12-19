@@ -1,12 +1,23 @@
 // Kopfbereich der Wandtafel in der Fassung «Kompakt»: Die Eingabe für ein neues Thema öffnet sich erst über «Neue Lektion»;
 // Suche und Werkzeuge stehen zuoberst, «Weiterlernen» in der Zeile «Heute». So bekommt die Karte den Platz.
 // open: die Eingabe ist zu Beginn offen (z. B. solange es noch keine Lektion gibt).
-export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open = false }) {
-  const btn = h("button", { type: "button", class: "primary", "data-act": "new-lesson", "aria-controls": form.id, text: "Neue Lektion" });
+export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, back = null, open = false }) {
+  // Der Knopf ist verborgen: das Suchfeld (erste Zeile der Vorschläge) ist der Einstieg. Er bleibt als Auslöser für Schnellsuche, Ziele und Poster.
+  const btn = h("button", { type: "button", class: "primary", "data-act": "new-lesson", "aria-controls": form.id, text: "Neue Lektion", hidden: "" });
   const set = (on) => { form.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); };
   // Der zweite Klick eines Doppelklicks schliesst nicht wieder (der Fokus stünde sonst im verborgenen Feld); schliesst die Eingabe mit dem Fokus darin, geht er zum Knopf.
-  btn.addEventListener("click", (ev) => { if (ev?.detail > 1) return; const inForm = form.contains(btn.ownerDocument?.activeElement); set(form.hidden); if (!form.hidden) topic.focus?.(); else if (inForm) btn.focus?.(); });
+  btn.addEventListener("click", (ev) => {
+    if (ev?.detail > 1) return;
+    const inForm = form.contains(btn.ownerDocument?.activeElement); set(form.hidden);
+    if (!form.hidden) topic.focus?.(); else if (inForm) (back ?? btn).focus?.();
+  });
+  // Escape im Themenfeld: Eingabe schliessen, der Fokus geht zum Suchfeld.
+  topic.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !form.hidden) { ev.preventDefault(); set(false); (back ?? btn).focus?.(); } });
   set(open);
+  if (back) { // das Suchfeld ist auch der Einstieg für ein neues Thema
+    back.placeholder = "Suchen oder neues Thema eingeben";
+    back.setAttribute("aria-label", "Lektionen und ihren Inhalt durchsuchen oder ein neues Thema eingeben");
+  }
   mapTools.prepend(btn);
   // «Heute» als nummerierte Reihenfolge: zuerst die fälligen Karten, dann Weiterlernen (Paket B, Variante A).
   todayBox.classList.add("today-steps"); todayBox.setAttribute("role", "region"); todayBox.setAttribute("aria-labelledby", "today-head");
@@ -15,4 +26,12 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, ope
   todayBox.prepend(h("h3", { id: "today-head", class: "hand", text: "Heute" }));
   for (const el of [due, resumeBox]) el?.classList.add("today-item");
   return set; // set(true): Eingabe öffnen (z. B. wenn die letzte Lektion gelöscht wurde)
+}
+
+// Erste Zeile der Vorschläge im Suchfeld: «Neue Lektion zu …». Die Wahl öffnet die Eingabe mit dem Thema; erzeugt wird erst dort.
+export function newTopicRow({ view, win, search, parts, applySearch }) {
+  return { on: () => view.classList.contains("compact-head"), label: (t) => `Neue Lektion zu «${t}»`, run: (t) => {
+    const p = parts(); p.openForm?.(true); p.topic.value = t; p.topic.dispatchEvent(new win.Event("input", { bubbles: true })); p.topic.focus?.();
+    search.value = ""; applySearch();
+  } };
 }

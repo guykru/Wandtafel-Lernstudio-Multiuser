@@ -4,7 +4,7 @@ import { keysList } from "./keys.js";
 
 const GUIDE = [
   ["1. Eine Lektion erstellen", [
-    "Auf der Wandtafel «Neue Lektion» wählen (im ausführlichen Kopf ist das Feld immer offen), ein Thema eintippen und «Lektion erstellen» drücken.",
+    "Im Suchfeld der Wandtafel ein Thema tippen, «Neue Lektion zu …» wählen und «Lektion erstellen» drücken.",
     "Statt eines Themas geht auch eine Quelle: unter «Oder aus:» Bilder, eine Website-Adresse, eigener Text oder ein PDF.",
     "Neben dem Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
     "Die Lektion öffnet, sobald Schritt 1 fertig ist; die übrigen Schritte erscheinen nach und nach.",

@@ -264,11 +264,11 @@ test("Suchfeld der Wandtafel schlägt beim Tippen Lektionen vor: Titel zuerst, d
   assert.equal(list.hidden, true); assert.equal(s.getAttribute("role"), "combobox"); assert.equal(s.getAttribute("aria-expanded"), "false");
   s.focus(); s.value = "profile"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
   assert.equal(list.hidden, false); assert.equal(s.getAttribute("aria-expanded"), "true");
-  assert.deepEqual($$("#map-suggest [role=option] .quick-title").map((n) => n.textContent), ["FSLogix Profile", "Azure Virtual Desktop"]);
-  assert.equal($$("#map-suggest [role=option]")[0].getAttribute("aria-selected"), "true");
+  assert.deepEqual($$("#map-suggest [role=option] .quick-title").map((n) => n.textContent), ["Neue Lektion zu «profile»", "FSLogix Profile", "Azure Virtual Desktop"]);
+  assert.equal($$("#map-suggest [role=option]")[1].getAttribute("aria-selected"), "true", "mit Treffern wählt Enter den ersten Treffer, nicht «Neue Lektion»");
   key(win, "ArrowDown", {}, s);
-  assert.equal($$("#map-suggest [role=option]")[1].getAttribute("aria-selected"), "true");
-  assert.equal(s.getAttribute("aria-activedescendant"), $$("#map-suggest [role=option]")[1].id);
+  assert.equal($$("#map-suggest [role=option]")[2].getAttribute("aria-selected"), "true");
+  assert.equal(s.getAttribute("aria-activedescendant"), $$("#map-suggest [role=option]")[2].id);
   key(win, "Enter", {}, s); await tick(60);
   assert.equal(win.location.hash, "#lektion");
   assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
@@ -283,8 +283,8 @@ test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres
   s.value = ""; s.dispatchEvent(new win.Event("input", { bubbles: true }));
   assert.equal($("#map-suggest").hidden, true);
   s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
-  $$("#map-suggest [role=option]")[0].dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-  $$("#map-suggest [role=option]")[0].click(); await tick(60);
+  $$("#map-suggest [role=option]")[1].dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  $$("#map-suggest [role=option]")[1].click(); await tick(60);
   assert.equal($(".frame h2").textContent, "FSLogix Profile");
 });
 test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Wandtafel ins Suchfeld, sonst öffnet es das Suchfenster", async () => {

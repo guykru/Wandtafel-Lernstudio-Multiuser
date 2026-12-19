@@ -1645,3 +1645,12 @@ Wunsch Guy (9.12.2026): Fragen während der Lektion genauer übernehmen, genauer
 - Gekürzt ohne Änderung der Regeln: Beispiele in Klammern, Hinweise darauf, was die App selbst anzeigt oder zählt, Datumsangaben von Entscheiden, Einrückung im Format-Beispiel, der Troubleshooting-Satz, der Absatz für Kinder knapper (Altersregeln zusammengefasst, Inhaltsregel unverändert), der Schutz eigener Bilder bei url, pdf und research ohne lessonId in einem Satz.
 - Test: Der Task-Text mit echtem slug bleibt unter 64 KiB (tests/kinder-recherche.test.js). Wortlaut-Sperren in den Tests an die kürzere Fassung angepasst.
 - Offen: Die Plattform empfiehlt unter 60 000 Bytes. Für weitere Regeln muss der Text gründlicher gestrafft werden.
+
+## «Neue Lektion» und Suche in einem Feld (PR 273, 19.12.2026)
+
+- Im kompakten Kopf gibt es keinen Knopf «Neue Lektion» mehr. Das Suchfeld («Suchen oder neues Thema eingeben») ist der Einstieg: Beim Tippen steht in den Vorschlägen zuoberst «+ Neue Lektion zu «…»», darunter unter «Deine Lektionen» die Treffer.
+- Gewählt wird die Zeile mit Klick oder Enter; sie öffnet die Eingabe (Länge, Quellen, «Lektion erstellen») mit dem Thema und setzt den Fokus dorthin. Erstellt wird weiter erst mit «Lektion erstellen».
+- Gibt es Treffer, ist der erste Treffer vorgewählt: Enter öffnet ihn wie bisher, Pfeil hoch wählt «Neue Lektion». Ohne Treffer ist «Neue Lektion» vorgewählt. Escape im Themenfeld schliesst die Eingabe und führt zum Suchfeld.
+- Abweichung vom Mockup: der erste Treffer, nicht die Zeile «Neue Lektion», ist vorgewählt, damit Enter beim Suchen nichts Neues anfängt. Der Knopf bleibt verborgen im Dokument als Auslöser für Cmd+K, «Lektion erstellen» der Ziele und das Poster. Im ausführlichen Kopf (immer offene Eingabe) ändert sich nichts.
+- Tests: `tests/suche-neu-zusammen.test.js`, angepasst `ui-app.test.js`, `pruefung-5-12-e.test.js`.
+

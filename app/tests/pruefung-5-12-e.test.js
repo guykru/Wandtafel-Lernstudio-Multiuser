@@ -193,13 +193,13 @@ test("7c: Doppelklick auf «Neue Lektion» im kompakten Kopf lässt die Eingabe 
   assert.equal($("#new-form").hidden, false);
   assert.equal(doc.activeElement, $("#new-topic"));
 });
-test("7c: «Neue Lektion» schliesst die Eingabe, während der Fokus darin steht: er geht zum Knopf", async () => {
+test("7c: der Auslöser schliesst die Eingabe, während der Fokus darin steht: er geht zum Suchfeld", async () => {
   const { $, doc } = await boot();
   await waitFor(() => $('[data-act="new-lesson"]'));
   $('[data-act="new-lesson"]').click(); assert.equal(doc.activeElement, $("#new-topic"));
   $('[data-act="new-lesson"]').click(); // Klick ohne Fokuswechsel (Safari)
   assert.equal($("#new-form").hidden, true);
-  assert.equal(doc.activeElement, $('[data-act="new-lesson"]'));
+  assert.equal(doc.activeElement, $("#map-search"), "der Knopf ist verborgen; der Fokus geht zum Suchfeld");
 });
 test("7d: verschwindet «Jetzt abarbeiten» im kompakten Kopf, landet der Fokus nicht im verborgenen Themenfeld", async () => {
   const db = fakeDb();
