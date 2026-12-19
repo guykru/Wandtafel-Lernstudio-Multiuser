@@ -10,7 +10,10 @@ export function suggestItem(h, items, i, liId, onPick) {
     first ? h("span", { class: "suggest-group", "aria-hidden": "true", text: "Im Inhalt" }) : null,
     h("span", { class: "quick-title", translate: "no", text: r.title }), hint ? h("span", { class: "meta quick-hint" }, h("span", { text: r.where }), hint) : null);
 }
-export function attachSuggest({ h, input, find, open, id = "map-suggest" }) {
+// newRow (optional): { on(), label(q), run(q), starts: [{ label, hint, run }] }:
+// eine Zeile «Neue Lektion zu …» an der Spitze; ihre Wahl ruft run(q).
+// Im leeren Feld zeigt newRow.starts die Einstiege (eigenes Thema, Bilder, Website, Text, PDF); ihre Wahl ruft run().
+export function attachSuggest({ h, input, find, open, newRow = null, id = "map-suggest" }) {
   let items = [], at = 0;
   const list = h("ul", { id, class: "suggest", role: "listbox", "aria-label": "Vorschläge", onmousedown: (ev) => ev.preventDefault() }); // mousedown ohne Fokuswechsel: sonst schlösse das Verlassen des Felds die Liste vor dem Klick (auch beim Ziehen am Rollbalken)
   list.hidden = true;
@@ -21,15 +24,34 @@ export function attachSuggest({ h, input, find, open, id = "map-suggest" }) {
     if (list.children[at]) input.setAttribute("aria-activedescendant", list.children[at].id);
     list.children[at]?.scrollIntoView?.({ block: "nearest" });
   };
-  const choose = (i) => { const r = items[i]; if (!r) return; hide(); open(r.id, r.step); };
+  const choose = (i) => { const r = items[i]; if (!r) return; hide(); if (r.start) r.run(); else if (r.create) newRow.run(r.topic); else open(r.id, r.step); };
   const draw = () => {
-    items = input.value.trim() ? find(input.value) : []; at = 0;
-    list.replaceChildren(...items.map((r, i) => suggestItem(h, items, i, `${id}-${i}`, () => choose(i))));
+    const q = input.value.trim(), withNew = !!(q && newRow?.on());
+    if (!q && newRow?.starts && newRow.on()) { // leeres Feld: die Einstiege für eine neue Lektion
+      items = newRow.starts.map((r) => ({ ...r, start: true })); at = 0;
+      list.replaceChildren(...items.map((r, i) => {
+        const hint = r.hint ? h("span", { class: "meta quick-hint", text: r.hint }) : null;
+        const attrs = { id: `${id}-${i}`, role: "option", class: i ? "suggest-start" : "suggest-new", onclick: () => choose(i) };
+        return h("li", attrs, h("span", { class: "quick-title", text: r.label }), hint);
+      }));
+      list.hidden = false; input.setAttribute("aria-expanded", "true"); mark(); return;
+    }
+    items = q ? [...(withNew ? [{ create: true, topic: q.slice(0, 120) }] : []), ...find(input.value)] : [];
+    at = withNew && items[1] ? 1 : 0; // Gibt es Treffer, öffnet Enter den ersten wie bisher (Pfeil hoch: «Neue Lektion»)
+    list.replaceChildren(...items.map((r, i) => {
+      if (r.create) {
+        const title = h("span", { class: "quick-title", text: newRow.label(r.topic) });
+        return h("li", { id: `${id}-${i}`, role: "option", class: "suggest-new", onclick: () => choose(i) }, title);
+      }
+      const li = suggestItem(h, items, i, `${id}-${i}`, () => choose(i));
+      if (withNew && i === 1 && !r.inContent) li.prepend(h("span", { class: "suggest-group", "aria-hidden": "true", text: "Deine Lektionen" }));
+      return li;
+    }));
     if (!items.length) { hide(); return; }
     list.hidden = false; input.setAttribute("aria-expanded", "true"); mark();
   };
   input.addEventListener("input", draw);
-  input.addEventListener("focus", () => { if (input.value.trim() && list.hidden) draw(); });
+  input.addEventListener("focus", () => { if ((input.value.trim() || newRow?.starts) && list.hidden) draw(); });
   input.addEventListener("blur", hide);
   // Vor den übrigen Tasten des Felds: eine offene Liste beansprucht Pfeile, Enter und Escape.
   input.addEventListener("keydown", (ev) => {
