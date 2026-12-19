@@ -30,8 +30,16 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, bac
 
 // Erste Zeile der Vorschläge im Suchfeld: «Neue Lektion zu …». Die Wahl öffnet die Eingabe mit dem Thema; erzeugt wird erst dort.
 export function newTopicRow({ view, win, search, parts, applySearch }) {
+  const open = () => { const p = parts(); p.openForm?.(true); return p; };
+  // Einstieg ohne Thema: Eingabe öffnen und die Quelle (Bilder, Website, Text, PDF) aufklappen, falls sie zu ist.
+  const source = (key) => () => {
+    const p = open(), chip = [...(p.topic.form?.querySelectorAll('[data-act="source"]') ?? [])].find((c) => c.getAttribute("data-source") === key);
+    if (chip && chip.getAttribute("aria-expanded") !== "true") chip.click(); else (chip ? chip : p.topic).focus?.();
+  };
   return { on: () => view.classList.contains("compact-head"), label: (t) => `Neue Lektion zu «${t}»`, run: (t) => {
-    const p = parts(); p.openForm?.(true); p.topic.value = t; p.topic.dispatchEvent(new win.Event("input", { bubbles: true })); p.topic.focus?.();
+    const p = open(); p.topic.value = t; p.topic.dispatchEvent(new win.Event("input", { bubbles: true })); p.topic.focus?.();
     search.value = ""; applySearch();
-  } };
+  }, starts: [{ label: "Neue Lektion mit eigenem Thema", run: () => open().topic.focus?.() },
+    { label: "Aus Bildern", hint: "Screenshots", run: source("images") }, { label: "Aus einer Website", hint: "Adresse", run: source("url") },
+    { label: "Aus Text", hint: "einfügen", run: source("text") }, { label: "Aus einem PDF", hint: "Datei", run: source("pdf") }] };
 }

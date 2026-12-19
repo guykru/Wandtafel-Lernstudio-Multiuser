@@ -708,7 +708,7 @@ section.week .chips { margin: 12px 0 0; align-items: center; } section.week > p.
 .suggest { position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: 100%; min-width: min(280px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto; list-style: none; margin: 0; padding: 6px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 .suggest[hidden] { display: none; }
 .suggest li { padding: 7px 10px; border-radius: 8px; cursor: pointer; border-left: 3px solid transparent; }
-.suggest li.suggest-new { font-weight: 600; margin-bottom: 6px; } .suggest li.suggest-new::before { content: "+"; color: var(--accent); margin-right: 8px; font-weight: 700; }
+.suggest li.suggest-start { margin-left: 18px; } .suggest li.suggest-start .quick-hint { display: inline; margin-left: 8px; font-size: 13px; } .suggest li.suggest-new { font-weight: 600; margin-bottom: 6px; } .suggest li.suggest-new::before { content: "+"; color: var(--accent); margin-right: 8px; font-weight: 700; }
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--accent-soft); } .suggest li[aria-selected="true"] { border-left-color: var(--accent); }
 @media print { .suggest { display: none; } }
 /* Lektion direkt auf der Landkarte löschen: Papierkorb an der Lektion und in der Liste */

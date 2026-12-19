@@ -1654,3 +1654,9 @@ Wunsch Guy (9.12.2026): Fragen während der Lektion genauer übernehmen, genauer
 - Abweichung vom Mockup: der erste Treffer, nicht die Zeile «Neue Lektion», ist vorgewählt, damit Enter beim Suchen nichts Neues anfängt. Der Knopf bleibt verborgen im Dokument als Auslöser für Cmd+K, «Lektion erstellen» der Ziele und das Poster. Im ausführlichen Kopf (immer offene Eingabe) ändert sich nichts.
 - Tests: `tests/suche-neu-zusammen.test.js`, angepasst `ui-app.test.js`, `pruefung-5-12-e.test.js`.
 
+## Einstiege im leeren Suchfeld (PR 275, 19.12.2026)
+
+- Fehler aus PR 273: Bilder, Website, Text und PDF waren erst erreichbar, nachdem ein Thema getippt und die Eingabe geöffnet war.
+- Jetzt zeigt das angeklickte, leere Suchfeld fünf Einstiege: «Neue Lektion mit eigenem Thema», «Aus Bildern», «Aus einer Website», «Aus Text», «Aus einem PDF». Jede Zeile öffnet die Eingabe ohne Thema und klappt die Quelle auf; Tippen wechselt zu den Treffern mit «Neue Lektion zu …».
+- Tests: `tests/suche-quellen.test.js`, angepasst `ui-app.test.js`. Mockup: mockups/neue-lektion-suche/quellen-*.png.
+

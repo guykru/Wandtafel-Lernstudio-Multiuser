@@ -274,14 +274,14 @@ test("Suchfeld der Wandtafel schlägt beim Tippen Lektionen vor: Titel zuerst, d
   assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
   assert.match($(".count").textContent, /Schritt 3 \//, "öffnet beim Schritt des Treffers");
 });
-test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres Feld zeigt keine; ein Klick öffnet", async () => {
+test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres Feld zeigt die Einstiege; ein Klick öffnet", async () => {
   const { win, $, $$ } = await boot();
   const s = $("#map-search");
   s.focus(); s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
   key(win, "Escape", {}, s);
   assert.equal($("#map-suggest").hidden, true); assert.equal(s.value, "fslogix");
   s.value = ""; s.dispatchEvent(new win.Event("input", { bubbles: true }));
-  assert.equal($("#map-suggest").hidden, true);
+  assert.equal($$("#map-suggest [role=option]").length, 5, "leeres Feld: keine Treffer, nur die Einstiege für eine neue Lektion");
   s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
   $$("#map-suggest [role=option]")[1].dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
   $$("#map-suggest [role=option]")[1].click(); await tick(60);
