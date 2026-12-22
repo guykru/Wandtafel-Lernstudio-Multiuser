@@ -28,6 +28,9 @@ const sameDay = (iso, now) => { const t = new Date(iso ?? ""); return Number.isF
 // known: true/false oder eine Stufe aus GRADES. «Schwer» bleibt im Fach (mindestens 1) und zählt nicht als Fehler, «Leicht» springt zwei Fächer.
 // soft: sanfter Rückfall und Wiederlernen wie oben; false (Lernstand «Kind») = wie bisher: «Nochmals» zurück auf 0, danach ein Fach weiter.
 // rated: Zeitpunkt der Bewertung (goal.js, week.js, fade.js); steht jetzt schon hier, damit auch der Stand in der Ansicht ihn kennt.
+export const HIST = 8;
+const okTime = (v) => typeof v === "string" && v.length <= 40 && Number.isFinite(Date.parse(v));
+export const histOf = (st) => [...(Array.isArray(st?.hist) ? st.hist : []), st?.rated].filter(okTime).map((v) => new Date(v).toISOString()).slice(-HIST);
 export function rate(state, known, now, cap = null, { soft = true } = {}) {
   const grade = gradeOf(known);
   const before = Number.isInteger(state?.misses) && state.misses > 0 ? Math.min(99, state.misses) : 0;
@@ -35,6 +38,9 @@ export function rate(state, known, now, cap = null, { soft = true } = {}) {
   const more = misses ? { misses } : {};
   const cur = Number.isInteger(state?.box) ? Math.min(INTERVALS.length, Math.max(0, state.box)) : 0;
   const rated = now.toISOString();
+  // hist: frühere Bewertungszeiten (höchstens HIST), damit der Wochenblick Übungstage und Antworten ganz zählt (Prüfung 12, B-3)
+  const before_ = histOf(state);
+  if (before_.length) more.hist = before_;
   if (grade === "again") return { box: soft ? LAPSE[cur] : 0, due: rated, ...more, rated };
   const relearn = soft && sameDay(state?.rated, now) && Date.parse(state?.due ?? "") <= now.getTime();
   const box = relearn || grade === "hard" ? Math.max(1, cur) : Math.min(INTERVALS.length, cur + (grade === "easy" ? 2 : 1));

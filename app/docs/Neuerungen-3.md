@@ -1668,3 +1668,27 @@ Wunsch Guy (9.12.2026): Fragen während der Lektion genauer übernehmen, genauer
 - Etikett ✕ oder Escape im Themenfeld schliessen die Eingabe, der Fokus geht zur Suche. Tabulator: Etikett, Thema, Knopf, Länge, Quellen. Ausführlicher Kopf unverändert.
 - Tests: `tests/suche-eingabe-ein-feld.test.js`, angepasst `app.test.js` (Beispieltext), `pruefung.test.js` (Reihenfolge, getrennt für beide Köpfe). Bilder: mockups/neue-lektion-suche/umgesetzt/ (Projektdateien).
 
+## Zwölfte Prüfung der ganzen App (PR 280, 22.12.2026)
+
+Drei unabhängige Prüfer (Fable 5.2: Sicherheit, Logik und Daten, echter Browser) auf Stand 83b76d2, danach eine Nachprüfung der Behebungen. 26 Befunde (0 hoch, 4 mittel, 22 niedrig) und 8 Nachbefunde (0 hoch, 2 mittel). Bericht: `pruefungen/pruefung-2026-12-22-zwoelfte.md` (Projektdateien). Behoben mit Tests (`tests/pruefung-12-a/-b/-c/-n.test.js`, `tests/sicherheit.test.js`):
+
+- **Sicherheit:** Lektion für Kinder ohne Adressen im Grund der Neufassung, ohne veraltete Stellen, bei fremdem Inhalt ohne Befehle und «Aktuelle Probleme» (A-1, N-4). Sperrliste um Kopien, Kurzlinks, Archive mit Kurzkennung, Umleiter und Abfrage-Schlüssel erweitert (A-2, N-5, N-6). Präparierte Sicherung friert das Fenster nicht mehr ein (A-3: 21 ms statt 700 ms je Lektion, Pausen beim Einlesen). «Stufen vergleichen» meldet Fehler statt stumm stehenzubleiben (A-4). Einzelheiten `docs/Sicherheit.md`.
+- **Vorwissens-Check:** gilt nach einer neuen Fassung nicht weiter («kennst du schon» an fremden Schritten), läuft neu, auch im Fenster, das die neue Fassung auslöst; Marken und «Zum Schritt N» im Fehlerheft wandern beim Einfügen und Löschen von Schritten mit (B-1, N-2). Karten aus dem Check zählen nicht als «wiederholt» (Wochenrückblick) und nicht als «wackelig» (Prüfungsziel), auch nach einer neuen Fassung (B-2, N-3).
+- **Sicherung einlesen:** eigene Einträge im Fehlerheft fallen nie zugunsten fremder weg (B-4).
+- **Übersetzen:** Merkhilfe und Fehlerheft ziehen mit der Karte um, auch zurück (B-5).
+- **Karten einlesen:** Trennzeichen nach Mehrheit der ersten Zeilen; ein Zitat am Anfang einer Frage bleibt stehen (B-6); Laufzeit linear (N-1).
+- **Suchfeld als Eingabe:** das Thema wird nicht mehr bei 120 Zeichen abgeschnitten (B-7); «Aus Bildern» nur, wenn Bilder gespeichert werden können (C-9).
+- **Darstellung:** kein waagrechtes Überlaufen bei langen Titeln im Kasten «Heute» (C-1); bei vier Stufen mit Merkhilfe liegen «Gewusst» und «Leicht» nicht mehr hinter der unteren Leiste (C-2); Schnellsuche passt in schmale Fenster (C-3); Etikett in «Meine Fehler» klein (C-5); sichtbarer Fokusrahmen am Themenfeld (C-6); Kontrast des Etiketts «Neue Lektion» mindestens 5:1 in allen Designs (C-7); Tippziele mindestens 24 px (C-12).
+- **Bedienung:** Nach dem Entfernen des letzten Eintrags der Merkliste steht der Fokus im Suchfeld, die Eingabe öffnet sich nicht mehr von selbst (C-8); die Meldung «Kein gültiger Preis» steht beim Feld (C-11); Englisch: Name verblasster Lektionen für Vorleseprogramme (C-10).
+- **Nicht in PR 280, Entscheid Guy:** B-3, C-4, C-13 siehe PR 282; Tafel bei sehr vielen Lektionen nicht ganz neu aufbauen (C-14) bleibt offen. jsdom 31 (A-5) bricht 20 Tests, bleibt offen (nur Test-Paket).
+- **Nicht geprüft:** echte Plattform (Datenbank, KI, Task-Lauf, Vorlesen, Diktat), Safari, Firefox, echte Geräte; Module, die seit PR 266 unverändert sind, nur überflogen (Liste im Bericht).
+
+## PR 282: Symbole, Wochenblick, Schrift (aus Prüfung 12, nach Guys Auswahl 22.12.2026)
+
+- **C-4:** «Verwechsler-Training» (zwei Pfeile über Kreuz), «Meine Fehler» (Heft mit Kreuz) und «Tafel wird leerer» (Tafel mit gestrichelten Linien) haben ein Symbol statt des gelben Quadrats. Test: jede Kachel hat `--icon`.
+- **B-3:** Jeder Kartenstand merkt sich die letzten acht früheren Bewertungszeiten (`hist`, in `rate()`, gesäubert in `cleanCards`). Der Wochenblick für Eltern zählt damit alle Übungstage und Antworten der Woche (vorher nur die letzte Bewertung je Karte). Wortlaut unverändert; Lernstand «Kind» eingeschlossen. Alte Stände ohne `hist` zählen wie bisher.
+- **C-13:** Schrift überall mindestens 12 px (untere Leiste Handy, Abzeichen, Lektionskopf, «Wo bin ich?», Quellen-Etiketten, Firmen-Tabelle in `styles.css` und `demo/firma`). Zeichen in Pseudo-Elementen (▸ ▾ ✓) ausgenommen. Test sperrt Werte darunter.
+- **Nicht gebaut:** C-14 (Tempo der Tafel bei sehr vielen Lektionen).
+- Tests `tests/symbole-woche-schrift.test.js`. Zu veröffentlichen: `styles.css`, `src/review.js`, `src/store.js`, `src/ideen4.js` (und `demo/firma/index.html`, falls die Demo mitgeladen wird).
+
+- Veröffentlicht am 22.12.2026 (Version 1797960732-cd64, 23 Dateien). Entscheid Guy: B-3, C-4 und C-13 werden gebaut (eigener Thread), C-14 nicht.

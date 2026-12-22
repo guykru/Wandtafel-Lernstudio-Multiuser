@@ -46,7 +46,7 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, bac
 }
 
 // Erste Zeile der Vorschläge im Suchfeld: «Neue Lektion zu …». Die Wahl öffnet die Eingabe mit dem Thema; erzeugt wird erst dort.
-export function newTopicRow({ view, win, search, parts, applySearch }) {
+export function newTopicRow({ view, win, search, parts, applySearch, images = false }) {
   const open = () => { const p = parts(); p.openForm?.(true); return p; };
   // Einstieg ohne Thema: Eingabe öffnen und die Quelle (Bilder, Website, Text, PDF) aufklappen, falls sie zu ist.
   const source = (key) => () => {
@@ -57,6 +57,7 @@ export function newTopicRow({ view, win, search, parts, applySearch }) {
     const p = open(); p.topic.value = t; p.topic.dispatchEvent(new win.Event("input", { bubbles: true })); p.topic.focus?.();
     search.value = ""; applySearch();
   }, starts: [{ label: "Neue Lektion mit eigenem Thema", run: () => open().topic.focus?.() },
-    { label: "Aus Bildern", hint: "Screenshots", run: source("images") }, { label: "Aus einer Website", hint: "Adresse", run: source("url") },
+    ...(images ? [{ label: "Aus Bildern", hint: "Screenshots", run: source("images") }] : []), // nur mit Bilder-Feld (Prüfung 12, C-9)
+    { label: "Aus einer Website", hint: "Adresse", run: source("url") },
     { label: "Aus Text", hint: "einfügen", run: source("text") }, { label: "Aus einem PDF", hint: "Datei", run: source("pdf") }] };
 }

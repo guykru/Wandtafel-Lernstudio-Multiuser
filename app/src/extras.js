@@ -315,3 +315,14 @@ export function setInk(extras, sig, items) {
   delete ink[sig]; if (items?.length) ink[sig] = items; // ans Ende: zuletzt bearbeitet
   return cleanExtras({ ...x, ink });
 }
+
+// Eine neue Fassung (store.resetProgress) räumt auch Eigenes auf: Kachel-Ergebnisse, Vorwissens-Check. Der Zustand des Fensters, das die
+// neue Fassung auslöst, zieht nach; sonst stand an den neuen Schritten weiter «kennst du schon» (Nachprüfung 12, N-2).
+export function followReset(store, state) {
+  const reset = store.resetProgress.bind(store);
+  store.resetProgress = async (id, opts) => {
+    const had = await reset(id, opts);
+    if (store.ready) await store.getExtras(id).then((x) => { state.extras = { ...state.extras, [id]: x }; }, () => {});
+    return had;
+  };
+}

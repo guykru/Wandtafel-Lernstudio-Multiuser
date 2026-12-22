@@ -44,19 +44,20 @@ export function compareBox({ h, sample, lessons, storage, rnd = Math.random }) {
   const go = h("button", { type: "button", "data-act": "cmp-next", text: "Nächstes Paar", onclick: () => next() });
   async function next() {
     if (busy) return;
-    const ls = lessons().filter((l) => l.audience !== "kids"), // Lektionen für Kinder nie im Vergleich (ohne Profil fehlte dort die Altersgruppe)
-      task = nextTask(counts, ls);
-    if (!task) {
-      msg.textContent = TASKS.some((t) => t.fits(ls))
-        ? "Alle Aufgaben haben 10 Paare. Der Vorschlag steht in der Tabelle."
-        : "Dafür braucht es zuerst Lektionen mit Karten.";
-      return;
-    }
     busy = true;
     go.setAttribute("aria-disabled", "true");
-    pair.replaceChildren();
-    msg.textContent = "Die KI schreibt zwei Antworten …";
+    // Zwölfte Prüfung (A-4): auch das Auswählen der Aufgabe steht im try. Eine kaputte Lektion liess den Knopf sonst ohne Meldung stehen.
     try {
+      const ls = lessons().filter((l) => l?.audience !== "kids"), // Lektionen für Kinder nie im Vergleich (ohne Profil fehlte dort die Altersgruppe)
+        task = nextTask(counts, ls);
+      if (!task) {
+        msg.textContent = TASKS.some((t) => t.fits(ls))
+          ? "Alle Aufgaben haben 10 Paare. Der Vorschlag steht in der Tabelle."
+          : "Dafür braucht es zuerst Lektionen mit Karten.";
+        return;
+      }
+      pair.replaceChildren();
+      msg.textContent = "Die KI schreibt zwei Antworten …";
       const job = task.make(ls, rnd),
         ask = (tier) =>
           sample(job.prompt, { modelTier: tier, cache: false, usage: "Stufenvergleich" }).then(
@@ -109,6 +110,9 @@ export function compareBox({ h, sample, lessons, storage, rnd = Math.random }) {
       // Fokus nur holen, wenn er im Kasten liegt oder verloren ist: wer inzwischen woanders tippt, löst sonst mit Enter eine Wahl aus (B-7)
       const act = box.ownerDocument?.activeElement;
       if (!act || act === box.ownerDocument.body || box.contains(act)) pair.querySelector('[data-act="cmp-a"]').focus();
+    } catch {
+      pair.replaceChildren();
+      msg.textContent = "Das hat nicht geklappt. Versuch es nochmals."; // vorhandener Text (messages.js), steht in i18n-en.js
     } finally {
       busy = false;
       go.removeAttribute("aria-disabled");

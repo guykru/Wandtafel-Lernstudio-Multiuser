@@ -39,6 +39,13 @@ export function showCards(ctx) {
   // Reiter statt Klappen untereinander (Mockup, Guy 7.12.2026): Fällig · Alle Karten · Schwierig · Zeig mir, wo
   const tabs = createTabs(h, [...(learning ? [["cards-due", "Fällig"]] : []), ["cards-all", "Alle Karten"], ...(learning ? [["cards-hard", "Schwierig"]] : []), ["cards-quiz", "Zeig mir, wo"]], { label: "Karteikarten", onPick: () => voice.stop() }); // ein Reiterwechsel bringt «Vorlesen» zum Schweigen, wie Blättern und Umdrehen (neunte Prüfung, D3)
   const box = h("div", {});
+  // Nach dem Aufdecken die ganze Knopfgruppe zeigen (Prüfung 12, C-2): die feste Leiste unten rechnet scroll-padding-bottom ein;
+  // «instant», damit auch bei ruhiger Darstellung nichts gleitet.
+  box.addEventListener("click", (ev) => {
+    const rate = box.querySelector(".review-rate");
+    const shown = () => ev.target?.closest?.('[data-act="review-reveal"], .card') && !rate.querySelector('[data-act="review-known"]')?.hidden;
+    if (rate && shown()) rate.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+  });
   const all = learning ? h("div", {}) : box;
   const quizBox = h("div", { id: "quiz" });
   const hardBox = h("div", { id: "hard-cards" });

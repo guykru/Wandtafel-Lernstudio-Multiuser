@@ -4,7 +4,7 @@ import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { cleanGoal, newerGoal, dueCap, cappedCards } from "./goal.js";
-import { rate, notDueYet, gradeOf } from "./review.js";
+import { rate, notDueYet, gradeOf, histOf } from "./review.js";
 import { audienceToken, kidsMode, cleanAge } from "./pico.js";
 import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
 import { rewroteSince, normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource, SECTION_KEY } from "./schema.js";
@@ -111,7 +111,8 @@ const cleanCards = (raw) => {
     if (!/^c_[0-9a-f]{8}$/.test(k) || !v || typeof v !== "object") continue; // Schlüssel aus dem Kartentext (siehe review.js)
     if (!Number.isInteger(v.box) || v.box < 0 || v.box > 5 || !Number.isFinite(Date.parse(v.due))) continue;
     out[k] = { box: v.box, due: new Date(v.due).toISOString(), ...(Number.isInteger(v.misses) && v.misses > 0 ? { misses: Math.min(99, v.misses) } : {}),
-      ...(typeof v.rated === "string" && v.rated.length <= 40 && Number.isFinite(Date.parse(v.rated)) ? { rated: new Date(v.rated).toISOString() } : {}) }; // rated: Zeitpunkt der letzten Bewertung (elfte Prüfung, A-1/A-11)
+      ...(typeof v.rated === "string" && v.rated.length <= 40 && Number.isFinite(Date.parse(v.rated)) ? { rated: new Date(v.rated).toISOString() } : {}),
+      ...(Array.isArray(v.hist) && v.hist.length ? { hist: histOf({ hist: v.hist }) } : {}) }; // rated: Zeitpunkt der letzten Bewertung (elfte Prüfung, A-1/A-11)
   }
   return out;
 };
@@ -492,7 +493,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       // Kommt eine Kennung in der Datei mehrfach vor, gilt wie beim Schreiben nacheinander der letzte brauchbare Eintrag.
       let skipped = 0, written = 0;
       const fresh = new Map();
+      // Zwölfte Prüfung (A-3): nach je 5 geprüften Lektionen kommt der Browser zum Zug (Anzeige, Eingaben);
+      // eine präparierte Datei friert das Fenster nicht ein.
+      // Im verborgenen Fenster ohne Pause: dort drosselt der Browser Timer auf rund einen je Sekunde, und niemand wartet auf die Anzeige (N-8).
+      const breathe = () => (globalThis.document?.hidden ? null : new Promise((done) => setTimeout(done, 0)));
+      let seenLessons = 0;
       for (const raw of dump.lessons) {
+        if (++seenLessons % 5 === 0) await breathe();
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
         const { lesson, problems } = withoutOwnBlock(() => validateLesson(raw)); // ohne die eigene Sperrliste: sie gilt beim Anzeigen und bleibt umkehrbar, stuft aber nichts dauerhaft herab (Prüfung 7)
         // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
@@ -651,7 +658,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           if (typeof version === "string" && version && cur?.ver === version.slice(0, 120)) { skipped = true; return; }
           had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (hasCards(cur) || (cur && cur.kidsCards !== undefined)) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); }); // auch der leere Merker «Lernstand des Kindes gelöscht» bleibt (wie importAll; elfte Prüfung, A-6)
         // Neue Fassung: die Übungsergebnisse der Kacheln gehörten zur alten (neunte Prüfung, A6); sie zeigen wieder «neu».
-        if (!skipped && cleanExtras(await one(`extras/${lessonId}`)).tiles) await this.changeExtras(lessonId, ({ tiles, ...rest }) => rest).catch(() => {});
+        // Ebenso der Vorwissens-Check (Schrittnummern der alten Fassung): er fällt weg und läuft für die neue wieder; Einträge im Fehlerheft
+        // bleiben, zeigen aber auf keinen Schritt mehr (Prüfung 12, B-1). Merkhilfen und Fassungen hängen an der Karte und bleiben.
+        if (skipped) return had;
+        const x0 = cleanExtras(await one(`extras/${lessonId}`)), stepped = (e) => e.step >= 0;
+        // Die Karten des alten Checks bleiben vermerkt (old): sie wurden nie abgerufen und zählen weiter nicht als «wiederholt» (N-3).
+        const kept = (p) => (p?.cards?.length ? { prior: { at: p.at, known: [], cards: p.cards, old: true } } : {});
+        const fresh4 = ({ prior, ...l4 }) => ({ ...l4, ...kept(prior), errors: (l4.errors ?? []).map((e) => ({ ...e, step: -1 })) });
+        if (x0.tiles || (x0.learn4?.prior && !x0.learn4.prior.old) || x0.learn4?.errors?.some(stepped))
+          await this.changeExtras(lessonId, ({ tiles, ...rest }) => (rest.learn4 ? { ...rest, learn4: fresh4(rest.learn4) } : rest)).catch(() => {});
         return had;
       });
     },

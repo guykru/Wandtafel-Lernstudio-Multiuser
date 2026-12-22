@@ -1,9 +1,8 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
-import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js";
-import { lowerPart } from "./lesson-lower.js";
+import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js"; import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js"; import { sectionResearch } from "./section-research.js";
 import { headPills, tocToggle, linkPanel } from "./lesson-head.js"; import { practiceTiles } from "./practice-tiles.js";
-import { renderWatch } from "./demo.js";
+import { renderWatch } from "./demo.js"; import { stepsMoved4 } from "./ideen4-view.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports, branchLevel } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
@@ -322,6 +321,7 @@ export function showLesson(ctx) {
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.
     const seen = [...seenSet].map(remap).filter((i) => Number.isInteger(i) && i >= 0 && i < full.steps.length);
     store.remapSeen(cur.id, stored, seen, full.steps.length).catch(() => {}); // unter der Sperre aus dem gespeicherten Stand: was ein anderes Fenster gesehen hat, bleibt
+    await stepsMoved4(ctx, cur.id, stored); // Vorwissens-Marken und «Zum Schritt» im Fehlerheft wandern mit (Prüfung 12, B-1)
     if (state.current !== cur) { showNewer(full, "Die Lektion wurde geändert. Die Änderung erscheint, sobald du hier fertig bist.", true); return; } // inzwischen woanders: die andere Ansicht nur nachführen, wenn es dort nicht stört
     player.stop();
     state.current = { ...cur, lesson: full, player: null, play: false, startAt, seen: new Set(seen), endShown: false, shownSig: undefined }; // shownSig: die eben gespeicherte Fassung

@@ -2089,3 +2089,8 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^noch 1 Paar$", "1 pair left"],
   ["^noch (\\d+) Paare$", "$1 pairs left"],
 ]).map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]);
+// Verblassende Kreide auf der Tafel (Prüfung 12, C-10): vorne einreihen, sonst fängt «aus Website – Schnellversion(.*)» die Stufe unübersetzt ab
+EN_PATTERNS.unshift(...[
+  ["^(.+) – (Verblasst|Fast weg) – (\\d+) von (\\d+) Schritten gesehen$", "$1 – $2 – $3 of $4 steps seen", [1, 2]],
+  ["^(.+) – (Verblasst|Fast weg)$", "$1 – $2", [1, 2]],
+].map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]));

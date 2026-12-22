@@ -105,9 +105,12 @@ export function cleanLearn4(raw) {
     p && day(p.at)
       ? {
           at: day(p.at),
-          known: [...new Set(arr(p.known).filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].sort((a, b) => a - b),
-          ...(cleanPriorQs(p.qs).length ? { qs: cleanPriorQs(p.qs) } : {}),
+          // old: Check einer früheren Fassung (store.resetProgress). Er kennt keine Schritte mehr und läuft neu; seine Karten bleiben
+          // vermerkt, damit sie nicht plötzlich als «wiederholt» zählen (Nachprüfung 12, N-3).
+          known: p.old === true ? [] : [...new Set(arr(p.known).filter((i) => Number.isInteger(i) && i >= 0 && i < 100))].sort((a, b) => a - b),
+          ...(p.old !== true && cleanPriorQs(p.qs).length ? { qs: cleanPriorQs(p.qs) } : {}),
           ...(priorCards(p.cards).length ? { cards: priorCards(p.cards) } : {}),
+          ...(p.old === true ? { old: true } : {}),
         }
       : null;
   return {
@@ -135,7 +138,8 @@ export function mergeLearn4(mine, theirs) {
     varSig: a.varSig || b.varSig,
     varOwn: [...arr(a.varOwn), ...arr(b.varOwn)],
     memo: add(a.memo, b.memo),
-    errors: [...arr(a.errors), ...arr(b.errors).filter((e) => !have.has(errId(e)))].sort((x, y) => y.at.localeCompare(x.at)),
+    // zuerst kürzen (Eigenes vorn), dann sortieren: sonst verdrängen neuere Einträge der Datei ältere eigene (Prüfung 12, B-4)
+    errors: [...arr(a.errors), ...arr(b.errors).filter((e) => !have.has(errId(e)))].slice(0, MAX_ERRORS).sort((x, y) => y.at.localeCompare(x.at)),
     prior: a.prior ?? b.prior,
   });
 }
@@ -161,10 +165,14 @@ export function variantCards(cards, l4) {
 }
 // Wirklich wiederholt? Fach ≥ 1, und die Bewertung stammt nicht bloss vom Vorwissens-Check (der setzt Karten bekannter Schritte ungesehen ins Fach 1; D-6).
 export function reviewed(key, state, l4) {
-  if (!(Number.isInteger(state?.box) && state.box >= 1)) return false;
-  if (!arr(l4?.prior?.cards).includes(key)) return true;
-  const gap = Date.parse(state.rated ?? "") - Date.parse(l4.prior.at ?? "");
-  return Number.isFinite(gap) && Math.abs(gap) > 120000;
+  return Number.isInteger(state?.box) && state.box >= 1 && !priorOnly(key, state, l4);
+}
+// Stammt die letzte Bewertung bloss vom Vorwissens-Check? Dann ist die Karte nie abgerufen worden: sie zählt weder als «wiederholt»
+// (week.js) noch als «wackelig» (goal.js); Fach und Termin bleiben, wie der Check sie gesetzt hat (Prüfung 12, B-2).
+export function priorOnly(key, state, l4) {
+  if (!arr(l4?.prior?.cards).includes(key)) return false;
+  const gap = Date.parse(state?.rated ?? "") - Date.parse(l4.prior.at ?? "");
+  return !(Number.isFinite(gap) && Math.abs(gap) > 120000);
 }
 // Fassungen bestellen? Ja, wenn eine dieser Karten schon einmal wiederholt wurde (Fach ≥ 1) und für diesen Kartensatz noch nie bestellt wurde.
 export function needVariants(cards, states, l4) {
@@ -270,6 +278,31 @@ export const moveLearn4Key = (extras, from, to, card = {}) =>
       ),
     };
   });
+// Übersetzen (Prüfung 12, B-5): alle Schlüssel ziehen in einem Zug um (pairs: [[alt, neu]], auch über Kreuz), samt den Karten des
+// Vorwissens-Checks; die Fassungen fallen weg (andere Sprache). cards: die Karten danach, für den Wortlaut im Fehlerheft.
+export const moveLearn4Keys = (extras, pairs, cards = []) =>
+  upd(extras, (l) => {
+    const map = new Map(arr(pairs).filter((p) => Array.isArray(p) && KEY.test(p[0]) && KEY.test(p[1]) && p[0] !== p[1]));
+    if (!map.size) return l;
+    const to = (k) => map.get(k) ?? k,
+      taken = new Set(Object.keys(l.memo ?? {}).filter((k) => map.has(k)).map(to)),
+      by = new Map(arr(cards).map((c) => [cardKey(c), c])),
+      gone = new Set([...map.keys(), ...map.values()]);
+    return {
+      ...l,
+      variants: Object.fromEntries(Object.entries(l.variants ?? {}).filter(([k]) => !gone.has(k))),
+      varSig: "",
+      varOwn: arr(l.varOwn).map(to),
+      // eine Merkhilfe, die mitzieht, gilt vor einer, die am Ziel schon lag
+      memo: Object.fromEntries(Object.entries(l.memo ?? {}).filter(([k]) => map.has(k) || !taken.has(k)).map(([k, v]) => [to(k), v])),
+      errors: arr(l.errors).map((e) => {
+        if (e.src !== "card" || !map.has(e.key)) return e;
+        const c = by.get(to(e.key));
+        return { ...e, key: to(e.key), q: txt(textOf(c?.front), 300) || e.q, right: txt(textOf(c?.back), 300) || e.right };
+      }),
+      ...(l.prior ? { prior: { ...l.prior, cards: arr(l.prior.cards).map(to) } } : {}),
+    };
+  });
 // Karte gelöscht: nichts bleibt liegen (sonst belegte die Merkhilfe weiter einen der Plätze).
 export const dropLearn4Key = (extras, key) =>
   upd(extras, (l) => {
@@ -317,7 +350,7 @@ export function allErrors(lessons, extrasOf) {
 export const PRIOR_MIN_STEPS = 4,
   PRIOR_QS = 3;
 export const priorWanted = ({ settings, learn, lesson, seen = 0, l4 }) =>
-  learn && settings?.priorCheck === true && arr(lesson?.steps).length >= PRIOR_MIN_STEPS && !seen && !l4?.prior?.at;
+  learn && settings?.priorCheck === true && arr(lesson?.steps).length >= PRIOR_MIN_STEPS && !seen && !(l4?.prior?.at && !l4.prior.old);
 function cleanPriorQs(raw) {
   const out = [];
   for (const q of arr(raw).filter(isObj)) {
@@ -406,6 +439,24 @@ export const setPrior = (extras, prior, now = new Date()) =>
     prior: { at: now.toISOString(), known: prior?.known ?? [], ...(prior?.qs ? { qs: prior.qs } : {}), ...(prior?.cards ? { cards: prior.cards } : {}) },
   }));
 export const knownSteps = (extras) => new Set(arr(learn4Of(extras).prior?.known));
+// Schritte kommen dazu oder fallen weg (Abzweigung, Bildschritt; Prüfung 12, B-1): die Marken «kennst du schon», die Fragen des Checks
+// und «Zum Schritt N» im Fehlerheft wandern mit. map: alte → neue Nummer, null = Schritt gibt es nicht mehr.
+export const moveLearn4Steps = (extras, map) =>
+  upd(extras, (l) => {
+    const to = (i) => {
+      const k = map(i);
+      return Number.isInteger(k) && k >= 0 ? k : -1;
+    };
+    const p = l.prior,
+      qs = arr(p?.qs).map((q) => ({ ...q, step: to(q.step) }));
+    return {
+      ...l,
+      errors: arr(l.errors).map((e) => (e.step >= 0 ? { ...e, step: to(e.step) } : e)),
+      ...(p ? { prior: { ...p, known: arr(p.known).map(to).filter((i) => i >= 0), qs: qs.filter((q) => q.step >= 0) } } : {}),
+    };
+  });
+// Ändert die Umrechnung überhaupt etwas? (sonst nichts schreiben)
+export const learn4Moves = (extras, map) => JSON.stringify(learn4Of(extras)) !== JSON.stringify(moveLearn4Steps(extras, map).learn4);
 
 // ---------- 6 Wochenblick für Eltern ----------
 // lessons: Lektionen mit Karten (kidsLessons), progress: Lernstand des Kindes. Gezählt wird jede Karte einmal (der Stand kennt nur die letzte Bewertung).
@@ -422,9 +473,14 @@ export function weekView(lessons, progress, now = new Date()) {
       const st = progress?.[l.id]?.cards?.[cardKey(c)],
         t = Date.parse(st?.rated ?? "");
       if (!Number.isFinite(t) || t < from || t > now.getTime() + 60000) continue;
-      cards++;
-      const d = new Date(t);
-      days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+      // frühere Bewertungen dieser Woche (hist) zählen mit: Übungstage und Antworten ganz (Prüfung 12, B-3)
+      for (const x of new Set([...arr(st.hist), st.rated])) {
+        const u = Date.parse(x ?? "");
+        if (!Number.isFinite(u) || u < from || u > now.getTime() + 60000) continue;
+        cards++;
+        const d = new Date(u);
+        days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+      }
       const ok = Date.parse(st.due ?? "") > t; // nach «nicht gewusst» ist die Karte sofort wieder fällig
       if (ok && st.box >= 3) sure.add(String(l.title ?? ""));
       if (ok) known.push({ key: cardKey(c), q: textOf(c.front), a: textOf(c.back), lang: c.front?.language === "en" ? "en" : "de" });
@@ -456,19 +512,23 @@ function records(text, sep, max = MAX_IMPORT_LINES + 1) {
   const out = [];
   let fields = [],
     cur = "",
-    raw = "",
+    lineStart = 0,
     q = false,
-    quoted = false;
+    quoted = false,
+    qAt = 0;
   const endField = () => {
     fields.push(cur.length > MAX_FIELD ? cur.slice(0, MAX_FIELD) : cur);
     cur = "";
     quoted = false;
   };
-  const endLine = () => {
+  // raw: die Zeile, wie sie im Text steht. Als Ausschnitt am Zeilenende, nicht Zeichen um Zeichen gesammelt: ein «falsches» Zitat kopierte
+  // sonst jedes Mal die ganze bisherige Zeile (Nachprüfung 12, N-1: 1 MB brauchte 48 s).
+  const endLine = (end, next) => {
     endField();
+    const raw = s.slice(lineStart, end);
     if (raw.trim()) out.push({ fields, raw });
     fields = [];
-    raw = "";
+    lineStart = next;
   };
   for (let i = 0; i < s.length && out.length < max; i++) {
     const ch = s[i];
@@ -476,34 +536,48 @@ function records(text, sep, max = MAX_IMPORT_LINES + 1) {
       if (ch === '"' && s[i + 1] === '"') {
         cur += '"';
         i++;
-      } else if (ch === '"') q = false;
-      else cur += ch;
-      raw += ch;
+      } else if (ch === '"') {
+        const nx = s[i + 1];
+        if (nx !== undefined && nx !== sep && nx !== "\n" && nx !== "\r") {
+          // kein CSV-Zitat («"Guten Tag" auf Englisch?»): das Feld ab dem ersten Zeichen nochmals als gewöhnlichen Text lesen
+          // (Prüfung 12, B-6; quoted bleibt bis zum Feldende gesetzt, jedes Feld wird so höchstens zweimal gelesen)
+          q = false;
+          cur = "";
+          i = qAt - 1;
+          continue;
+        }
+        q = false;
+      } else cur += ch;
     } else if (ch === "\n" || ch === "\r") {
+      const end = i;
       if (ch === "\r" && s[i + 1] === "\n") i++;
-      endLine();
+      endLine(end, i + 1);
     } else if (ch === '"' && !quoted && !cur.trim()) {
       q = quoted = true;
+      qAt = i;
       cur = "";
-      raw += ch;
     } else if (ch === sep) {
       endField();
-      raw += ch;
     } else {
       cur += ch;
-      raw += ch;
     }
   }
-  if (out.length < max && (raw || fields.length)) endLine();
+  if (out.length < max && (lineStart < s.length || fields.length)) endLine(s.length, s.length);
   return out;
 }
 // Kopfzeilen von Anki («#separator:tab», «#html:true») stehen vor der ersten Karte; eine Karte, die mit # beginnt, ist keine (D-2).
 const ankiHead = (raw) => /^#[a-z ]{2,20}:/i.test(raw);
-// Trennzeichen: Tabulator (Anki), sonst Semikolon, sonst Komma; gezählt in den ersten Zeilen.
+// Trennzeichen: jenes, das in den meisten der ersten Zeilen zwei oder mehr Felder ergibt (Prüfung 12, B-6: ein einzelnes Semikolon in
+// einer Frage macht aus einer Komma-Liste keine Semikolon-Liste); bei Gleichstand Tabulator (Anki), dann Semikolon, dann Komma.
 export function detectSeparator(text) {
   const head = String(text ?? "").slice(0, 20000);
-  for (const [sep] of SEPS) if (records(head, sep, 20).some((r) => !ankiHead(r.raw) && r.fields.length >= 2)) return sep;
-  return "\t";
+  let best = "\t",
+    most = 0;
+  for (const [sep] of SEPS) {
+    const n = records(head, sep, 20).filter((r) => !ankiHead(r.raw) && r.fields.length >= 2).length;
+    if (n > most) [best, most] = [sep, n];
+  }
+  return best;
 }
 // Eingelesener Text wird nur als Text verwendet: Anki-HTML (<br>, <b>, &nbsp;) wird zu Text, nie ausgeführt. Nur bekannte HTML-Tags fallen
 // weg: «x<5 und y>3» und «Get-Item <Pfad>» bleiben stehen (Prüfung PR 270, D-3/S-6). Der Ausdruck kann ein «<» nicht überspringen und läuft

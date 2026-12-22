@@ -63,7 +63,8 @@ export function prefillNew({ doc, win }, topic) {
 export function renderGoalStrip(ctx, box, goal, lessons) {
   const { h, state, now, win } = ctx;
   if (!goal) { box.className = "goal-invite"; box.replaceChildren(h("button", { type: "button", "data-act": "goal-set", text: "Prüfungsziel setzen", onclick: () => { win.location.hash = "#ziel"; } }), h("span", { class: "meta", text: " Lernst du auf eine Prüfung hin? Die App plant rückwärts vom Termin." })); return; }
-  const t = now(), today = dayOf(t), left = daysBetween(today, goal.date), cov = coverage(goal, lessons, state.progress, t), s = nextStep(goal, lessons, state.progress, t);
+  const t = now(), today = dayOf(t), left = daysBetween(today, goal.date), s = nextStep(goal, lessons, state.progress, t);
+  const cov = coverage(goal, lessons, state.progress, t, state.extras);
   const quiet = ["free", "rest", "exam", "past"].includes(s?.kind); // kein «Heute:» davor (sonst «Heute: Heute ist …»)
   const phase = phaseAt(phases(goal), today), until = phases(goal).find((p) => p.id === phase);
   box.className = "note goal-strip today-item";
@@ -99,7 +100,8 @@ export async function showGoal(ctx, { edit = false, focus = null } = {}) {
   state.progress = (await safe(() => store.listProgress({ fresh: true }), null)) ?? state.progress;
   if (!goal || edit) return renderForm(ctx, goal, lessons);
   const t = now(), today = dayOf(t), list = phases(goal), phase = phaseAt(list, today), left = daysBetween(today, goal.date);
-  const cov = coverage(goal, lessons, state.progress, t), s = nextStep(goal, lessons, state.progress, t), byId = new Map(lessons.map((l) => [l.id, l]));
+  const cov = coverage(goal, lessons, state.progress, t, state.extras);
+  const s = nextStep(goal, lessons, state.progress, t), byId = new Map(lessons.map((l) => [l.id, l]));
   const msg = h("p", { class: "msg", role: "status" });
   // Nach dem Speichern bleibt der Fokus auf dem gedrückten Knopf (wiedergefunden über data-act und Wert; Regel «Fokus geht nicht verloren»)
   const save = async (patch, ev) => { const el = ev?.currentTarget ?? ev?.target, keep = el ? { act: el.getAttribute("data-act"), day: el.getAttribute("data-day"), nth: byAct(view, el.getAttribute("data-act")).indexOf(el) } : null;

@@ -41,13 +41,16 @@ export function usageBox({ h, usage, sample = null, lessons = () => [], storage 
   // Textfeld mit Dezimal-Tastatur: ein Zahlenfeld machte aus «3,5» je nach Browser 35 (Prüfung PR 268, C-6)
   const priceInput = h("input", { id: "usage-price", type: "text", inputmode: "decimal", autocomplete: "off",
     "aria-describedby": "usage-price-hint", value: usage.price() ?? "" });
+  const priceMsg = h("span", { id: "usage-price-msg", class: "msg usage-price-msg", role: "status" }); // direkt beim Feld (C-11)
   const priceHint = h("span", { id: "usage-price-hint", text: "Zum Beispiel 12.5 oder 12,5. Leer lassen: keine Kosten anzeigen." });
+  const describe = (extra) => priceInput.setAttribute("aria-describedby", `${extra}usage-price-hint`);
   // Ungültige Eingabe löscht den gemerkten Preis nicht, sondern meldet sich (Nachprüfung PR 268)
   priceInput.addEventListener("change", () => {
     if (priceInput.value.trim() && !validPrice(priceInput.value)) {
-      priceInput.setAttribute("aria-invalid", "true"); status.textContent = "Kein gültiger Preis. Zum Beispiel 12.5 oder 12,5."; return;
+      priceInput.setAttribute("aria-invalid", "true"); describe("usage-price-msg ");
+      priceMsg.textContent = "Kein gültiger Preis. Zum Beispiel 12.5 oder 12,5."; return;
     }
-    priceInput.removeAttribute("aria-invalid"); status.textContent = "";
+    priceInput.removeAttribute("aria-invalid"); describe(""); priceMsg.textContent = ""; status.textContent = "";
     usage.setPrice(priceInput.value); priceInput.value = usage.price() ?? ""; draw();
   });
   const cost = h("p", { id: "usage-cost-box", class: "meta", role: "status" }); // wird nach dem Eintragen angesagt (C-6)
@@ -82,7 +85,7 @@ export function usageBox({ h, usage, sample = null, lessons = () => [], storage 
       h("div", { class: "usage-range", role: "group", "aria-label": "Zeitraum" }, ...toggles)),
     body,
     h("p", { class: "meta" },
-      h("label", { for: "usage-price", text: "Preis je 1 Mio. Tokens in Franken (deine Annahme, ein Mischpreis)" }), " ", priceInput, " ", priceHint),
+      h("label", { for: "usage-price", text: "Preis je 1 Mio. Tokens in Franken (deine Annahme, ein Mischpreis)" }), " ", priceInput, priceMsg, " ", priceHint),
     cost, task,
     h("p", { class: "meta" }, h("span", { text: where }), " ", h("span", { text: "Zeichen sind gemessen, Tokens geschätzt." })),
     h("p", { class: "meta", text: "Den wirklichen Verbrauch zeigt die Nutzungsanzeige deines KI-Anbieters." }),
