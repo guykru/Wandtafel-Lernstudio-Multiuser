@@ -6,6 +6,7 @@
 import { cardKey, dueCards } from "./review.js";
 import { parseLessonText, publicHttps, blockedSource } from "./schema.js";
 import { flat } from "./explain.js";
+import { learn4Of, priorOnly } from "./ideen4.js";
 
 export const GOAL_MINUTES = [10, 15, 30, 45];
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -140,16 +141,18 @@ export function cappedProgress(goal, progress, now = null) {
 // neu gelerntes Fach bleibt unter 3, PR 268), «wackelig»
 // (schon bewertet, aber tiefer) und «offen» (nie bewertet, oder keine Lektion). Zählt nur Abrufe, nicht das Ansehen (Dunlosky & Rawson 2012).
 const textOf = (side) => (typeof side === "string" ? side : typeof side?.text === "string" ? side.text : "").trim();
-export function coverage(goal, lessons, progress, now = null) {
+// extras (je Lektion, optional): eine Karte, die nur der Vorwissens-Check eingestuft hat, wurde nie abgerufen und bleibt «offen» (Prüfung 12, B-2).
+export function coverage(goal, lessons, progress, now = null, extras = null) {
   const g = cleanGoal(goal); if (!g) return { topics: [], sure: 0, shaky: 0 };
   const byId = new Map((Array.isArray(lessons) ? lessons : []).map((l) => [l.id, l]));
   const topics = g.topics.map((t) => {
     let sure = 0, shaky = 0, open = 0; const seen = new Set();
     const have = t.lessons.filter((id) => byId.has(id));
+    const l4Of = (id) => (extras?.[id]?.learn4?.prior ? learn4Of(extras[id]) : null);
     for (const id of have) for (const c of Array.isArray(byId.get(id).cards) ? byId.get(id).cards : []) {
       if (!textOf(c?.front) || !textOf(c?.back)) continue;
       const key = cardKey(c); if (seen.has(`${id}|${key}`)) continue; seen.add(`${id}|${key}`);
-      const st = progress?.[id]?.cards?.[key];
+      const st0 = progress?.[id]?.cards?.[key], st = st0 && priorOnly(key, st0, l4Of(id)) ? undefined : st0;
       const overdue = now && Date.parse(st?.due ?? "") < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); // überfällig: nicht mehr «sicher»
       if (Number.isInteger(st?.box) && st.box >= 3 && !overdue) sure++; else if (st && (Number.isInteger(st.box) && st.box > 0 || st.misses > 0)) shaky++; else open++;
     }

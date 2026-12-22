@@ -53,8 +53,11 @@ export function createMapTips(ctx, parts) {
         refreshTips();
         // Der Fokus bleibt in der Merkliste (nächster Eintrag), sonst geht er zum Themenfeld.
         const rest = [...(parts()?.laterList.querySelectorAll('[data-act="later-remove"]') ?? [])];
-        if (!rest.length) parts()?.openForm?.(true); // im kompakten Kopf ist das Themenfeld sonst verborgen
-        (rest[Math.min(i, rest.length - 1)] ?? parts()?.topic)?.focus?.({ preventScroll: true });
+        if (rest.length) { rest[Math.min(i, rest.length - 1)].focus?.({ preventScroll: true }); return; }
+        // Liste leer: zum Suchfeld, ohne die Eingabe zu öffnen (Prüfung 12, C-8). Ist es verborgen (Eingabe offen oder noch keine Lektion): Themenfeld.
+        const search = parts()?.topic?.ownerDocument?.getElementById("map-search");
+        const target = search && !search.closest("[hidden]") ? search : (parts()?.openForm?.(true), parts()?.topic);
+        target?.focus?.({ preventScroll: true }); target?.scrollIntoView?.({ block: "center", behavior: "instant" });
       } }))));
     const lessons = allLessons();
     const tips = currentTips();

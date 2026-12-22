@@ -1,6 +1,7 @@
 // Wochenrückblick auf der Wandtafel: was in den letzten 7 Tagen gelernt wurde und was ansteht. Alles aus dem gespeicherten Fortschritt abgeleitet.
 import { INTERVALS, dueSummary, cardKey } from "./review.js";
 import { allSeen as seenAll } from "./step-count.js";
+import { learn4Of, priorOnly } from "./ideen4.js";
 
 const DAY = 86400000;
 const allSeen = (l, p) => seenAll(l, p?.seen); // gezählt wie in der Lektion (Prüfung 8)
@@ -12,7 +13,8 @@ const allSeen = (l, p) => seenAll(l, p?.seen); // gezählt wie in der Lektion (P
 // Steht der Zeitpunkt im Kartenstand (rated, seit der elften Prüfung, A-11), gilt er: ein Prüfungsziel kürzt den Termin, die Rückrechnung läge dann zu früh.
 const ratedAt = (st) => { const r = typeof st?.rated === "string" ? Date.parse(st.rated) : NaN; if (Number.isFinite(r) && r <= Date.parse(st.due ?? "")) return r; const due = new Date(st?.due ?? ""); if (!Number.isFinite(due.getTime())) return NaN; if (st.box >= 1) due.setDate(due.getDate() - (INTERVALS[st.box - 1] ?? 0)); return due.getTime(); };
 
-export function weekSummary(lessons, progress = {}, paths = [], now = new Date()) {
+// extras (je Lektion, optional): Karten, die nur der Vorwissens-Check eingestuft hat, zählen nicht als wiederholt (Prüfung 12, B-2).
+export function weekSummary(lessons, progress = {}, paths = [], now = new Date(), extras = null) {
   const t = now.getTime(), from = t - 7 * DAY;
   const list = Array.isArray(lessons) ? lessons : [];
   const visited = list.map((l) => ({ l, at: Date.parse(progress?.[l.id]?.lastVisit ?? "") })).filter((x) => Number.isFinite(x.at) && x.at >= from && x.at <= t + DAY)
@@ -22,10 +24,11 @@ export function weekSummary(lessons, progress = {}, paths = [], now = new Date()
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   for (const [id, p] of Object.entries(progress ?? {})) {
     if (!keys.has(id)) continue;
+    const l4 = extras?.[id]?.learn4?.prior ? learn4Of(extras[id]) : null;
     for (const [key, st] of Object.entries(p?.cards ?? {})) {
       if (!keys.get(id).has(key)) continue;
       const r = ratedAt(st), due = Date.parse(st?.due ?? "");
-      if (Number.isFinite(r) && r >= from && r <= t) reviewed++;
+      if (Number.isFinite(r) && r >= from && r <= t && !(l4 && priorOnly(key, st, l4))) reviewed++;
       if (Number.isFinite(due) && due >= tomorrow && due < tomorrow + 7 * DAY) dueSoon++;
     }
   }

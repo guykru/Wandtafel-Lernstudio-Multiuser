@@ -36,11 +36,12 @@ export function attachSuggest({ h, input, find, open, newRow = null, id = "map-s
       }));
       list.hidden = false; input.setAttribute("aria-expanded", "true"); mark(); return;
     }
-    items = q ? [...(withNew ? [{ create: true, topic: q.slice(0, 120) }] : []), ...find(input.value)] : [];
+    items = q ? [...(withNew ? [{ create: true, topic: q }] : []), ...find(input.value)] : [];
     at = withNew && items[1] ? 1 : 0; // Gibt es Treffer, öffnet Enter den ersten wie bisher (Pfeil hoch: «Neue Lektion»)
     list.replaceChildren(...items.map((r, i) => {
       if (r.create) {
-        const title = h("span", { class: "quick-title", text: newRow.label(r.topic) });
+        const short = r.topic.length > 120 ? `${r.topic.slice(0, 120)}…` : r.topic; // gekürzt wird nur die Zeile (B-7)
+        const title = h("span", { class: "quick-title", text: newRow.label(short) });
         return h("li", { id: `${id}-${i}`, role: "option", class: "suggest-new", onclick: () => choose(i) }, title);
       }
       const li = suggestItem(h, items, i, `${id}-${i}`, () => choose(i));

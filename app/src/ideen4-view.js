@@ -36,6 +36,8 @@ import {
   SEPS,
   MAX_IMPORT_LINES,
   knownSteps,
+  learn4Moves,
+  moveLearn4Steps,
   priorWanted,
   MAX_IMPORT_CHARS,
 } from "./ideen4.js";
@@ -836,6 +838,13 @@ export function cardsPort(ctx, { cards, take }) {
   );
   return root;
 }
+
+// Schritte kamen dazu oder fielen weg (lesson-view.js, saveEdited): Marken «kennst du schon» und «Zum Schritt N» im Fehlerheft wandern mit,
+// bevor die Ansicht neu zeichnet (Prüfung 12, B-1). map: alte → neue Nummer im gespeicherten Stand. Schlägt nie fehl.
+export const stepsMoved4 = (ctx, id, map) =>
+  learn4Moves(ctx.extrasOf?.(id), map)
+    ? Promise.resolve(ctx.changeExtras?.(id, (x) => moveLearn4Steps(x, map))).catch(() => {})
+    : Promise.resolve();
 
 // Vorwissens-Check in der Lektion (aus lesson-view.js): bekannte Schritte markieren; vor dem ersten Abspielen einer neuen Lektion
 // (nicht bei Rückblick, Sprung oder Entwurf, Einstellung, Standard aus) die Karte bauen und das Abspielen anhalten. → priorCard oder null

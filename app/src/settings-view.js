@@ -14,6 +14,7 @@ import { renewBox } from "./renew-all.js";
 import { translateAllBox } from "./lesson-translate.js";
 import { taskBox } from "./task-box.js";
 import { usageBox } from "./usage-view.js";
+import { compareLesson } from "./tier-compare.js";
 import { voiceChoice } from "./voice-choice.js";
 import { segmentFor, settingsSearch, settingsSections } from "./settings-layout.js";
 import { purposeOf } from "./modes.js";
@@ -453,7 +454,9 @@ export async function showSettings(ctx) {
   extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
   extra.appendChild(h("p", {}, updateBtn));
   const local = (() => { try { return win.localStorage; } catch { return null; } })(); // Stufenvergleich (Idee 8): nur Zählung, auf diesem Gerät
-  const compareLessons = () => ctx.allLessons().map((l) => ({ ...l, language: ctx.languageOf?.(l) ?? "de" }));
+  // Zwölfte Prüfung (A-4): nur bereinigte Lektionen mit Schritten als Liste gehen in den Vergleich (roh liess eine kaputte ihn stumm stehen)
+  const compareLessons = () => ctx.allLessons().map((l) => [l, compareLesson(l)]).filter(([, c]) => c)
+    .map(([l, c]) => ({ ...c, language: ctx.languageOf?.(l) ?? "de" }));
   // Verbrauch dieser App (Spec 2026-12-04, Festlegung 3)
   if (ctx.usage) extra.appendChild(usageBox({ h, usage: ctx.usage, sample, lessons: compareLessons, storage: local }));
   const FEATURES = [voice.available().includes("claude"), hasSystem, dictation.available, !!sample, store.ready, fullscreen.enabled(), !!assets, canSendImages];

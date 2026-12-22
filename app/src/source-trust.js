@@ -19,7 +19,11 @@ export const PROPAGANDA = [
 ];
 
 // Kurzlink-Dienste verbergen das Ziel: nie ein Beleg (Prüfung 7)
-export const SHORTENERS = ["t.co", "bit.ly", "bitly.com", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly", "lnkd.in", "cutt.ly", "rb.gy", "tiny.cc", "t.ly", "shorturl.at", "rebrand.ly", "j.mp"]; // auch mit Unteradresse (preview.tinyurl.com; Prüfung 8)
+// auch mit Unteradresse (preview.tinyurl.com; Prüfung 8)
+export const SHORTENERS = ["t.co", "bit.ly", "bitly.com", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly", "lnkd.in", "cutt.ly",
+  "rb.gy", "tiny.cc", "t.ly", "shorturl.at", "rebrand.ly", "j.mp",
+  // zwölfte Prüfung (A-2): weitere Kurzlinks und Link-Sammelseiten; ghostarchive.org zeigt nur eine Kurzkennung, das Ziel bleibt unsichtbar
+  "shorturl.asia", "s.id", "dub.sh", "lnk.bio", "linktr.ee", "ghostarchive.org"];
 // Offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten (Prüfung 10): zählen nie als Beleg, was immer der Task dazu einträgt. Seit Prüfung 8 hier, damit auch «Immer vertrauen» sie kennt.
 export const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "stackapps.com", "quora.com", "wikipedia.de", "wikidata.org", "wikimedia.org", "wikiversity.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org"]; // Wikimedia-Projekte und stackapps.com seit Prüfung 15
 // Kurzadressen der gesperrten Seiten (Prüfung 13); seit Prüfung 16 auch wikipedia.com und Nebenadressen von Reddit
@@ -27,7 +31,10 @@ export const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.
 // Spiegel der gesperrten Seiten (Prüfung vom 5.12.2026, Nachmittag)
 export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com",
   // elfte Prüfung (A-8, B-7): weitere Kopien und Auszüge von Wikipedia, Lese-Kopien von Reddit, Druckansicht von Stack Overflow / Stack Exchange
-  "wikizero.org", "wikibrief.org", "second.wiki", "zxc.wiki", "everybodywiki.com", "wikimonde.com", "dbpedia.org", "unddit.com", "reveddit.com", "removeddit.com", "safereddit.com", "rdt.li", "stackprinter.appspot.com"];
+  "wikizero.org", "wikibrief.org", "second.wiki", "zxc.wiki", "everybodywiki.com", "wikimonde.com", "dbpedia.org", "unddit.com", "reveddit.com", "removeddit.com", "safereddit.com", "rdt.li", "stackprinter.appspot.com",
+  // zwölfte Prüfung (A-2): Wikipedia auf IPFS und bei TheFreeDictionary (nur diese zwei Unteradressen), Justapedia, Encycloreader, Lese-Kopien von Reddit
+  "wikipedia-on-ipfs.org", "wikipedia.thefreedictionary.com", "encyclopedia.thefreedictionary.com", "justapedia.org", "encycloreader.org",
+  "l.opnxng.com", "troddit.com", "redditp.com"];
 // Endung aus Buchstaben oder in Punycode («xn--p1ai» für .рф): Umlaut- und kyrillische Adressen werden in Punycode gespeichert (Prüfung 7)
 const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/;
 const puny = (host) => { if (/^[a-z0-9.-]*$/.test(host)) return host; try { return new URL(`https://${host}/`).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };

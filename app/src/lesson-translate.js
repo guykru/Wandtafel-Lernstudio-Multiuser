@@ -5,6 +5,7 @@ import { withoutOwnBlock } from "./source-trust.js";
 import { translateLesson } from "./translate.js";
 import { lessonLang, noteCardMoves } from "./content-lang.js";
 import { followSteps } from "./extras.js";
+import { moveLearn4Keys } from "./ideen4.js";
 
 export const T_PENDING = "Für diese Lektion wartet ein Auftrag in der Warteschlange. Übersetze sie, wenn er fertig ist.";
 export const T_CHANGED = "Die Lektion wurde inzwischen geändert. Die Übersetzung wird nicht gespeichert.";
@@ -108,6 +109,11 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   // Momente, eigene Striche und Übungsergebnisse hängen am Fingerabdruck des Schritts (Titel und Beschriftungen): er ist nach dem Übersetzen ein anderer, der Schritt derselbe (Prüfung 8, f-2)
   const after = { ...validateLesson(out).lesson, id };
   if (state.extras?.[id] && followSteps(state.extras[id], lesson, after)) { try { await changeExtras?.(id, (x) => followSteps(x, lesson, after) ?? x); } catch { /* bleibt beim alten Schritt: zurückübersetzen findet es wieder */ } }
+  // Merkhilfe, Fehlerheft und die Karten des Vorwissens-Checks hängen am selben Kartenschlüssel (Prüfung 12, B-5)
+  if (moves.size && Object.keys(state.extras?.[id]?.learn4 ?? {}).length) {
+    // scheitert das Schreiben, bleibt es am alten Schlüssel: zurückübersetzen findet es wieder
+    try { await changeExtras?.(id, (x) => moveLearn4Keys(x, r.cardMoves, after.cards)); } catch { /* siehe oben */ }
+  }
   showTranslated(ctx, id, out, lost ? T_LOST : r.restored ? T_BACK : T_DONE);
   return { lesson: out, lost, restored: r.restored };
 }

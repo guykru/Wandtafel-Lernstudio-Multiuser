@@ -63,29 +63,67 @@ export const blockedSource = (url) => {
   if (host.split(".").slice(0, -1).some(dashedIn)) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
   const [path, own, ...more] = carried(url, true);
   if (every().mentionOwn.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
-  if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => every().mention.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
-  return carried(url).some(blockedHost);
+  // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
+  const bare = host.replace(/^www\./, "");
+  const reads = READERS.includes(bare) || PATH_COPIES.includes(bare) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host);
+  if ((reads || (/^yandex\.[a-z.]+$/.test(bare) && /^\/turbo\//i.test(path))) && [path, ...more].some((t) => every().mention.test(t))) return true;
+  // archive.today nur mit Kurzkennung (archive.ph/abcde): das Ziel ist unsichtbar wie bei einem Kurzlink, nie ein Beleg (Prüfung 12, A-2)
+  // Die Seite muss als eigener Teil im Pfad stehen (archive.ph/2024/seite.ch/x); ein Punkt in Abfrage oder Anhang zählt nicht (N-6).
+  const inPath = (t) => t.split(/[?#]/)[0].split("/").some((seg) => /^(?:[^@]*@)?(?:[a-z0-9-]+\.)+[a-z]{2,}\.?(?::\d+)?$/i.test(seg));
+  if (ARCHIVE_TODAY.test(bare) && ![path, ...more].some(inPath)) return true;
+  if (carriedTexts(url).crowded) return true;
+  // Jede getragene Adresse einmal prüfen; trägt eine Adresse mehr als MAX_CARRIED verschiedene, gilt sie als gesperrt statt als teuer (Prüfung 12, A-3)
+  const inside = carried(url);
+  return inside.length > MAX_CARRIED || inside.some(blockedHost);
 };
 // Umleitungen und Lesedienste (google.com/url?q=…, r.jina.ai/https://…, duckduckgo.com/l/?uddg=…, l.facebook.com/l.php?u=…, bing.com/ck/a?u=a1…)
 // tragen die eigentliche Adresse in sich: jede darin genannte Adresse zählt mit (Prüfung 5.12.2026, Befund 6).
+const ARCHIVE_TODAY = /^archive\.(ph|is|today|li|vn|fo|md)$/;
+const PATH_COPIES = ["megalodon.jp"]; // Archiv mit der Seite hinter dem Datum im Pfad (megalodon.jp/<Datum>/<Seite>; Prüfung 12, A-2)
+// Umleiter, deren ganze Abfrage die Adresse ist (href.li/?rt.com/x; Prüfung 12, A-2)
+const BARE_REDIRECT = ["href.li", "anon.to", "nullrefer.com", "dereferer.me", "dereferer.org"];
+// Abfrage-Schlüssel, die eine Adresse tragen, auch ohne https:// (Prüfung 12, A-2: a, href, r, next, return, continue, uri). Ein Wert, der keine
+// gesperrte Adresse ist («r=25», «next=/login»), sperrt nichts: geprüft wird nur sein Hostname.
+const CARRY_KEYS = "u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto|a|href|r|next|return|continue|uri";
+const CARRY = new RegExp(`[?&](?:q|${CARRY_KEYS})=([^&#\\s]+)`, "gi"), CARRY_SEARCH = new RegExp(`[?&](?:${CARRY_KEYS})=([^&#\\s]+)`, "gi");
+const MAX_CARRIED = 24;
+const MAX_BING = 4; // wie spelled() in source-trust.js: mehr Fundstellen «u=a1…» liest niemand (Prüfung 12, A-3: sonst rund 1 ms je Adresse)
 const READERS = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "www.removepaywall.com", "smry.ai", "archive.is", "archive.ph"]; // nur dort ist ein Name am Anfang des Pfads die gelesene Seite
-function carried(url, asTexts = false) {
-  const hosts = [], tail = String(url).normalize("NFKC").replace(/^https?:\/\/[^/?#]*/i, ""); // ohne die eigene Adresse; NFKC: Vollbreite-Zeichen wie normale
+let lastTexts = null; // blockedSource liest die Texte einer Adresse zweimal: einmal rechnen (Prüfung 12, A-3)
+function carriedTexts(url) {
+  if (lastTexts?.url === url) return lastTexts.texts;
+  const tail = String(url).normalize("NFKC").replace(/^https?:\/\/[^/?#]*/i, ""); // ohne die eigene Adresse; NFKC: Vollbreite-Zeichen wie normale
   const texts = [tail, String(url).normalize("NFKC").replace(/^https?:\/\//i, "").split(/[/?#]/)[0]]; // dazu der eigene Hostname (gesperrte Domain vor einer fremden)
   // nur gültige %-Folgen entschlüsseln: ein kaputtes %-Zeichen irgendwo hält den Rest nicht verschlüsselt (Nachprüfung)
   const decode = (t) => t.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { return decodeURIComponent(m); } catch { return m; } });
   for (let i = 0, t = tail; i < 3; i++) { const d = decode(t); if (d === t) break; texts.push(d); t = d; } // auch doppelt kodiert
   // Bing: u=a1<Base64-Adresse>
-  for (const t of [...texts]) for (const m of t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
+  let crowded = false; // mehr Fundstellen als MAX_BING: die Adresse gilt als gesperrt, sonst versteckt sich die echte hinter vier leeren (N-5)
+  for (const t of [...texts]) { const found = [...t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)]; if (found.length > MAX_BING) crowded = true;
+    for (const m of found.slice(0, MAX_BING)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
+  }
+  texts.crowded = crowded;
+  lastTexts = { url, texts };
+  return texts;
+}
+function carried(url, asTexts = false) {
+  const hosts = [], texts = carriedTexts(url), bareRedirect = BARE_REDIRECT.includes(hostOf(url).replace(/^www\./, ""));
   if (asTexts) return texts.map((t) => t.normalize("NFKC"));
   for (const t of texts.slice(0, 1).concat(texts.slice(2))) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
     for (const m of t.matchAll(/\/https?\/(?:[^/?#@\s]*@)?((?:[a-z0-9-]+\.)+[a-z]{2,})\.?(?=[/?#:]|$)/gi)) hosts.push(m[1]); // Übersetzer in der Pfadform: …/proxy_u/en-de.de/https/en.wikipedia.org/… (turbopages; elfte Prüfung, A-8); auch mit Schlusspunkt, Port oder Benutzerteil (N-2)
     if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
     const search = /(?:^|\/)search\/?$/i.test(t.split(/[?#]/)[0]) && !/[?&]btnI=/i.test(t); // Suchseite (…/search?q=): q= ist die Suche, keine Umleitung (Prüfung 5.12. Abend); «Auf gut Glück» (btnI) springt aber auf den Treffer (Prüfer)
-    for (const m of t.matchAll(search ? /[?&](?:u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi : /[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
+    for (const m of t.matchAll(search ? CARRY_SEARCH : CARRY)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
+    if (bareRedirect) { const m = /^\/?\?(?:https?:\/+)?([^/?#&\s]+)/i.exec(t); if (m) hosts.push(m[1]); }
   }
-  return hosts.map((x) => x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "")).filter(Boolean);
+  const seen = new Set(); // dieselbe Adresse hundertfach kostet nur eine Prüfung (Prüfung 12, A-3)
+  for (const x of hosts) {
+    const v = x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "");
+    if (v) seen.add(v);
+    if (seen.size > MAX_CARRIED) break;
+  }
+  return [...seen];
 }
 // Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
 export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//i.test(x.url) && !!hostOf(x.url) && publicHttps(x.url) && !blockedSource(x.url); // öffentlich: kein localhost, keine IP (Mittel 4)
@@ -373,7 +411,8 @@ export const cleanTerms = (list) => { const seen = new Set(), out = [];
   for (const t of arr(list)) { if (termProblem(t)) continue; const s = normTerm(t), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
   return out; };
 // Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
-const cleanOutdatedShape = (v) => arr(v).slice(0, 200) /* Obergrenze vor der teuren Prüfung (Sicherheitsprüfung 12.2026) */.filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && plain(x.note).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && publicHttps(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
+const PRE = 30; // so viele Einträge mit Adresse werden je Liste höchstens geprüft (Prüfung 12, A-3: vorher 200, rund 0,7 s je präparierter Lektion)
+const cleanOutdatedShape = (v) => arr(v).slice(0, PRE) /* Obergrenze vor der teuren Prüfung (Sicherheitsprüfung 12.2026) */.filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && plain(x.note).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && publicHttps(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
   .map((x) => ({ step: x.step, find: plain(str(x.find)).trim().slice(0, 200), now: plain(str(x.now)).trim().slice(0, 200), note: plain(str(x.note)).trim().slice(0, 500), ...(typeof x.element === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.element) ? { element: x.element } : {}), url: x.url, ...(x.hidden === true ? { hidden: true } : {}) }));
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 // Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
@@ -516,7 +555,7 @@ function sourceDate(d, asOf) {
 const reasonLine = (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""); // ohne Steuer- und Richtungszeichen (Prüfer, Befund 6)
 export function cleanReason(x, asOf) {
   if (!isObj(x) || !realDay(x.at) || !asOf || x.asOf !== asOf) return null;
-  const changed = arr(x.changed).slice(0, 200).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) && !blockedSource(c.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */ ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
+  const changed = arr(x.changed).slice(0, PRE).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) && !blockedSource(c.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */ ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
     .filter((c) => c.claim || c.finding).slice(0, 5);
   return changed.length ? { at: x.at, asOf, changed } : null;
 }
@@ -622,13 +661,24 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && publicHttps(x.url) /* kein Benutzerteil (https://gut.ch@boese.ch), keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
+    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, PRE).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && publicHttps(x.url) /* kein Benutzerteil (https://gut.ch@boese.ch), keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Lektion für Kinder (Guy, 13.12.2026): als Quelle zählen nur Hersteller, Behörden und Wissenschaft (auch Museen, Hochschulen); keine Links
   // zum Ansehen (Videos, YouTube erst ab 16). Gilt auch, wenn der Task anderes schreibt.
   const kidsKeep = base.audience === "kids" ? base.sources.map((x, i) => (["vendor", "science"].includes(x.kind) ? i : -1)).filter((i) => i >= 0) : null; // Stellen der erlaubten Quellen (für "supports")
   if (kidsKeep) { base.sources = kidsKeep.map((i) => base.sources[i]); base.watch = []; }
+  // Prüfung 12 (A-1): dieselbe Regel für die übrigen Stellen mit Adresse oder Befehl. Der Grund der Neufassung bleibt als Text ohne Adresse;
+  // veraltete Stellen (immer mit Adresse), aktuelle Probleme und Befehle zum Kopieren gibt es bei Kindern nicht, was immer der Task schreibt.
+  // Befehle und «Aktuelle Probleme» fallen nur bei der Recherche weg (der Task liest fremde Seiten; sein Auftrag sagt «ohne commands»).
+  // Nur die Schnellversion aus KI-Wissen (keine Website, keine Unterlage, keine Recherche) liest nichts Fremdes: eine Lektion für 12–18 zu «Python» behält ihre Code-Zeilen (Nachprüfung 12, N-4).
+  const kidsTask = !!kidsKeep && !(base.sourceType === "claude" && r.status !== "researched" && r.downgraded !== true && r.unverified !== true);
+  if (kidsKeep) {
+    if (base.changedReason) base.changedReason = { ...base.changedReason, changed: base.changedReason.changed.map((c) => ({ ...c, url: "" })) };
+    base.outdated = [];
+    if (kidsTask) base.issues = [];
+    if (kidsTask && base.practice?.guide) base.practice = { ...base.practice, guide: base.practice.guide.map((g) => ({ ...g, commands: [] })) };
+  }
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
@@ -668,6 +718,7 @@ export function validateLesson(raw) {
   let steps = mapped.filter(Boolean);
   const newAt = new Map(); mapped.forEach((st, i) => { if (st) newAt.set(i + 1, newAt.size + 1); });
   if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
+  if (kidsTask) steps = steps.map(({ commands: _c, ...st }) => st); // Lektion für Kinder: keine Befehle zum Kopieren (Prüfung 12, A-1)
   if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson({ ...base, status: "quick" }), problems }; }
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
   // Veraltete Stellen wandern wie die Belege mit; ein weggefallener oder nicht vorhandener Schritt nimmt seine Stelle mit (Prüfung 5.12.2026, Klein)

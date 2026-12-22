@@ -281,7 +281,7 @@ test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres
   key(win, "Escape", {}, s);
   assert.equal($("#map-suggest").hidden, true); assert.equal(s.value, "fslogix");
   s.value = ""; s.dispatchEvent(new win.Event("input", { bubbles: true }));
-  assert.equal($$("#map-suggest [role=option]").length, 5, "leeres Feld: keine Treffer, nur die Einstiege für eine neue Lektion");
+  assert.equal($$("#map-suggest [role=option]").length, 4, "leeres Feld: nur die Einstiege; ohne Bilder-Speicher ohne «Aus Bildern» (Prüfung 12, C-9)");
   s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
   $$("#map-suggest [role=option]")[1].dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
   $$("#map-suggest [role=option]")[1].click(); await tick(60);

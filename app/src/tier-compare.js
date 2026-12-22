@@ -5,7 +5,7 @@ import { buildMnemonicPrompt, parseMnemonic } from "./lernideen.js";
 import { buildQuizPrompt, parseQuiz } from "./mc.js";
 import { buildIncidentPrompt, canIncident, cleanIncident, fitIncident } from "./incident.js";
 import { buildRoutePrompt, cleanRoute, routeSteps } from "./route.js";
-import { parseLessonText } from "./schema.js";
+import { parseLessonText, validateLesson } from "./schema.js";
 
 export const COMPARE_KEY = "wandtafel-stufenvergleich";
 export const PAIRS_PER_TASK = 10;
@@ -13,6 +13,29 @@ const textOf = (s) => (typeof s === "string" ? s : (s?.text ?? ""));
 const pick = (list, rnd) => list[Math.floor(rnd() * list.length) % list.length];
 const usable = (l) => Array.isArray(l?.steps) && l.steps.length > 0;
 const langOf = (l) => (l?.language === "en" ? "en" : "de");
+// Zwölfte Prüfung (A-4): Lektionen kommen roh aus der Datenbank (Task, alte Sicherung). Eine einzige mit «steps» als Text liess «Nächstes Paar»
+// stumm stehen. compareLesson: bereinigte Lektion oder null (ohne Schritte als Liste, unbrauchbar); je Dokument nur einmal geprüft.
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const checked = new WeakMap();
+export function compareLesson(raw) {
+  if (!isObj(raw) || !Array.isArray(raw.steps)) return null;
+  if (checked.has(raw)) return checked.get(raw);
+  let out = null;
+  try {
+    const { lesson, problems } = validateLesson(raw);
+    if (!problems.includes("Keine Schritte") && !problems.includes("Lektion unbrauchbar")) out = lesson;
+  } catch {
+    out = null;
+  }
+  checked.set(raw, out);
+  return out;
+}
+// Zweite Sperre in den Aufgaben selbst: nur Lektionen mit Schritten als Liste, Karten nur als Objekte mit Vorder- und Rückseite.
+const sideOk = (s) => typeof s === "string" || isObj(s);
+export const fitLessons = (ls) =>
+  (Array.isArray(ls) ? ls : [])
+    .filter((l) => isObj(l) && Array.isArray(l.steps))
+    .map((l) => ({ ...l, cards: (Array.isArray(l.cards) ? l.cards : []).filter((c) => isObj(c) && sideOk(c.front) && sideOk(c.back)) }));
 
 // Jede Aufgabe: Name, ob sie mit den Lektionen geht, und make(lessons, rnd) → { prompt, show(text) → Zeilen | null }.
 export const TASKS = [
@@ -76,7 +99,7 @@ export const TASKS = [
   {
     id: "route",
     name: "Lernpfad",
-    fits: (ls) => ls.length >= 3,
+    fits: (ls) => new Set(ls.map((l) => l.id)).size >= 3, // drei verschiedene Lektionen (A-4: sonst fehlte dem Weg das Ziel)
     make(ls, rnd) {
       const from = pick(ls, rnd),
         to = pick(
@@ -93,6 +116,18 @@ export const TASKS = [
     },
   },
 ];
+// Jede Aufgabe sieht nur brauchbare Lektionen (A-4); wirft die Prüfung «geht die Aufgabe?» trotzdem, geht die Aufgabe nicht.
+for (const t of TASKS) {
+  const { fits, make } = t;
+  t.fits = (ls) => {
+    try {
+      return !!fits(fitLessons(ls));
+    } catch {
+      return false;
+    }
+  };
+  t.make = (ls, rnd) => make(fitLessons(ls), rnd);
+}
 
 const emptyCount = () => ({ quick: 0, same: 0, default: 0 });
 export function cleanCounts(raw) {

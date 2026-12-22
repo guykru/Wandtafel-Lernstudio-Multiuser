@@ -11,7 +11,7 @@ import { createTranslator } from "./i18n.js";
 import { createMapView } from "./map-view.js"; import { kidsMode } from "./pico.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
-import { cleanExtras, mergeCards } from "./extras.js";
+import { cleanExtras, mergeCards, followReset } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen, closeEscapables, fullscreenHint, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate, voiceText } from "./messages.js";
@@ -269,7 +269,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const allLessons = () => (kidsMode(state.settings) ? visibleLessons().filter((l) => l.audience === "kids") : visibleLessons()); // Kinder-Modus: eigene Tafel, die Lektionen der Eltern bleiben ausgeblendet (Guy, 13.12.2026)
 
   // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
-  const extrasOf = (id) => cleanExtras(state.extras[id]);
+  const extrasOf = (id) => cleanExtras(state.extras[id]); followReset(store, state); // neue Fassung: der Zustand zieht nach (Prüfung 12, N-2)
   // Karten der Lektion, dazu Karten aus ihren Befehlen (ausser es gibt schon eine Karte mit diesem Befehl als Antwort).
   const baseCardsOf = (lesson) => { const base = Array.isArray(lesson?.cards) ? lesson.cards : [], backs = new Set(base.map((c) => String(c?.back?.text ?? c?.back ?? "").trim()));
     return [...base, ...commandCards(lesson).filter((c) => !backs.has(c.back.text))]; }; // auch der Karten-Editor rechnet damit (Ausblenden, Duplikate)

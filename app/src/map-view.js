@@ -266,7 +266,7 @@ export function createMapView(ctx) {
     };
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche vor (kompakt: mit «Neue Lektion zu …»).
     const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit,
-      newRow: newTopicRow({ view, win, search, parts: () => mapParts, applySearch }) });
+      newRow: newTopicRow({ view, win, search, parts: () => mapParts, applySearch, images: !!assets }) });
     const searchWrap = h("span", { class: "search-wrap" }, search, suggest.node); search.addEventListener("input", applySearch);
     search.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
@@ -415,7 +415,7 @@ export function createMapView(ctx) {
       pathsBox.hidden = paths.length === 0;
       renderPaths(h, pathsBox, paths, { open: (id) => openLesson(id, { play: true }), all: allPaths, onToggle: () => { allPaths = !allPaths; refreshExtras(); pathsBox.querySelector('[data-act="paths-all"]')?.focus({ preventScroll: true }); } });
       // Rückblick auf die letzten 7 Tage
-      weekBox.replaceChildren(...(lessons.length ? [renderWeek(doc, weekSummary(lessons, state.progress, paths, now()), { learn: learnMode(), open: (id) => openLesson(id, { play: false }) })] : []));
+      weekBox.replaceChildren(...(lessons.length ? [renderWeek(doc, weekSummary(lessons, state.progress, paths, now(), state.extras), { learn: learnMode(), open: (id) => openLesson(id, { play: false }) })] : []));
       renderMoments({ ...ctx, h, doc }, momentsBox, { all: allMoments, onToggle: () => { allMoments = !allMoments; refreshExtras(); momentsBox.querySelector('[data-act="moments-all"]')?.focus({ preventScroll: true }); }, onChange: () => refreshExtras() });
       const r = resumeLesson();
       resumeBox.hidden = !r;
