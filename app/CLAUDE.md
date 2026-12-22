@@ -16,7 +16,7 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 
 - Jede Änderung in einem Worktree: `git worktree add .worktrees/pNN -b <branch>`, danach `ln -s ../../node_modules node_modules` im Worktree.
 - Tests zuerst: Test schreiben, rot sehen, beheben, grün sehen. Ohne Test gilt ein Fehler nicht als behoben.
-- Grössere Änderungen: unabhängiger Prüfer (Subagent, Opus) vor dem Merge; Befunde mit Test beheben.
+- Unabhängige Prüfungen nur nach grösseren Paketen, mit 3 Prüfern (Subagenten) auf Fable 5.2 (`claude-fable-5-2`), ohne Fable-Kontingent auf Opus 5.6 (`claude-opus-5-6`). Claude startet sie nicht selbst, sondern erinnert Guy, wenn eine fällig scheint. Befunde mit Test beheben.
 - Vor dem Merge die volle Suite frisch laufen lassen, bei Zeitfragen zweimal.
 - Merge immer über einen Pull Request, danach Worktree und Branch aufräumen.
 - Darstellung (Layout, Bewegung) zusätzlich im echten Browser nachmessen (Playwright, `channel="chrome"`); die Test-DOM kennt keine Stilberechnung.
@@ -49,7 +49,7 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 
 - **Ruhe:** «Ruhige Darstellung», Animationen aus oder «Bewegung reduzieren» = keinerlei Bewegung, auch keine Übergänge.
 - **Kein fleXunite-Logo** (das Design «fleXunite» bleibt, nur ohne Logo).
-- **Recherche-Task:** geplanter Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (seit 4.12.2026, ausserhalb des Projekts, ohne feste Sitzung; frühere IDs `trig_011QbDnpoVS3zoEpTh9i7yUz` (Projekt-Task, aus der App nicht startbar, gelöscht) und `trig_01SsHqvTyHF6WwJgvdBoimss`), immer Modell Opus 5.5 (`claude-opus-5-5`), bei `update_trigger` das Modell immer mitgeben. Standard «Nur von Hand» (Zeitplan `CRON_TZ=Europe/Zurich 0 0 29 2 *`); «Automatisch» = `CRON_TZ=Europe/Zurich 0 7-22/3 * * *`.
+- **Recherche-Task:** geplanter Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (seit 4.12.2026, ausserhalb des Projekts, ohne feste Sitzung; frühere IDs `trig_011QbDnpoVS3zoEpTh9i7yUz` (Projekt-Task, aus der App nicht startbar, gelöscht) und `trig_01SsHqvTyHF6WwJgvdBoimss`), immer Modell Opus 5.6 (`claude-opus-5-6`, Entscheid Guy, 22.12.2026), bei `update_trigger` das Modell immer mitgeben. Standard «Nur von Hand» (Zeitplan `CRON_TZ=Europe/Zurich 0 0 29 2 *`); «Automatisch» = `CRON_TZ=Europe/Zurich 0 7-22/3 * * *`.
 - **Quellen** für Lektionen und Recherche: Hersteller, Wissenschaft, renommierte Fach-Blogs. Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Quelle.
 - **Texte:** Deutsch, Schweizer Schreibweise (ss statt ß), knapp. Englisch über `src/i18n-en.js` (neue Texte dort ergänzen, “” statt «»).
 - **Anbieter-neutral (Entscheid Guy, 8.12.2026):** In sichtbaren Texten «die KI», «KI-Wissen», «natürliche Stimme» (Englisch “the AI”) statt «Claude». Die App läuft auch auf der Wandtafel-Plattform (`guykru/wandtafel-lernstudio-multiuser`, Ordner `app/`) mit frei wählbarem KI-Anbieter; neutrale Texte halten den Übertrag dorthin konfliktfrei. Dateien nur aus `src/`, `vendor/`, `styles.css`, `index.html` laden, nichts von fremden Servern.

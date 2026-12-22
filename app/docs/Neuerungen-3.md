@@ -2,6 +2,12 @@
 
 Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, veröffentlicht als Version 1797415070-faa7; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
 
+## Recherche-Task mit Opus 5.6 (PR 279, 22.12.2026)
+
+- Der Task «Wandtafel Warteschlange» läuft neu mit Opus 5.6 statt Opus 5.5 (Entscheid Guy). Der Task selbst ist seit dem 22.12.2026 umgestellt.
+- `src/task-schedule.js` schickt beim Umschalten des Zeitplans neu `claude-opus-5-6` mit. Bis zur Veröffentlichung setzt die laufende App den Task beim Umschalten auf Opus 5.5 zurück.
+- `CLAUDE.md`: Regel zu unabhängigen Prüfungen angepasst (3 Prüfer auf Fable 5.2, ersatzweise Opus 5.6, Start nur durch Guy).
+
 ## Vierte Ideenrunde: sieben neue Lernfunktionen (PR 270, 16.12.2026)
 
 Zusammengeführt als PR 271 (enthält PR 270 und die Behebung der Prüfung) und veröffentlicht am 16.12.2026, Version 1797423818-2838. Ideen-Seite und Mockup von Guy freigegeben («So bauen», 16.12.2026); Bilder der Umsetzung in den Projektdateien `mockups/ideen-4/umgesetzt/`. Gebaut mit Opus 5.5. Belege im Kopf von `src/ideen4.js`.

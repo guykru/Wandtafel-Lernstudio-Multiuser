@@ -6,7 +6,7 @@ export const AUTO_CRON = "CRON_TZ=Europe/Zurich 0 7-22/3 * * *"; // 07, 10, 13, 
 // Ganz entfernen lässt sich ein Zeitplan nicht, und ein abgeschalteter Task liesse sich vielleicht nicht mehr von Hand starten:
 // darum ein Termin, der nur alle vier Jahre kommt (29. Februar, Mitternacht).
 export const MANUAL_CRON = "CRON_TZ=Europe/Zurich 0 0 29 2 *";
-export const TASK_MODEL = "claude-opus-5-5"; // immer ausdrücklich mitgeben, sonst könnte das Modell wechseln
+export const TASK_MODEL = "claude-opus-5-6"; // immer ausdrücklich mitgeben, sonst könnte das Modell wechseln
 const SERVER = "Claude Code Remote";
 
 // taskId(): ID oder "". trusted(): hat dieses Gerät die ID bestätigt? (wie beim Start, Prüfung 6)
