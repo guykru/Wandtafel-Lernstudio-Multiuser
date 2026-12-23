@@ -189,7 +189,13 @@ export function titleLines(title) {
 }
 
 // onDelete(id, title): gibt es ihn, hat jede Lektion einen Papierkorb (sichtbar beim Überfahren, bei Fokus oder nach langem Drücken) und Entf/Rücktaste löscht.
-export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, onDelete = null, fade = null } = {}) {
+// Gleiche Daten wie beim letzten Zeichnen (Punkte, Linien, Löschknöpfe, Verblassen, salt z. B. die Sprache): die Punkte bleiben stehen,
+// nur die Handler werden ersetzt. Bei 300 Lektionen spart das beim Zurückkehren zur Tafel den Neubau (Prüfung 12, C-14). Liefert true, wenn neu gebaut.
+const drawn = new WeakMap(); // svg → { key, on }
+export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, onDelete = null, fade = null, salt = "" } = {}) {
+  const key = JSON.stringify([layout, !!onDelete, fade ? [...fade] : null, salt]), was = drawn.get(svg);
+  if (was && was.key === key && svg.firstChild) { Object.assign(was.on, { onOpen, onMove, onDelete }); return false; }
+  const on = { onOpen, onMove, onDelete }, mine = { key, on }; drawn.set(svg, mine);
   const doc = svg.ownerDocument;
   const mk = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
   while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -240,7 +246,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
       g.setAttribute("aria-keyshortcuts", "Delete");
       trash.appendChild(mk("circle", { r: 12 })); trash.appendChild(mk("path", { d: "M-5 -4h10M-2 -4v-2h4v2M-4 -4l1 9h6l1 -9" }));
       trash.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // kein Ziehen, kein Öffnen
-      trash.addEventListener("click", (ev) => { ev.stopPropagation(); onDelete(node.id, node.title); });
+      trash.addEventListener("click", (ev) => { ev.stopPropagation(); on.onDelete?.(node.id, node.title); });
       g.appendChild(trash);
     }
     const toSvg = (ev) => { const r = svg.getBoundingClientRect(); const s = r.width ? W / r.width : 1; return { x: (ev.clientX - r.left) * s, y: (ev.clientY - r.top) * s }; };
@@ -252,7 +258,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
       if (!drag) return;
       const p = toSvg(ev);
       if (!moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 5) return;
-      moved = true;
+      moved = true; mine.key = null;
       node.x = inX(p.x - drag.dx); node.y = inY(p.y - drag.dy);
       g.setAttribute("transform", `translate(${node.x} ${node.y})`);
       for (const { n, l } of lineEls) {
@@ -260,12 +266,13 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
         if (l.to === node.id) { n.setAttribute("x2", node.x + MAP.nodeW / 2); n.setAttribute("y2", node.y + MAP.nodeH / 2); }
       }
     });
-    g.addEventListener("pointerup", () => { clearTimeout(hold); if (drag && moved) onMove(node.id, { x: node.x, y: node.y }); drag = null; });
+    g.addEventListener("pointerup", () => { clearTimeout(hold); if (drag && moved) on.onMove(node.id, { x: node.x, y: node.y }); drag = null; });
     g.addEventListener("pointercancel", () => { clearTimeout(hold); drag = null; moved = false; }); // System hat das Ziehen abgebrochen (z. B. Geste): nichts speichern, nicht weiter folgen
-    g.addEventListener("click", () => { if (moved) { moved = false; return; } if (held) { held = false; return; } onOpen(node.id); });
+    g.addEventListener("click", () => { if (moved) { moved = false; return; } if (held) { held = false; return; } on.onOpen(node.id); });
     g.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(node.id); return; }
-      if (onDelete && (ev.key === "Delete" || ev.key === "Backspace") && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey && ev.target === g) { ev.preventDefault(); onDelete(node.id, node.title); return; }
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); on.onOpen(node.id); return; }
+      const del = (ev.key === "Delete" || ev.key === "Backspace") && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey && ev.target === g;
+      if (onDelete && del) { ev.preventDefault(); on.onDelete(node.id, node.title); return; }
       const d = ev.shiftKey ? { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[ev.key] : null;
       if (!d) return; // Umschalt + Pfeiltasten verschieben den Knoten
       ev.preventDefault();
@@ -275,8 +282,9 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
         if (l.from === node.id) { n.setAttribute("x1", node.x + MAP.nodeW / 2); n.setAttribute("y1", node.y + MAP.nodeH / 2); }
         if (l.to === node.id) { n.setAttribute("x2", node.x + MAP.nodeW / 2); n.setAttribute("y2", node.y + MAP.nodeH / 2); }
       }
-      onMove(node.id, { x: node.x, y: node.y });
+      mine.key = null; on.onMove(node.id, { x: node.x, y: node.y }); // verschoben: das nächste Zeichnen baut neu
     });
     svg.appendChild(g);
   }
+  return true;
 }

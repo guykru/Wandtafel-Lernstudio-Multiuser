@@ -137,6 +137,9 @@ export function routePart(ctx, { parts }) {
   }
   // Beim Zurückkehren auf die Karte: die offene Route wieder zeigen (eine inzwischen erzeugte Lektion füllt ihre Lücke).
   const restore = () => { if (state.route && sample) open(); else mark(); };
-  const load = async () => { if (!store?.ready) return; try { state.routes = await store.getRoutes(); parts()?.refreshExtras?.(); } catch { /* ohne gespeicherte Routen */ } };
+  // Gleicher Stand wie bekannt: nicht nochmals zeichnen; die Wandtafel zeichnet die Karten selbst (Prüfung 12, C-14)
+  const load = async () => { if (!store?.ready) return; try { const next = await store.getRoutes();
+    const same = state.routes !== undefined && JSON.stringify(next) === JSON.stringify(state.routes);
+    state.routes = next; if (!same) parts()?.refreshExtras?.(); } catch { /* ohne gespeicherte Routen */ } };
   return { button, box, mark, restore, load };
 }
