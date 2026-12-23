@@ -36,6 +36,15 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   else if (pits.length) tasks.push({ kind: "trouble", ...pick(pits) });
   return tasks.length >= 2 ? tasks : [];
 }
+// Gibt es eine Runde? Zwei fällige Karten reichen schon (sie allein sind zwei Aufgaben); sonst entscheidet der Plan.
+// So bereinigt die Wandtafel bei vielen Lektionen nicht bei jedem Neuzeichnen alle Lektionen (Prüfung 12, C-14). due: Zahl der fälligen Karten (dueSummary).
+export const roundReady = ({ due = 0, ...args }) => due >= 2 || planRound(args).length > 0;
+// Knopf «5-Minuten-Runde» unter den fälligen Karten. due: Liste aus dueSummary. Geplant wird erst beim Klick; ist dann nichts mehr da, zeichnet refresh neu.
+export function roundButton(h, box, { due, ...data }, start, refresh) {
+  if (!roundReady({ ...data, due: due.reduce((n, d) => n + d.due, 0) })) return;
+  const go = () => { const round = planRound(data); if (round.length) start(round); else refresh(); };
+  box.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: go })));
+}
 const summary = (tasks) => {
   const n = (k) => tasks.filter((t) => t.kind === k).length, c = n("card"), b = n("rebuild"), s = n("incident"), f = n("trouble");
   return [c ? `${c} ${c === 1 ? "Karte" : "Karten"}` : "", b ? "1 Tafel" : "", s ? "1 Störfall" : "", f ? "1 Fall" : ""].filter(Boolean);

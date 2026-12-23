@@ -262,7 +262,8 @@ test("Suche findet Text in den Schritten und in Notizen; ein Klick öffnet die L
   db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Kerberos?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
   const { $, $$, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   const search = $("#map-search");
-  search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await waitFor(() => $(".search-hit")); // die Inhaltssuche wartet beim Tippen kurz (C-14)
   assert.match($("#search-box").textContent, /Im Inhalt gefunden.*Notiz.*Wozu Kerberos\?/s);
   assert.equal($("#map-search-msg").textContent, "1 Treffer im Inhalt");
   $(".search-hit").click(); await tick(40);
@@ -270,8 +271,8 @@ test("Suche findet Text in den Schritten und in Notizen; ein Klick öffnet die L
   assert.match($(".count").textContent, /Schritt 3 \//);
   win.location.hash = "#karte"; await tick(30);
   const s2 = $("#map-search");
-  s2.value = "gibtesnirgends"; s2.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
-  assert.equal($("#map-search-msg").textContent, "Kein Treffer");
+  s2.value = "gibtesnirgends"; s2.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await waitFor(() => $("#map-search-msg").textContent === "Kein Treffer");
   assert.equal($$(".search-hit").length, 0);
 });
 test("Selbsttest liest den Kartenstand beim Aufklappen frisch: die am wenigsten gefestigte Karte kommt zuerst", async () => {
@@ -300,7 +301,8 @@ test("Suche: Treffer nur im Inhalt werden angesagt, Enter öffnet den ersten, un
   db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Kerberos?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   const search = $("#map-search");
-  search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await waitFor(() => $(".search-hit")); // die Inhaltssuche wartet beim Tippen kurz (C-14)
   assert.equal($("#map-search-msg").textContent, "1 Treffer im Inhalt");
   const hit = $(".search-hit"); hit.focus();
   await db.doc("lessons/l9").set({ ...sampleLesson(), id: "l9", title: "Neu dazu" }); await tick(60);

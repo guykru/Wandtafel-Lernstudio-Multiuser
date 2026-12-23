@@ -84,7 +84,7 @@ test("P8 E-3: Fokus auf einem Inhaltstreffer bleibt, wenn der Abgleich eine weit
   const { $, $$, win, doc } = await boot(db);
   await waitFor(() => $$("svg.map .node").length === 2);
   type(win, $("#map-search"), "landet");
-  assert.match($("#map-search-msg").textContent, /Treffer im Inhalt/);
+  await waitFor(() => /Treffer im Inhalt/.test($("#map-search-msg").textContent)); // die Inhaltssuche wartet beim Tippen kurz (C-14)
   $("#search-box .search-more").open = true;
   const hit = $$("#search-box .search-hit").at(-1); hit.focus();
   const id = hit.getAttribute("data-id");
@@ -100,7 +100,7 @@ test("P8 E-3: verschwinden alle Inhaltstreffer durch den Abgleich, geht der Foku
   const db = two();
   const { $, $$, win, doc } = await boot(db);
   await waitFor(() => $$("svg.map .node").length === 2);
-  type(win, $("#map-search"), "landet");
+  type(win, $("#map-search"), "landet"); await waitFor(() => $("#search-box .search-hit")); // die Inhaltssuche wartet beim Tippen kurz (C-14)
   $("#search-box .search-more").open = true; $("#search-box .search-hit").focus();
   const leer = { ...sampleLesson(), steps: sampleLesson().steps.map((s) => ({ ...s, title: "x", lines: ["y"] })), terms: [], cards: [], practice: undefined };
   await db.doc("lessons/l1").set({ ...leer, id: "l1" }); await db.doc("lessons/l2").set({ ...leer, id: "l2", title: "FSLogix Profile Container" });

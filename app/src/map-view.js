@@ -19,7 +19,7 @@ import { renderDue } from "./due-box.js"; import { fadeMap } from "./fade.js"; i
 import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
-import { createBulkDelete } from "./bulk-delete.js";
+import { createBulkDelete } from "./bulk-delete.js"; import { createDeleteHere } from "./map-delete.js";
 import { sourceChips } from "./source-chips.js";
 import { compactHead, newTopicRow } from "./compact-head.js";
 import { saveBackup, backupSentences } from "./backup.js";
@@ -27,27 +27,18 @@ import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
 import { routePart, routePaths } from "./route.js";
 import { mapMoreMenu, zoomGroupOf, viewButtons, toolGroup } from "./map-toolbar.js";
-import { planRound, showRound } from "./round.js"; import { createGoalStrip } from "./goal-view.js";
+import { roundButton, showRound } from "./round.js"; import { createGoalStrip } from "./goal-view.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
+const SEARCH_MS = 150; // Inhaltssuche beim Tippen: so lange nach dem letzten Zeichen warten
 export function createMapView(ctx) {
   const { signature, drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let arranging = false; // «Tafel aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
   let mapZoom = null; // null = ganze Karte (Standard, auch nach dem Aufräumen); Zahl = von Hand gezoomt (1 = Grundgrösse der Punkte), bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null, cols = null; // cols: Masonry der Karten unter der Tafel; ihr ResizeObserver wird beim nächsten Aufbau und beim Verlassen abgemeldet (neunte Prüfung, E10)
-  // Direkt löschen (Karte oder Liste). War der Tastaturfokus dort, geht er danach zum Nachbarn statt verloren.
-  function deleteHere(id, title) {
-    const at = doc.activeElement, home = at?.closest?.("svg.map, #lesson-list"), onMap = !!home?.matches("svg.map");
-    const sel = onMap ? ".node" : '[data-act="row-delete"]', key = onMap ? id : `delete:${id}`;
-    const all = home ? [...home.querySelectorAll(sel)] : [], i = all.findIndex((n) => n.getAttribute("data-id") === key);
-    const next = i < 0 ? null : (all[i + 1] ?? all[i - 1])?.getAttribute("data-id") ?? null;
-    deleteLesson(id, title);
-    if (!home || i < 0) return;
-    const to = next === null ? null : [...(doc.querySelector(onMap ? "svg.map" : "#lesson-list")?.querySelectorAll(sel) ?? [])].find((n) => n.getAttribute("data-id") === next);
-    if (!allLessons().length) { mapParts?.openForm?.(true); mapParts?.topic?.focus?.({ preventScroll: true }); return; } // die letzte Lektion: weiter mit einer neuen
-    (to ?? doc.getElementById("map-search"))?.focus?.({ preventScroll: true });
-  }
+  const deleteHere = createDeleteHere(ctx, () => mapParts); // Direkt löschen (Karte oder Liste), Fokus zum Nachbarn: map-delete.js
+  let keptSvg = null; // Zeichenfläche der Tafel über Ansichtswechsel hinweg: renderMap baut die Punkte nur bei geänderten Daten neu (Prüfung 12, C-14)
   let drawn = 0; // jedes Neuzeichnen bekommt eine Nummer: ein älteres, das später fertig wird, zeichnet nicht über ein neueres
   async function refreshMap() {
     if (!mapParts) return;
@@ -79,6 +70,7 @@ export function createMapView(ctx) {
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
       fade: aid("aidChalk") ? fadeMap(lessons.map((l) => ({ ...l, cards: cardsOf(l) })), progress, now()) : null, // «Verblassende Kreide» (nur Modus «Lernen»)
+      salt: doc.documentElement.lang, // andere Sprache: neu bauen (die Übersetzung erfasst so alle Punkte)
       onDelete: parts.tidy ? null : deleteHere, // ohne Löschmodus: direkt löschen, mit «Rückgängig»
       onOpen: (id) => {
         if (!parts.tidy) { openLesson(id, { play: true }); return; }
@@ -191,7 +183,10 @@ export function createMapView(ctx) {
       h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, length, go), more, msg); // optisch steht der Knopf auf breiten Fenstern ganz links (CSS order; Wunsch vom 29.11.2026), die Tabulator-Reihenfolge bleibt Feld, Länge, Knopf
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
       h("p", { text: "Jede Lektion wird ein Punkt auf deiner Wandtafel. Von dort verzweigst du weiter." }));
-    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
+    const svg = keptSvg ??= doc.createElementNS(SVG_NS, "svg"), ids = (list) => list.map((x) => x.getAttribute?.("data-id") ?? x.id).sort().join("\n");
+    for (const n of svg.querySelectorAll(".node")) n.classList.remove("show-trash", "hit", "dim"); // Stand der letzten Ansicht gilt nicht (Prüfung PR 283)
+    if (svg.firstChild && ids([...svg.querySelectorAll(".node")]) !== ids(allLessons())) svg.replaceChildren(); else if (svg.firstChild) win.scrollTo?.(0, 0);
+    svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
     const queueTitle = h("h3", { class: "hand", text: "Warteschlange", tabindex: "-1" });
     const queue = h("ul", { class: "queue" });
     const queueMsg = h("span", { id: "queue-msg", class: "msg", role: "status", tabindex: "-1" }); // nimmt den Fokus, wenn «Jetzt abarbeiten» verschwindet (Befund 8)
@@ -226,7 +221,8 @@ export function createMapView(ctx) {
       const t = foldOf(ul); ul.hidden = !on; if (on) ul.setAttribute("data-found", ""); else ul.removeAttribute("data-found");
       if (t) { t.setAttribute("aria-expanded", on ? "true" : "false"); t.setAttribute("aria-label", `${t.getAttribute("data-what") ?? "Unterthemen"} ${on ? "verbergen" : "zeigen"}`); /* aus dem deutschen Grundtext, die Übersetzung folgt (Nachprüfung 8) */ t.textContent = on ? "▾" : "▸"; }
     };
-    const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
+    let typed = null; // Inhaltssuche beim Tippen: wartet SEARCH_MS nach dem letzten Zeichen (Prüfung 12, C-14); Titel und Enter sofort
+    const applySearch = (scroll, later = false) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();
       // Liste und Tafel werden immer beide markiert: nach «Als Tafel»/«Als Liste» stimmt die Ansicht mit dem Suchfeld überein (Prüfung 8, E-1).
       // Liste: die Zeilen der Lektionen (Titelknopf mit data-id; Wunsch Guy, 7.12.2026). Verweis-Zeilen werden wie alle gedämpft oder
@@ -247,6 +243,8 @@ export function createMapView(ctx) {
       }
       const hitCount = found.length, first = found[0] ?? null;
       // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern.
+      clearTimeout(typed); typed = null; const again = () => { if (mapParts?.applySearch === applySearch) applySearch(); }; // nur in der offenen Ansicht
+      if (later && q) { searchMsg.textContent = hitCount ? `${hitCount} Treffer` : ""; typed = setTimeout(again, SEARCH_MS); return found; }
       inside = searchContent(allLessons(), state.extras, q);
       const key = JSON.stringify(inside);
       if (key !== insideKey) {
@@ -267,7 +265,7 @@ export function createMapView(ctx) {
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche vor (kompakt: mit «Neue Lektion zu …»).
     const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit,
       newRow: newTopicRow({ view, win, search, parts: () => mapParts, applySearch, images: !!assets }) });
-    const searchWrap = h("span", { class: "search-wrap" }, search, suggest.node); search.addEventListener("input", applySearch);
+    const searchWrap = h("span", { class: "search-wrap" }, search, suggest.node); search.addEventListener("input", () => applySearch(false, true));
     search.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
       ev.preventDefault();
@@ -406,8 +404,10 @@ export function createMapView(ctx) {
       dueBox.hidden = !learnMode() || lessons.length === 0; markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
       goalStrip.draw(lessons); drawLearn(lessons); if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
-      const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
-      if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => { backToRound = true; showMap(); } }); } })));
+      const start = (round) => { mapParts = null; view.classList.remove("compact-head");
+        showRound({ ...ctx, h, view, store, now }, round, { onExit: () => { backToRound = true; showMap(); } }); };
+      const data = { lessons, progress: state.progress, extras: state.extras, now: now(), signature, due };
+      if (!dueBox.hidden && aid("aidRound")) roundButton(h, dueBox, data, start, refreshExtras);
       // Zurück aus der Runde: der Fokus kommt in refreshExtras wieder auf «5-Minuten-Runde» (Prüfung 16)
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";

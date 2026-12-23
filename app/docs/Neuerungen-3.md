@@ -1692,3 +1692,19 @@ Drei unabhängige Prüfer (Fable 5.2: Sicherheit, Logik und Daten, echter Browse
 - Tests `tests/symbole-woche-schrift.test.js`. Zu veröffentlichen: `styles.css`, `src/review.js`, `src/store.js`, `src/ideen4.js` (und `demo/firma/index.html`, falls die Demo mitgeladen wird).
 
 - Veröffentlicht am 22.12.2026 (Version 1797960732-cd64, 23 Dateien). Entscheid Guy: B-3, C-4 und C-13 werden gebaut (eigener Thread), C-14 nicht.
+
+## PR 283: Tempo bei sehr vielen Lektionen (Prüfung 12, C-14, 22.12.2026)
+
+Nach Guys Wahl «Beides umsetzen» (22.12.2026). Bedienung und Optik bleiben gleich. Nach der Fable-Prüfung mit Guys Ja am 23.12.2026 zusammengeführt und veröffentlicht (Version 1798014876-2dd1, 6 Dateien); Multiuser-Übertrag offen.
+
+- **Tafel nur bei geänderten Daten neu bauen:** `renderMap` (map.js) merkt sich je Zeichenfläche, was gezeichnet ist (Punkte, Linien, Löschknöpfe, Verblassen, Sprache). Ist es gleich, bleiben die Punkte stehen und nur die Handler werden ersetzt. `map-view.js` behält die Zeichenfläche über Ansichtswechsel (Einstellungen, Lektion, Poster). Nach dem Verschieben eines Punkts baut das nächste Zeichnen neu.
+- **Doppeltes Neuzeichnen weg:** Gespeicherte Routen (route.js `load`) zeichnen die Karten unter der Tafel nur bei geändertem Stand neu.
+- **5-Minuten-Runde:** `roundReady` (round.js) entscheidet ohne den ganzen Plan, ob es den Knopf gibt (zwei fällige Karten reichen); geplant wird beim Klick (`roundButton`). Ist dann nichts mehr da, zeichnet die Wandtafel neu.
+- **Gemischte Wiederholung:** `mixedDue` nimmt in einem Durchgang je Karte den passenden Stapel statt alle Stapel zu sortieren; gleiche Reihenfolge wie vorher (Test gegen die alte Fassung).
+- **Suche im Inhalt:** beim Tippen 150 ms nach dem letzten Zeichen. Titel und Zahl der Titeltreffer sofort; Enter sucht sofort.
+- `src/map-delete.js` (neu): Direkt löschen aus `map-view.js` ausgelagert (Grenze 480 Zeilen).
+- Messung (300 Lektionen, 3000 Karten, Median aus 3 Läufen, `node tests/smoke/tempo_messen.cjs 3`), beschäftigt nach der Aktion, 1280 px / 390 px mit 4× CPU-Drossel: Einstellungen → Wandtafel 232 → 72 ms / 1078 → 449 ms; Lektion → Wandtafel 218 → 101 / 1089 → 338 ms; Poster → Tafel 210 → 77 / 1173 → 406 ms; Tafel → Liste 165 → 103 / 854 → 492 ms; Liste → Poster 118 → 57 / 718 → 255 ms; Start bis Tafel 783 → 583 / 3094 → 2610 ms.
+- Nicht geändert: Der Start rechnet weiter die Fingerabdrücke aller Lektionen (Abgleich); auf dem Handy bleibt der Start bei rund 2,6 s.
+- Tests: `tests/tempo-viele-lektionen.test.js` (neu); 4 Suchtests warten jetzt auf die Inhaltstreffer.
+- **Unabhängige Prüfung (22.12.2026, Fable 5.2, drei Prüfer: Tafel-Logik, Runde/Suche/Routen, Browser alt gegen neu):** 0 hoch, 2 mittel, 6 niedrig. Behoben mit Tests: nach «Lektion → Wandtafel» stand die Seite nicht mehr oben (mittel; jetzt oben wie beim Start); der Zeittest kippte unter Last (mittel; zählt jetzt Sortiervorgänge statt Zeit); die behaltene Tafel zeigte bis zum Neuzeichnen alte Suchmarkierungen oder einen anderen Lektionsbestand (jetzt Markierungen weg, bei anderem Bestand leer wie vorher); der Such-Timer einer verlassenen Ansicht markierte die Tafel; ohne Titeltreffer stand beim Tippen kurz die alte Trefferzahl; Testlücken (Ziehen mit dem Zeiger, Englisch → Deutsch, Enter während der Wartezeit). Bewusst offen: Die Vorschläge unter dem Suchfeld suchen weiter bei jedem Zeichen (0,5–10 ms bei 300 Lektionen). Messung nach den Korrekturen (390 px, 4×): Einstellungen → Wandtafel 518 ms, Lektion → Wandtafel 470 ms, Poster → Tafel 476 ms.
+- Zu veröffentlichen: `src/map.js`, `src/map-view.js`, `src/map-delete.js` (neu), `src/mixed.js`, `src/round.js`, `src/route.js`.
