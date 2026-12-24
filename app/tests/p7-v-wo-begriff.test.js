@@ -17,7 +17,7 @@ test("B3: Begriff anklicken legt die Unterlektion an und öffnet sie: der Weg ne
   const child = lessonOf("x", "Scaling Plan", [[box("a", 0, 1, "Alpha"), box("s", 1, 1, "Zeitplan"), box("t", 2, 1, "Lastgrenze")]]);
   delete child.id;
   const sample = fakeSample([JSON.stringify({ ...child, topic: "Scaling Plan" })]);
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }); win.localStorage.setItem("wandtafel.whereMini", "open"); // die Karte ist seit 24.12.2026 anfangs zu
   await startApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => new Date("2026-12-06T10:00:00"), wait: noWait, undoMs: 50 });
   const $ = (q) => win.document.querySelector(q);
   await waitFor(() => $('svg.map [data-id="l1"]'));

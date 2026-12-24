@@ -12,15 +12,20 @@ export const CROSS_DONE = "Die Gegenprüfung hat die Aussagen geprüft. Das Erge
 export const CROSS_PART = "Die Gegenprüfung hat einen Teil der Aussagen geprüft. Der Rest ist noch offen.";
 // «Recherchiert» allein klang fertig, solange Aussagen noch auf die Gegenprüfung warten
 const openCheck = (l) => !["document", "website"].includes(l?.sourceType) && needsCheck(l);
-export const researchedText = (lesson) => (!openCheck(lesson) ? "Recherchiert"
-  : isTrustOn() && crossState(lesson.id) === "on" ? CROSS_BUSY : CROSS_OPEN);
+// Läuft nichts mehr, zählt der wahre Stand: «38 von 39 geprüft», nur ohne ein einziges Urteil «nicht gegengeprüft» (Meldung Guy, 24.12.2026)
+export const researchedText = (lesson) => { if (!openCheck(lesson)) return "Recherchiert";
+  if (isTrustOn() && crossState(lesson.id) === "on") return CROSS_BUSY;
+  const done = judgedCount(lesson); return done ? `Recherchiert · ${done} von ${claimCount(lesson)} geprüft` : CROSS_OPEN; };
 // Haken und Grün erst, wenn jede Aussage geprüft ist (Entscheid Guy, 24.12.2026)
 export const badgeClass = (quick, lesson) => `badge${quick ? "" : openCheck(lesson) ? " researched pending" : " researched"}`;
 // Kurzes Schild unter dem Punkt der Karte, leer ohne offene Aussagen
-export const checkMark = (lesson) => ({ [CROSS_BUSY]: "Prüfung läuft", [CROSS_OPEN]: "nicht geprüft" })[researchedText(lesson)] ?? "";
+export const checkMark = (lesson) => { const t = researchedText(lesson);
+  if (t === "Recherchiert") return "";
+  return t === CROSS_BUSY ? "Prüfung läuft" : t === CROSS_OPEN ? "nicht geprüft" : `${judgedCount(lesson)}/${claimCount(lesson)} geprüft`; };
 
 const claimsOf = (l) => (Array.isArray(l?.steps) ? l.steps : []).map((x) => x?.claims ?? []);
 export const judgedCount = (l) => claimsOf(l).flat().filter(judged).length;
+export const claimCount = (l) => claimsOf(l).flat().filter((c) => c && typeof c === "object").length;
 // Meldung nur, wenn neue Urteile dazukamen (before: Zahl der Urteile vorher; Prüfung PR 289, W2)
 export const crossDone = (lesson, before) => (judgedCount(lesson) <= before ? "" : needsCheck(lesson) ? CROSS_PART : CROSS_DONE);
 export const crossKey = (l) => JSON.stringify([l?.crossCheck ?? null, claimsOf(l)]);

@@ -1484,7 +1484,7 @@ test("Recherche-Task: «Automatisch» stellt den Zeitplan um, merkt es und zeigt
   $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
   const upd = calls.filter((c) => c[1] === "update_trigger");
   assert.equal(upd.length, 1);
-  assert.deepEqual(upd[0][2], { trigger_id: "trig_01SsHqvTyHF6WwJgvdBoimss", cron_expression: "CRON_TZ=Europe/Zurich 0 7-22/3 * * *", model: "claude-opus-5-5" });
+  assert.deepEqual(upd[0][2], { trigger_id: "trig_01SsHqvTyHF6WwJgvdBoimss", cron_expression: "CRON_TZ=Europe/Zurich 0 7-22/3 * * *", model: "claude-opus-5-6" });
   assert.equal(db.data.get("settings/main").taskAuto, true);
   assert.equal($("#task-next-auto").hidden, false);
   assert.equal($("#task-next-auto").textContent, "Nächster automatischer Lauf: heute um 13:00"); // Zeit vom Task (Prüfung 11)

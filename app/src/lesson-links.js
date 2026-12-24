@@ -1,4 +1,5 @@
 import { coverage, proves, isProof, blockedSource } from "./schema.js";
+import { crossState } from "./crosscheck-run.js";
 import { blockKind, BLOCK_TEXT, sourceLevel, LEVEL_TEXT, trustedUrl, REASONS } from "./source-trust.js";
 // Links aus der Recherche: der Hostname steht immer sichtbar neben dem Titel (der Titel allein kann täuschen).
 export function hostOf(url) {
@@ -20,10 +21,12 @@ const NO_PROOF = Object.values(BLOCK_TEXT);
 // Stufen je Aussage (claims.js): Wort, Klasse der Ampel (Form und Farbe wie bisher, dazu «noch nicht erwiesen» als gestrichelter Ring)
 export const CLAIM_WORDS = [["ok", "belegt", "ok"], ["one", "eine Quelle", "unsure"], ["new", "noch nicht erwiesen", "new"], ["wait", "in Prüfung", "wait"],
   ["open", "nicht belegt", "open"]];
+// «in Prüfung» nur, solange die Gegenprüfung läuft; sonst (aufgegeben, aus, startet nicht) «nicht geprüft» (Meldung Guy, 24.12.2026)
+export const levelWords = (state) => CLAIM_WORDS.map(([lv, w, cls]) => [lv, lv === "wait" && state !== "on" ? "nicht geprüft" : w, cls]);
 const aus = (n) => (n === 1 ? "1 Aussage" : `${n} Aussagen`);
 // «13 von 14 Aussagen an der Quelle bestätigt. 1 Aussage entfernt, weil sie nicht in der genannten Quelle stand.»
-export const crossText = (cc) => [`${cc.confirmed} von ${aus(cc.checked)} an der Quelle bestätigt.`, cc.weakened ? `${aus(cc.weakened)} nicht bestätigt (bei der Aussage vermerkt).` : "",
-  cc.wait ? `${aus(cc.wait)} noch in Prüfung.` : "",
+export const crossText = (cc, state = "on") => [`${cc.confirmed} von ${aus(cc.checked)} an der Quelle bestätigt.`, cc.weakened ? `${aus(cc.weakened)} nicht bestätigt (bei der Aussage vermerkt).` : "",
+  cc.wait ? `${aus(cc.wait)} ${state === "on" ? "noch in Prüfung" : state === "gaveUp" ? "nach 3 Versuchen nicht geprüft" : "nicht geprüft"}.` : "",
   cc.removed ? `${aus(cc.removed)} entfernt, weil sie nicht in der genannten Quelle ${cc.removed === 1 ? "stand" : "standen"}.` : ""].filter(Boolean).join(" ");
 const LEVELS = [["ok", "belegt"], ["unsure", "unsicher"], ["open", "nicht belegt"]];
 const fmtDate = (d) => { const [y, m, t] = String(d).split("-"); return t ? `${t}.${m}.${y}` : m ? `${m}/${y}` : y; }; // wie «Stand 30.11.2026», mit führenden Nullen
@@ -92,14 +95,15 @@ export function sourcesPart(h, sources, opts = {}) {
     return box; };
   // Neue Regel: «2 belegt · 1 eine Quelle · …» über alle Aussagen, die Schritte mit schwachen Aussagen und das Ergebnis der Gegenprüfung
   const claimLevels = () => { const box = h("div", { class: "src-levels" }), sum = h("p", { class: "src-level-sum" });
-    CLAIM_WORDS.forEach(([lv, word, cls], k) => { if (k) sum.appendChild(h("span", { text: " · " }));
+    const state = crossState(opts.lesson.id);
+    levelWords(state).forEach(([lv, word, cls], k) => { if (k) sum.appendChild(h("span", { text: " · " }));
       sum.appendChild(dot(`trust-${cls}`)); sum.appendChild(h("span", { class: `lv-${cls}`, text: `${cov.claims[lv]} ${word}` })); });
     box.appendChild(sum);
-    for (const [lv, text] of [["unsure", "Noch nicht ganz belegt"], ["wait", "In Prüfung"], ["open", "Ohne geprüfte Aussage"]]) {
+    for (const [lv, text] of [["unsure", "Noch nicht ganz belegt"], ["wait", state === "on" ? "In Prüfung" : "Nicht geprüft"], ["open", "Ohne geprüfte Aussage"]]) {
       const of = cov.levels.filter((x) => (lv === "wait" ? x.wait : x.level === lv && !(lv === "unsure" && x.wait))), say = `${text}: Schritt ${of.map((x) => label(x.i)).join(", ")}`;
       if (of.length) box.appendChild(h("p", { class: `src-level-list src-${lv}` }, dot(`trust-${lv}`), h("span", { text: say }))); }
     const cc = cov.cross;
-    if (cc) box.appendChild(h("p", { class: "src-crosscheck" }, h("b", { text: `Gegenprüfung ${fmtDate(cc.at)}:` }), h("span", { text: ` ${crossText(cc)}` })));
+    if (cc) box.appendChild(h("p", { class: "src-crosscheck" }, h("b", { text: `Gegenprüfung ${fmtDate(cc.at)}:` }), h("span", { text: ` ${crossText(cc, state)}` })));
     return box; };
   // Protokoll: was die Recherche weggelassen hat und warum. Nur der Hostname, kein Link auf eine ausgeschlossene Seite.
   const ex = Array.isArray(opts.excluded) ? opts.excluded : [];
@@ -111,7 +115,10 @@ export function sourcesPart(h, sources, opts = {}) {
   const head = cov && cov.m ? h("p", { class: "src-cover" }, h("span", { class: "src-cover-text", text: `${num} von ${den} ${unit} belegt` }),
     h("span", { class: "src-bar", "aria-hidden": "true" }, h("i", { style: `width: ${den ? Math.round((num / den) * 100) : 0}%` })),
     // ein Strich je Schritt in der Farbe der Ampel (Mockup «weitere Teile» 4); die Zahlen darunter sagen dasselbe in Worten
-    cov.levels?.length ? h("span", { class: "src-steps", "aria-hidden": "true" }, ...cov.levels.map((x) => h("i", { class: `trust-${x.level}` }))) : null) : null;
+    // Neue Regel: gezählt werden Aussagen, darum ein Balken mit dem Anteil je Stufe (Meldung Guy, 24.12.2026)
+    all ? h("span", { class: "src-steps", "aria-hidden": "true" }, ...CLAIM_WORDS.filter(([lv]) => cov.claims[lv])
+      .map(([lv, , cls]) => h("i", { class: `trust-${cls}`, style: `flex-grow: ${cov.claims[lv]}` })))
+    : cov.levels?.length ? h("span", { class: "src-steps", "aria-hidden": "true" }, ...cov.levels.map((x) => h("i", { class: `trust-${x.level}` }))) : null) : null;
   const contested = opts.contested === true ? h("span", { class: "src-contested", title: "Umstrittenes Thema: Hier zählen nur Quellen, die voneinander unabhängig sind, und eine einzelne Quelle steht als Angabe dieser Quelle." , text: "umstritten" }) : null;
   return h("details", { id: "sources", class: "sources" }, h("summary", {}, h("span", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }), contested), // «umstritten»: kleiner Hinweis, auch zugeklappt sichtbar (Entscheid Guy, 13.12.2026)
     ruleNote(cov), head, levels(), h("ul", {}, ...sources.map((s) => {

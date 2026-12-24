@@ -1942,6 +1942,9 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .sources .src-steps > i { flex: 1; height: 6px; border-radius: 3px; background: var(--trust-ok); }
 .sources .src-steps > i.trust-unsure { background: var(--trust-unsure); }
 .sources .src-steps > i.trust-open { background: var(--warn); }
+.sources .src-steps > i[style] { flex-basis: 0; min-width: 8px; }
+.sources .src-steps > i.trust-new { background: repeating-linear-gradient(90deg, var(--trust-new) 0 4px, transparent 4px 6px); }
+.sources .src-steps > i.trust-wait { background: repeating-linear-gradient(90deg, var(--chalk-dim) 0 2px, transparent 2px 4px); }
 /* Legende in den Farben des Balkens (12.12.2026): Strich statt Punkt, Text getönt; die Zahl und das Wort bleiben */
 .sources .src-levels .trust-dot { width: 16px; height: 6px; border: 0; border-radius: 3px; margin-right: 6px; vertical-align: middle; background: var(--trust-ok); }
 .sources .src-levels .trust-dot.trust-unsure { background: var(--trust-unsure); } .sources .src-levels .trust-dot.trust-open { background: var(--warn); }
@@ -2515,3 +2518,36 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .claims .claim-stale { color: var(--trust-unsure); }
 #set-cross { margin-top: 14px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--chalk) 18%, transparent); }
 #set-cross .cross-title { font-size: 15px; margin: 0 0 4px; }
+
+/* Fünfte Ideenrunde: Bedienung (Guy 24.12.2026) */
+/* Leere Tafel: Beispiele unter dem Hinweis */
+@media (width <= 600px) { .empty { padding: 8px 10px 14px; } :root .empty .hand { font-size: 24px; margin: 4px 0; } .empty > p { margin: 6px 0; } } /* Beispiele ohne Scrollen */
+.empty .examples { justify-content: center; margin-top: 14px; }
+.empty .examples > button { border-radius: 999px; padding: 8px 16px; }
+/* Ortszeile: «Lektion 3 von 7» und «Schritt 1 von 3» brechen nicht mitten im Ausdruck um */
+.frame > .head .kick > span:not([translate]) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (width <= 600px) { .frame > .head .kick { text-transform: none; letter-spacing: 0; } } /* mit dem Schritt sonst eine Zeile mehr */
+#backup-hint .msg:empty { display: none; }
+/* Geänderte Einstellungen: Strich links und Text darunter */
+#settings-form .is-changed { box-shadow: inset 3px 0 var(--accent); }
+#settings-form .set-changed { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; font-size: 13px; color: var(--chalk); box-shadow: inset 3px 0 var(--accent); }
+#settings-form fieldset.group > .set-changed { border-top: 0; padding-top: 0; }
+#settings-form fieldset.group > .is-changed { padding-bottom: 4px; }
+#settings-form :not(fieldset.group) > .is-changed, #settings-form :not(fieldset.group) > .set-changed { padding-left: 12px; }
+#settings-form .modes > .is-changed + .set-changed { margin-top: -8px; padding-top: 8px; } /* der Strich läuft über den Zeilenabstand durch */
+#settings-form .check.sub.is-changed + .set-changed { margin-left: 28px; }
+#settings-form .set-reset { border: 0; background: none; padding: 2px 0; min-height: 24px; font-size: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+@media (pointer: coarse) { #settings-form .set-reset { min-height: 44px; } }
+@media (forced-colors: active) { #settings-form .is-changed, #settings-form .set-changed { border-left: 3px solid; } }
+/* Handy: kürzerer Lektionskopf, sobald die Wiedergabe läuft (short-head.js) */
+.lesson-meta > .head-details { display: none; }
+@media (width <= 600px) {
+  .lesson-info.lesson-meta > .pill.head-details { display: inline-flex; align-items: center; flex: none; margin-left: auto; min-height: 32px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--chalk); }
+  .lesson-info.lesson-meta > .pill.head-details::before, .lesson-info.lesson-meta > .pill.head-details + .pill::before { content: none !important; }
+  .frame:is(.head-short, .head-open) > .lesson-meta { flex-wrap: wrap; gap: 6px 8px; } /* umbrechen statt seitlich scrollen: «Details» bleibt sichtbar */
+  .frame.head-short > .lesson-links { display: none; }
+  .frame.head-short > .lesson-meta { margin-bottom: 10px; }
+  .frame.head-short > .lesson-meta > .head-details ~ :not(.warn, .outdated-wrap) { display: none; }
+  :root:not(.focus-mode) .frame > .playbar { margin-top: calc(4px + var(--head-gap, 0px)); }
+}
+@media (width <= 600px) and (pointer: coarse) { .lesson-info.lesson-meta > .pill.head-details { min-height: 44px; } }

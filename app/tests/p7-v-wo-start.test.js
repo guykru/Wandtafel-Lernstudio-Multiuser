@@ -18,7 +18,7 @@ async function bootAt(hash, last) {
   for (const l of [l3, l1, l2]) db.data.set(`lessons/${l.id}`, l);
   db.data.set("edges/e0", { id: "e0", from: "l1", to: "l2" });
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05" });
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: `https://x.test/${hash}` });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: `https://x.test/${hash}` }); win.localStorage.setItem("wandtafel.whereMini", "open"); // die Karte ist seit 24.12.2026 anfangs zu
   if (last) win.localStorage.setItem("wandtafel.lesson", last);
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-12-06T10:00:00"), wait: noWait, undoMs: 50 });
   await tick(40);

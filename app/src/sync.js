@@ -29,7 +29,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   const signature = once(signatureOf);
   // Was die Wandtafel von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
   // Auch Art, Prüfstand und «nicht belegt» (Rahmen, Symbol, «N veraltet», Legende; Prüfung 5, F1).
-  const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", checkMark(l) ? 1 : 0, isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
+  const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", checkMark(l), isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
     hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
   const mapKey = (list) => list.map(nodeKey).join("\u0002");
   let lastKey = null, edgeTick = null, first = true;
