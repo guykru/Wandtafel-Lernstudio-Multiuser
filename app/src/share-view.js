@@ -1,4 +1,5 @@
 // Kasten «Lektion als Datei teilen» (Menü ⋯ → Teilen; Mockup 9.12.2026). Baut die eigenständige Datei aus src/share.js.
+import { warnedLesson } from "./refuted.js";
 import { renderScene, highlight, fitLabels } from "./scene.js";
 import { sceneOf } from "./schema.js";
 import { settle } from "./anim.js";
@@ -56,7 +57,8 @@ export async function buildShareFile(ctx, lesson, { withImages, withNotes, extra
     try { const blob = await fetchBlob(id); const type = IMAGE_TYPES.includes(blob?.type) ? blob.type : "image/png"; images.set(id, await dataUrl(win, blob, type)); } catch { missing++; }
   }
   const labels = Object.fromEntries(Object.entries(DEFAULT_LABELS).map(([k, v]) => [k, translator?.text ? translator.text(v) : v]));
-  const html = shareHtml({ lesson, extras, svgs, theme, lang: state.settings.uiLanguage, labels, css: boardCss(doc.styleSheets), font, images, withImages, withNotes, sharedAt: now().toISOString().slice(0, 10), cards: ctx.cardsOf ? ctx.cardsOf(lesson, id) : lesson.cards });
+  const warned = warnedLesson(lesson), cards = ctx.cardsOf ? ctx.cardsOf(lesson, id) : lesson.cards; // W7: Hinweis auch in der geteilten Datei
+  const html = shareHtml({ lesson: warned, extras, svgs, theme, lang: state.settings.uiLanguage, labels, css: boardCss(doc.styleSheets), font, images, withImages, withNotes, sharedAt: now().toISOString().slice(0, 10), cards });
   return { html, missing };
 }
 

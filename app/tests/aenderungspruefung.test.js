@@ -69,7 +69,7 @@ test("Suche nach Neuem auch bei heutigem asOf", () => {
 
 test("Geändert: Grund im Eintrag (result mit unchanged false), im selben Schreiben wie status done", () => {
   const p = part();
-  assert.match(p, /Lege dabei im selben Schreiben wie status "done" im Eintrag "result": \{ "unchanged": false, "checkedAt": das heutige Datum als JJJJ-MM-TT, "changed": \[ \{ "url": die geprüfte Quelle oder der Suchtreffer, "claim": die betroffene Aussage der Lektion, kurz, "finding": was die Quelle heute sagt, ein Satz, oder "nicht erreichbar" \} \] \} ab, mit mindestens einem und höchstens 5 Einträgen;/);
+  assert.match(p, /Lege dabei im selben Schreiben wie status "done" im Eintrag "result": \{ "unchanged": false, "checkedAt": heute \(JJJJ-MM-TT\), "changed": \[ \{ "url": die geprüfte Quelle oder der Suchtreffer, "claim": die betroffene Aussage der Lektion, kurz, "finding": was die Quelle heute sagt, ein Satz, oder "nicht erreichbar" \} \] \} ab, mit mindestens einem und höchstens 5 Einträgen;/);
   // result ist ein Feld, das der Task schon schreiben darf: die Liste der erlaubten Felder bleibt gleich
   assert.match(flat, /Ändere bei bestehenden Einträgen nur status, startedAt, finishedAt, error, result, attempts und run/);
 });

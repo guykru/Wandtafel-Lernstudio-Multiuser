@@ -12,6 +12,10 @@ import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms, cleanNoClaim } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
+import { CROSS_ID } from "./crosscheck-run.js";
+import { crossItems, claimsPrint, applyResult } from "./crosscheck-apply.js"; import { withoutChecks } from "./claims.js";
+// Kennung eines Eintrags der Gegenprüfung: wie eine Lektion, nie ein Name aus dem Objekt-Bauplan (B9)
+const crossId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id);
 import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock, contestedTopic } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
@@ -138,6 +142,15 @@ function unbadged(l, kind) {
     if (l.verifiedAt) fix.verifiedAt = "";
     if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
     if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+    // Gegenprüfung (Prüfung PR 285, A2): Prüfdaten setzt nur der Gegenprüfungs-Task; bringt die Recherche sie selbst mit, fallen sie weg
+    if (l.crossCheck != null) fix.crossCheck = null;
+    const mark = (c) => c && typeof c === "object" && ("checked" in c || "weakened" in c || "cross" in c || "crossAt" in c);
+    if (l.claimsLang != null) fix.claimsLang = null; // Sprache der Aussagen gilt nur für eine übersetzte Fassung (W6)
+    if (Array.isArray(l.steps) && l.steps.some((st) => Array.isArray(st?.claims) && st.claims.some(mark))) {
+      fix.steps = l.steps.map((st) => (Array.isArray(st?.claims) && st.claims.some(mark)
+        ? { ...st, claims: st.claims.map((c) => { if (!mark(c)) return c;
+          const { checked: _, weakened: __, cross: ___, crossAt: ____, ...rest } = c; return rest; }) } : st));
+    }
     return Object.keys(fix).length ? fix : null;
   }
   for (const k of ["checkedAt", "verifiedAt", "confirmedAt"]) if (l[k]) fix[k] = "";
@@ -501,7 +514,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const raw of dump.lessons) {
         if (++seenLessons % 5 === 0) await breathe();
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
-        const { lesson, problems } = withoutOwnBlock(() => validateLesson(raw)); // ohne die eigene Sperrliste: sie gilt beim Anzeigen und bleibt umkehrbar, stuft aber nichts dauerhaft herab (Prüfung 7)
+        const { lesson: read, problems } = withoutOwnBlock(() => validateLesson(raw)), lesson = withoutChecks(read); // W10; ohne die eigene Sperrliste: sie gilt beim Anzeigen und bleibt umkehrbar, stuft aber nichts dauerhaft herab (Prüfung 7)
         // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
         if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
         // Aufbewahrter Wortlaut vor dem Übersetzen (PR 164) bleibt beim Einlesen erhalten, bereinigt und begrenzt (Prüfung 5)
@@ -867,6 +880,53 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     readSettings() { return inTurn("settings", () => timed(this.getSettings(), 3000)); }, // hängt das Lesen, gibt es die Reihe nach 3 s frei: sonst warteten alle späteren Speicherungen (Prüfung 15)
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
     async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? [...new Set(v.filter((t) => typeof t === "string").map(laterOf).filter(Boolean))].slice(0, 30) : []; }, // eine Zeile, höchstens 200 Zeichen: der Eintrag wird Knopftext und «Thema» eines Auftrags (neunte Prüfung, C5)
+    // Gegenprüfung als eigener Task (Entscheid Guy, 24.12.2026): eigene ID in settings/crosscheck (nicht in der Sicherung), Aufträge in crosscheck/{lessonId}.
+    async getCrossTask() { const v = String((await one("settings/crosscheck"))?.task ?? "").trim(); return CROSS_ID.test(v) ? v : ""; },
+    async saveCrossTask(id) {
+      if (!ready) NO_DB();
+      await db.doc("settings/crosscheck").set({ task: CROSS_ID.test(id) ? id : "", on: await this.getCrossOn().catch(() => false) });
+    },
+    // Schalter «Gegenprüfung» (Entscheid Guy, 24.12.2026): Standard aus; nur mit on === true bekommen neue Recherchen "trust": 2
+    async getCrossOn() { return (await one("settings/crosscheck"))?.on === true; },
+    async saveCrossOn(on) {
+      if (!ready) NO_DB();
+      const cur = (await one("settings/crosscheck")) ?? {};
+      await db.doc("settings/crosscheck").set({ task: CROSS_ID.test(String(cur.task ?? "")) ? cur.task : "", on: on === true });
+    },
+    // Vormerken, nur einmal je Lektion; true = neu vorgemerkt, false = stand schon da. Der Eintrag trägt nur die Aussagen (blind, B2),
+    // gelesen aus dem gespeicherten Dokument, dazu dessen Fingerabdruck (B7). again: Eintrag für einen neuen Versuch ersetzen (tries).
+    // ifChanged: nur ersetzen, wenn sich die Aussagen seit dem Eintrag geändert haben (aufgegebener Eintrag, W5); null = nichts zu prüfen.
+    async markCrossCheck(id, { again = false, tries = 0, ifChanged = false } = {}) {
+      if (!ready || !crossId(id)) return null;
+      const old = !again || ifChanged ? await one(`crosscheck/${id}`) : null;
+      if (!again && old) return false;
+      const raw = await one(`lessons/${id}`), items = raw ? crossItems(raw) : [];
+      if (!items.length) return null;
+      if (ifChanged && old && old.print === claimsPrint(raw)) return false;
+      const entry = { lessonId: id, status: "open", createdAt: now().toISOString(), asOf: raw.asOf ?? "", print: claimsPrint(raw), items, tries };
+      await db.doc(`crosscheck/${id}`).set(clone(entry));
+      return true;
+    },
+    hasLesson: async (id) => !crossId(id) || !!(await one(`lessons/${id}`)), // ungültige Kennung: nie eine Lektion, der Eintrag geht
+    listCrossChecks: () => all("crosscheck"),
+    dropCrossCheck: (id) => (ready && crossId(id) ? db.doc(`crosscheck/${id}`).delete() : Promise.resolve()),
+    setCrossCheck: (id, patch) => (ready && crossId(id) ? db.doc(`crosscheck/${id}`).update(clone(patch)) : Promise.resolve()),
+    // Ergebnis eintragen (B2): Eintrag und Lektion frisch lesen, nur bei gleichem Fingerabdruck; geschrieben werden nur steps, sources, crossCheck.
+    // Direkt vor dem Schreiben nochmals lesen (W4): hat ein anderes Fenster oder die Recherche die Lektion inzwischen geändert, wird nichts geschrieben.
+    // { open } = eingetragen; { changed } = Lektion anders oder weg (neu vormerken); { invalid } = Ergebnis gilt nicht (zählt als Versuch);
+    // null = kein Ergebnis.
+    async applyCrossCheck(id, today) {
+      if (!ready || !crossId(id)) return null;
+      const [entry, raw] = await Promise.all([one(`crosscheck/${id}`), one(`lessons/${id}`)]);
+      if (entry?.status !== "done") return null;
+      const done = raw ? applyResult(raw, entry, today) : null;
+      if (!done) return { changed: true };
+      if (done.invalid) return { invalid: true };
+      const again = await one(`lessons/${id}`), same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+      if (!again || again.editedAt !== raw.editedAt || !same(again.steps, raw.steps) || !same(again.sources, raw.sources)) return { changed: true };
+      await db.doc(`lessons/${id}`).update(clone({ steps: done.lesson.steps, sources: done.lesson.sources, crossCheck: done.lesson.crossCheck }));
+      return { open: done.open };
+    },
     // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
     async getRoutes() { return cleanRoutes((await one("settings/routes"))?.routes); },
     async saveRoutes(routes) { if (!ready) NO_DB(); await db.doc("settings/routes").set({ routes: cleanRoutes(routes) }); },
@@ -965,6 +1025,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (item && ("question" in item || "quick" in item)) { const { question: qu, quick: qk, ...rest } = item, sec = typeof item.fromSection === "string", q1 = sec ? queueLine(qu, 300) : ""; item = { ...rest, ...(q1 ? { question: q1, ...(queueLine(qk, 600) ? { quick: queueLine(qk, 600) } : {}) } : {}) }; }
       // «Ganze Lektion gründlich recherchieren» mit eigenen Abschnitten: nur als Wahrheitswert und nur bei research/refresh einer bestehenden Lektion.
       if (item && "keepBranches" in item) { const { keepBranches: kb, ...rest } = item; item = kb === true && ["research", "refresh"].includes(item.type) && typeof item.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.lessonId) ? { ...rest, keepBranches: true } : rest; }
+      // Neue Regel nur mit eingeschalteter Gegenprüfung (Schalter, Standard aus): sonst recherchiert der Task wie bisher, ohne Aussagen
+      if (item && "trust" in item) { const { trust: _t, ...rest } = item; item = rest; }
+      if (["research", "refresh"].includes(item?.type) && (await this.getCrossOn().catch(() => false))) item = { ...item, trust: 2 }; // nur mit Schalter
       if (RESEARCH_TYPES.includes(item?.type) && !settled) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
       const id = newId();
       let textParts = 0;

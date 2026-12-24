@@ -148,18 +148,19 @@ test("Quellenliste: eine einzelne Quelle «stützt» einen Schritt (belegt ist e
   assert.doesNotMatch(src, /`belegt Schritt/); assert.match(src, /`stützt Schritt/);
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js"); const { lookup } = await import("../src/i18n.js");
   assert.equal(lookup(EN, EN_PATTERNS, "stützt Schritt 2, 5"), "supports step 2, 5");
-  assert.equal(lookup(EN, EN_PATTERNS, "Eigener Abschnitt, von zwei unabhängigen Quellen belegt"), "Own section, supported by two independent sources");
-  assert.equal(lookup(EN, EN_PATTERNS, "Eigener Abschnitt, nur eine Quelle"), "Own section, only one source");
+  assert.equal(lookup(EN, EN_PATTERNS, "Eigener Abschnitt, belegt"), "Own section, supported");
+  assert.equal(lookup(EN, EN_PATTERNS, "Eigener Abschnitt, noch nicht alles belegt"), "Own section, not everything supported yet");
 });
 
 test("Task-Text: zwei unabhängige Quellen als Ziel für jede tragende Aussage, kein «eine genügt als belegt», Urteil und origin eindeutig", () => {
-  assert.match(prompt, /als «belegt» gilt eine Aussage erst mit zwei voneinander unabhängigen Quellen/);
+  // Neue Vertrauenslogik (24.12.2026): «Belegt» nach (a), (b) oder (c) je Aussage
+  assert.match(prompt, /Belegt \(Regel 24\.12\.2026\), je tragende Aussage/);
   assert.doesNotMatch(prompt, /braucht mindestens eine Quelle nach «Quellen und Aktualität»; die wichtigsten/);
   assert.doesNotMatch(prompt, /Findest du keine zweite, genügt die eine/);
   assert.doesNotMatch(prompt, /Primärquelle (?:genügt|zählt allein)|eine Hersteller-?[Qq]uelle genügt/);
-  assert.match(prompt, /Jede tragende Aussage der Belegliste braucht zwei voneinander unabhängige Quellen/);
-  assert.match(prompt, /bleibt die Aussage mit der einen Quelle stehen; sie gilt dann nicht als belegt/);
-  assert.match(prompt, /Sind alle geplanten Aussagen mit zwei unabhängigen Quellen belegt/);
+  assert.match(prompt, /Jede tragende Aussage der Belegliste soll nach «Belegt»/);
+  assert.match(prompt, /bleibt die Aussage mit der einen Quelle als Angabe dieser Quelle/);
+  assert.match(prompt, /Sind alle geplanten Aussagen nach «Belegt» belegt/);
   assert.match(prompt, /"confirmed" und "corrected" nur, wenn zwei voneinander unabhängige Quellen den ersten Schritt stützen/);
   assert.doesNotMatch(prompt, /"corrected" \(eine Quelle widerspricht der Kernaussage\)/);
   assert.match(prompt, /bei einer Studie ihre DOI in der Form "https:\/\/doi\.org\/…"/);

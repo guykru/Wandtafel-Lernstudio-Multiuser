@@ -1,5 +1,6 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { openProfileQuiz } from "./profile-quiz-view.js";
+import { crossBox } from "./crosscheck-settings.js"; import { TRUST_TASK } from "./renew-policy.js";
 import { trustFields } from "./trust-settings.js"; import { setOwnLists, pendingLists, deviceLists, parseHosts, MAX_HOSTS } from "./source-trust.js";
 import { resetUse } from "./menu-tidy.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
@@ -346,6 +347,8 @@ export async function showSettings(ctx) {
     group("set-tech", "Daten und Technik",
       translateBox.box, renewBox(ctx), extra));
   const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-task", "Recherche-Task"], ["set-sources", "Quellen"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
+  // Gegenprüfung (24.12.2026): erst sichtbar, wenn der Recherche-Task den neuen Auftrag hat (Stufe 2); vorher hätte sie keine Wirkung
+  if (ctx.crossCheck && TRUST_TASK) form.querySelector("#set-task")?.append(crossBox(h, ctx.crossCheck));
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t, "data-target": id })));
   const page = h("div", { class: "frame settings-page" });
   const search = settingsSearch(h, { form, open: (id) => sections.openSection(id) });

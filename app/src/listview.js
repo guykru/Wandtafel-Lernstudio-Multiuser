@@ -3,6 +3,7 @@ import { topicTree } from "./map.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
 import { stepCount, seenSteps } from "./step-count.js";
 import { daysText } from "./fade.js";
+import { researchedText } from "./cross-live.js";
 
 export const LIST_SORTS = [["topic", "Nach Thema"], ["title", "Titel"], ["recent", "Zuletzt gelernt"], ["progress", "Fortschritt"]];
 
@@ -38,7 +39,8 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
     const btn = el("button", String(l.title ?? ""), { type: "button", class: "linklike", translate: "no", "data-id": l.id });
     btn.addEventListener("click", () => onOpen(l.id));
     const first = el("td"); first.appendChild(btn); tr.appendChild(first);
-    tr.appendChild(el("td", (isResearched(l) || isVerifiedDoc(l) ? "Recherchiert" : "Schnellversion") + (l.sourceType === "document" ? " · eigene Unterlage" : l.sourceType === "website" ? " · aus Website" : "")));
+    tr.appendChild(el("td", (isResearched(l) || isVerifiedDoc(l) ? researchedText(l) : "Schnellversion")
+      + (l.sourceType === "document" ? " · eigene Unterlage" : l.sourceType === "website" ? " · aus Website" : "")));
     tr.appendChild(el("td", `${seenCount(l, progress)} / ${stepsOf(l)}`));
     tr.appendChild(el("td", localDay(progress[l.id]?.lastVisit)));
     if (onDelete) { const td = el("td"); td.appendChild(trashBtn(el, l, onDelete)); tr.appendChild(td); }

@@ -2,7 +2,8 @@
 // Recherche-Auftrag an (Thema der Lektion als Blickwinkel, Titel des Abschnitts). Der Task schreibt daraus eine neue, belegte Unterlektion;
 // der Abschnitt selbst bleibt unverändert. Der Auftrag ersetzt keine Lektion, darum greift die Sperre «eigene Abzweigungen» hier nicht.
 import { effectiveStatus } from "./queue.js";
-import { isResearched, SECTION_KEY, branchProven, branchLevel, proves, validateLesson } from "./schema.js";
+import { isResearched, SECTION_KEY, branchProven, branchLevel, proves, validateLesson, stepClaimLevel } from "./schema.js";
+import { newRule } from "./claims.js";
 import { independentCount } from "./source-trust.js";
 import { hideFocused } from "./tabs.js";
 import { isAsked, oneLine, FIX_PREFIX as FIX } from "./ask-context.js";
@@ -69,6 +70,7 @@ export const answerCheckOf = (raw) => {
   if (!raw?.answerCheck || !Object.hasOwn(VERDICTS, String(raw.answerCheck.verdict)) || !isResearched(raw)) return null;
   const sub = validateLesson(raw).lesson, c = sub.answerCheck && isResearched(sub) ? sub.answerCheck : null;
   if (!c || !WEAKER[c.verdict]) return c;
+  if (newRule(sub)) return stepClaimLevel(sub, 0) === "ok" ? c : { ...c, verdict: WEAKER[c.verdict], single: true }; // neue Regel: Aussagen der Antwort (A6)
   const all = (Array.isArray(sub.sources) ? sub.sources : []).filter((s) => proves(s, sub) && s.check !== true), marked = all.some((s) => Array.isArray(s.supports)); // trägt keine Quelle supports (ältere Unterlektion), zählen alle
   if (independentCount(marked ? all.filter((s) => Array.isArray(s.supports) && s.supports.includes(1)) : all) >= 2) return c;
   return { ...c, verdict: WEAKER[c.verdict], single: true };

@@ -1,0 +1,169 @@
+// Gegenprüfung als eigener geplanter Task (Entscheid Guy, 24.12.2026): Die Recherche schreibt Aussagen mit Belegstelle, aber ohne "checked".
+// Ein zweiter Task prüft jede Aussage in einem neuen Durchgang ohne den Entwurf (task/crosscheck-prompt.md). Erst dann zeigt die App «belegt».
+// Diese Datei merkt Lektionen nach neuer Regel ohne Gegenprüfung in crosscheck/{lessonId} vor und startet den Task.
+import { newRule } from "./claims.js";
+import { setTrustOn } from "./renew-policy.js";
+import { MAX_TRIES, judged } from "./crosscheck-apply.js";
+
+export const CROSS_ID = /^trig_[A-Za-z0-9]{6,64}$/;
+export const CROSS_KEY = "wandtafel.crossTask";
+const AT_KEY = "wandtafel.crossAt"; // letzter Startversuch, je Gerät gespeichert (B5): auch nach dem Neuladen höchstens alle 10 Minuten
+const GUARD = 600000; // höchstens alle 10 Minuten ein Start: ein Lauf prüft mehrere Lektionen
+// Solange etwas wartet: alle 30 Sekunden nachsehen, ob das Ergebnis da ist (der Task schreibt nur in crosscheck; vor der Probe 24.12.2026 alle 3 Minuten)
+// Startet der Task nicht oder kommt er nicht voran, wieder alle 3 Minuten; verborgen nie (Prüfung PR 289, W4)
+const POLL = 30000, SLOW = 180000;
+
+// Zustand für die Anzeige an der Aussage (B5, W5): "off" = kein Task eingetragen oder bestätigt, "failed" = Start gescheitert oder der Task
+// kommt nicht voran, sonst "on". Lektionen, bei denen die Gegenprüfung aufgegeben hat, zeigen das an der Aussage ("gaveUp").
+let shown = "on";
+const gaveUp = new Set();
+export const crossState = (lessonId) => (lessonId && gaveUp.has(lessonId) ? "gaveUp" : shown);
+
+// Braucht die Lektion die Gegenprüfung? Neue Regel, recherchiert, mit einer Aussage ohne Urteil (auch «nicht erreichbar»).
+export const needsCheck = (l) => newRule(l) && l?.status === "researched"
+  && (Array.isArray(l.steps) ? l.steps : []).some((s) => (Array.isArray(s?.claims) ? s.claims : []).some((c) => c && typeof c === "object" && !judged(c)));
+// Heute in UTC wie der Task (W3), einen Tag Toleranz für die Uhr des Geräts
+const dayUtc = (ms) => new Date(ms + 86400000).toISOString().slice(0, 10);
+const STALE = 45 * 60000; // ein Eintrag «working» gilt nach 45 Minuten als liegen geblieben (wie im Auftrag)
+const IDLE_KEY = "wandtafel.crossIdle", MAX_IDLE = 3; // Starts ohne Fortschritt (W2): danach kein Start mehr bis «Jetzt prüfen»
+
+// store: getCrossTask, saveCrossTask, markCrossCheck, listCrossChecks, applyCrossCheck, setCrossCheck, dropCrossCheck. win: Fenster (localStorage).
+// Sicherheit wie beim Recherche-Task (Prüfung 6): Die ID steht in der Datenbank, dorthin könnte ein manipulierter Task schreiben.
+// Gestartet wird nur eine ID, die dieses Gerät eingetragen oder bestätigt hat. Ohne Speicher (Fehler) gilt die ID aus der Datenbank.
+// onChange: Anzeige der offenen Lektion und der Karte nachführen, wenn sich der Zustand der Gegenprüfung ändert (läuft, aus, gescheitert, aufgegeben)
+export function createCrossCheck({ mcp, store, win, now, state = null, lessons = () => state?.lessons, 
+  onChange = () => { state?.current?.crossFresh?.(); state?.mapFresh?.(); },
+  task = { server: "Claude Code Remote", tool: "fire_trigger" }, timeoutMs = 20000,
+  timers = { set: (f, ms) => setTimeout(f, ms), clear: (x) => clearTimeout(x) } }) {
+  let id = "", on = false, busy = null, status = "idle", problems = 0;
+  const storage = (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+  const stored = () => { try { const v = Number(storage?.getItem(AT_KEY)); return Number.isFinite(v) && v > 0 ? v : -Infinity; } catch { return -Infinity; } };
+  let firedAt = stored();
+  const fired = () => { firedAt = now(); try { storage?.setItem(AT_KEY, String(firedAt)); } catch { /* ohne Speicher */ } };
+  const kept = () => { try { return storage ? storage.getItem(CROSS_KEY) : undefined; } catch { return undefined; } };
+  const confirm = (v) => { try { storage?.setItem(CROSS_KEY, v || "-"); } catch { /* ohne Speicher */ } };
+  // Erste Nutzung: noch nichts gemerkt → die aktuelle ID still übernehmen. Nach dem Leeren steht "-": dann muss man bestätigen.
+  const trusted = () => { const k = kept(); if (k === undefined) return true; if (k === null && id) { confirm(id); return true; } return k === id; };
+  const load = async () => {
+    try { id = await store.getCrossTask(); } catch { /* bekannter Stand */ }
+    try { on = (await store.getCrossOn?.()) === true; } catch { /* bekannter Stand */ }
+    setTrustOn(on); return id;
+  };
+  // Schalter (Entscheid Guy, 24.12.2026): aus = kein Start, kein Vormerken; die Recherche läuft wie bisher
+  async function setOn(v) {
+    await store.saveCrossOn(v === true); on = v === true; setTrustOn(on);
+    if (on) update(false);
+    return on;
+  }
+  async function save(v) {
+    const next = CROSS_ID.test(String(v ?? "").trim()) ? String(v).trim() : "";
+    await store.saveCrossTask(next); id = next; confirm(next); return next;
+  }
+  async function start(force = false) {
+    await load();
+    if (!id) return "no_task";
+    if (!trusted()) return "task_changed";
+    if (!mcp) return "no_mcp";
+    if (!force && now() - firedAt < GUARD) return "recent";
+    fired(); // jeder Versuch zählt, auch ein gescheiterter (B5): sonst startet jedes Laden neu
+    let timer;
+    const limit = new Promise((_, rej) => { timer = setTimeout(() => rej({ code: "server_unavailable" }), timeoutMs); });
+    try { await Promise.race([mcp.callTool(task.server, task.tool, { trigger_id: id }), limit]); return "started"; }
+    catch { return "failed"; }
+    finally { clearTimeout(timer); }
+  }
+  // Starts ohne Fortschritt (W2): Stand der Einträge beim letzten Start; ist er beim nächsten gleich, hat der Lauf nichts getan
+  const idle = () => { try { const v = JSON.parse(storage?.getItem(IDLE_KEY) ?? "null"); return v && typeof v === "object" ? v : { key: "", n: 0 }; }
+    catch { return { key: "", n: 0 }; } };
+  const setIdle = (v) => { try { storage?.setItem(IDLE_KEY, JSON.stringify(v)); } catch { /* ohne Speicher */ } };
+  const keyOf = (list) => JSON.stringify(list.map((e) => [e?.id, e?.status, e?.tries ?? 0, e?.createdAt ?? ""]).sort());
+  // Ergebnisse eintragen, Einträge ohne Lektion entfernen, nicht erreichbare Quellen und ungültige Ergebnisse bis MAX_TRIES erneut versuchen (B5, B7, W1, W2)
+  async function settle(list, have) {
+    let waiting = 0, due = 0, applied = false; problems = 0; gaveUp.clear();
+    const t = now(), today = dayUtc(t);
+    const again = async (lid, tries) => { // neuer Versuch, oder aufgeben; nichts mehr zu prüfen → Eintrag weg
+      if (tries + 1 >= MAX_TRIES) { await store.setCrossCheck(lid, { status: "gave_up" }); problems++; gaveUp.add(lid); return; }
+      const m = await store.markCrossCheck(lid, { again: true, tries: tries + 1 });
+      if (m) { waiting++; due++; } else await store.dropCrossCheck(lid);
+    };
+    for (const e of list) {
+      const lid = e?.id;
+      try {
+        // Fehlt die Lektion nur in der Liste (Laden gescheitert), bleibt der Eintrag (W4): gelöscht wird nur, wenn sie wirklich fehlt
+        if (!have.has(lid)) { if (!(await store.hasLesson(lid))) await store.dropCrossCheck(lid); continue; }
+        const tries = Number.isInteger(e.tries) && e.tries >= 0 ? e.tries : 0;
+        if (e.status === "done") {
+          const r = await store.applyCrossCheck(lid, today); if (Number.isInteger(r?.open)) applied = true;
+          if (r?.changed) { const m = await store.markCrossCheck(lid, { again: true }); if (m) { waiting++; due++; } else await store.dropCrossCheck(lid); }
+          else if (r?.invalid || r?.open) await again(lid, tries); // ungültiges Ergebnis zählt als Versuch (W1)
+          else await store.dropCrossCheck(lid);
+        } else if (e.status === "error") await again(lid, tries);
+        else if (e.status === "gave_up") { // neu recherchiert oder bearbeitet: neu vormerken (W5); nichts mehr offen: weg
+          const m = await store.markCrossCheck(lid, { again: true, ifChanged: true });
+          if (m) { waiting++; due++; } else if (m === null) await store.dropCrossCheck(lid); else { problems++; gaveUp.add(lid); }
+        } else if (e.status === "working") { waiting++; if (!(Date.parse(e.startedAt) > t - STALE)) due++; } // läuft gerade: kein neuer Start (W2)
+        else { waiting++; due++; }
+      } catch { waiting++; } // Lesen oder Schreiben gescheitert: beim nächsten Mal
+    }
+    // Eigene Schreibvorgänge kommen nicht sicher als Abgleich an: einmal nachlesen, damit das Ergebnis in der Lektion erscheint (W3)
+    if (applied) store.pollWatchers?.()?.catch?.(() => {});
+    return { waiting, due };
+  }
+  async function run(force = false) {
+    if (!store?.ready) return "none";
+    await load();
+    if (!on) { shown = "off"; status = "off"; return "off"; }
+    const all = lessons() ?? [], have = new Set(all.map((l) => l.id));
+    const list = await store.listCrossChecks().catch(() => null);
+    if (!list) { poll(SLOW); return "failed"; }
+    let { waiting, due } = await settle(list, have);
+    const known = new Set(list.map((e) => e.id));
+    for (const l of all.filter(needsCheck)) if (!known.has(l.id) && (await store.markCrossCheck(l.id).catch(() => null))) { waiting++; due++; }
+    await load();
+    shown = !id || !trusted() ? "off" : "on";
+    if (!waiting) { status = problems ? "error" : "idle"; setIdle({ key: "", n: 0 }); return "none"; }
+    poll(shown === "off" ? SLOW : POLL);
+    if (!due) { status = problems ? "error" : "waiting"; return "running"; }
+    // Kommt der Task nicht voran (gleicher Stand wie beim letzten Start), höchstens MAX_IDLE Starts, dann sichtbar gescheitert (W2, W5)
+    const now0 = await store.listCrossChecks().catch(() => list), key = keyOf(now0), last = idle();
+    if (!force && last.key === key && last.n >= MAX_IDLE) { status = "failed"; shown = shown === "on" ? "failed" : shown; poll(SLOW); return "stalled"; }
+    const r = await start(force);
+    if (r === "started") setIdle({ key, n: force || last.key !== key ? 1 : last.n + 1 });
+    status = r === "started" || r === "recent" ? (problems ? "error" : "waiting") : r === "failed" || r === "no_mcp" ? "failed" : "off";
+    if (status === "failed" && shown === "on") shown = "failed";
+    if (status === "failed") poll(SLOW);
+    return r;
+  }
+  let polling = null, asleep = false, told = "";
+  const doc = win?.document, hidden = () => doc?.visibilityState === "hidden";
+  doc?.addEventListener?.("visibilitychange", () => { if (asleep && !hidden()) { asleep = false; update(false); } });
+  function tell() {
+    const s = JSON.stringify([on, shown, [...gaveUp].sort()]); if (s === told) return;
+    told = s; try { onChange(); } catch { /* nur Anzeige */ }
+  }
+  function poll(ms) {
+    timers.clear(polling); asleep = false;
+    polling = timers.set(() => { polling = null; if (hidden()) asleep = true; else update(false); }, ms); polling?.unref?.();
+  }
+  // Nach jedem neuen Stand der Lektionen oder der Warteschlange aufrufen; Fehler halten die App nie auf.
+  // Die Lektion kann kurz nach dem Eintrag der Warteschlange ankommen: einmal nach 15 s nachsehen.
+  const update = (again = true, force = false) => {
+    if (again) { const t = setTimeout(() => update(false), 15000); t?.unref?.(); }
+    if (!busy) busy = run(force).catch(() => "failed").finally(() => { busy = null; tell(); });
+    return busy;
+  };
+  // «Nochmals» (B5): gescheiterte Einträge neu vormerken und sofort starten, auch innerhalb der 10 Minuten
+  async function retry() {
+    const list = (await store.listCrossChecks().catch(() => [])) ?? [];
+    for (const e of list) if (e.status === "error" || e.status === "gave_up") {
+      const m = await store.markCrossCheck(e.id, { again: true }).catch(() => undefined);
+      if (m === null) await store.dropCrossCheck(e.id).catch(() => {}); // nichts mehr zu prüfen
+    }
+    setIdle({ key: "", n: 0 });
+    if (busy) await busy;
+    return update(false, true);
+  }
+  return { update, retry, load, save, setOn, isOn: () => on,
+    confirm, trusted, taskId: () => id, known: () => kept() ?? "", status: () => status, problems: () => problems,
+    pending: () => (lessons() ?? []).filter(needsCheck).length };
+}

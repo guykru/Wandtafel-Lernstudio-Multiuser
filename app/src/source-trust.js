@@ -204,11 +204,16 @@ function workKey(u) {
 }
 // «medium.com/@alice» und «alice.medium.com» sind dieselbe Autorin
 const atName = (u) => { try { return /^\/@([a-z0-9_-]{1,60})(?:\/|$)/i.exec(new URL(String(u)).pathname)?.[1].toLowerCase() ?? ""; } catch { return ""; } };
-const siteKey = (u) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host.replace(/^([a-z0-9-]+\.blogspot)\..+$/, "$1.com") /* Länderendungen leiten auf denselben Blog um */ : ALIAS[site] ?? ADMIN.exec(site)?.[1] ?? site}`; };
+// Bundesämter unter admin.ch zählen je Amt (Entscheid Guy, 23.12.2026): «bag.admin.ch» und «bfs.admin.ch» sind zwei Herausgeber.
+// Nur nach neuer Regel und nicht bei umstrittenen Themen (Prüfung PR 285, A5): alte Lektionen zählen wie bisher.
+const office = (u, site, on) => (on && site === "admin.ch" ? hostOf(u).replace(/^www\./, "").split(".").slice(-3).join(".") : site);
+// Portale der Verwaltung (admin.ch, news.admin.ch) geben meist die Mitteilung eines Amts wieder: kein eigenes Amt
+const PORTAL = /^(?:www\.|news\.)?admin\.ch$/;
+const siteKey = (u, on = false) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host.replace(/^([a-z0-9-]+\.blogspot)\..+$/, "$1.com") /* Länderendungen leiten auf denselben Blog um */ : ALIAS[site] ?? ADMIN.exec(site)?.[1] ?? office(u, site, on)}`; };
 // Schlüssel einer Adresse: die Arbeit (bei einer Sammelstelle statt des Herausgebers) und der Herausgeber. null: keine gültige Seite.
-function addressKeys(url) {
+function addressKeys(url, offices = false) {
   const u = innermost(url); if (u === null) return null;
-  const site = siteKey(u); if (!site) return null;
+  const site = siteKey(u, offices); if (!site) return null;
   const work = workKey(u), host = hostOf(u).replace(/^www\./, ""), hub = !!work && (WORK_HOSTS.includes(host) || host.endsWith("ncbi.nlm.nih.gov"));
   return [...(work ? [work] : []), ...(hub ? [] : [site])];
 }
@@ -302,14 +307,27 @@ export function originOf(s) {
   const own = agencyOfSite(siteOf(s?.url));
   return own ? `agency:${own.id}` : "";
 }
+// Autorin oder Autor als Schlüssel: Nachname und erste Initiale («Drake, C.», «Christopher Drake» → «drake c»).
+// Umlaute wie ihre Umschrift (Müller = Mueller), Akzente ohne Zeichen; «Meier A» = «Meier, A.» (Prüfung PR 285, B9)
+const latin = (t) => t.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/\p{M}/gu, "");
+const authorKey = (a) => { const t = latin(fold(a)).replace(/[^\p{L}\s,'-]/gu, " ").replace(/\s+/g, " ").trim(); if (!t) return "";
+  const w = t.split(" "), initLast = !t.includes(",") && w.length > 1 && w.at(-1).length === 1;
+  const [fam, giv] = t.includes(",") ? t.split(",").map((x) => x.trim()) : initLast ? [w.slice(0, -1).join(" "), w.at(-1)] : [w.at(-1), w.slice(0, -1).join(" ")];
+  return fam && fam.length >= 2 ? `author:${fam}${giv ? ` ${giv[0]}` : ""}` : ""; };
+const authorKeys = (list) => (Array.isArray(list) ? list.slice(0, 2).map(authorKey).filter(Boolean) : []);
 // Wie viele voneinander unabhängige Quellen: Zwei Quellen hängen zusammen, wenn sie denselben Herausgeber oder denselben Ursprung haben,
 // auch über Ketten. Der Ursprung kann nur verbinden, nie trennen: Zwei Seiten eines Hauses bleiben eine Quelle, was immer "origin" sagt.
 // Gesperrte Quellen und Quellen ohne gültige Adresse zählen nicht.
-export function independentCount(list) {
-  const items = (Array.isArray(list) ? list : []).map((s) => {
+// offices: Ämter unter admin.ch einzeln (neue Regel); ein Portal zählt dann nicht neben einem Amt.
+export function independentCount(list, { offices = false } = {}) {
+  const all = Array.isArray(list) ? list : [], admin = (s) => /(?:^|\.)admin\.ch$/.test(hostOf(s?.url ?? ""));
+  const anyOffice = offices && all.some((s) => admin(s) && !PORTAL.test(hostOf(s.url)));
+  const items = all.map((s) => {
     if (!s || typeof s !== "object" || s.blocked === true) return null;
-    const address = addressKeys(s.url); if (!address) return null;
+    if (anyOffice && admin(s) && PORTAL.test(hostOf(s.url))) return null;
+    const address = addressKeys(s.url, offices); if (!address) return null;
     const keys = new Set([...address, ...originKeys(s)]), own = agencyOfSite(siteOf(s.url)); if (own) keys.add(`agency:${own.id}`);
+    for (const a of authorKeys(s.authors)) keys.add(a); // dieselbe Erst- oder Letztautorin: nicht unabhängig (23.12.2026)
     return { keys, url: fold(s.url) };
   }).filter(Boolean);
   // Die Studie selbst auf der Seite des Verlags: Ihre Adresse trägt meist das Ende der DOI («…/bmj.g7015»), nicht die ganze DOI.
@@ -356,7 +374,9 @@ export const contestedTopic = (...texts) => texts.some((x) => { if (typeof x !==
 
 // Ampel je Quelle: "high" (Hersteller, Wissenschaft), "mid" (Fachblog, Redaktion, ohne Angabe), "none" (zählt nicht als Beleg).
 // Die eigene Vertrauensliste zählt «wie ein renommierter Fachblog», also "mid" mit dem Zusatz «deine Vertrauensliste» (Prüfung 7: vorher "high").
-export const sourceLevel = (s) => (s?.blocked ? "none" : s?.kind === "vendor" || s?.kind === "science" ? "high" : "mid");
+// Seit 23.12.2026: eine Einzelstudie oder ein Preprint ist "mid" (die Art der Evidenz zählt, nicht nur «Wissenschaft»).
+export const sourceLevel = (s) => (s?.blocked ? "none" : ["study", "preprint"].includes(s?.grade) ? "mid"
+  : s?.kind === "vendor" || s?.kind === "science" ? "high" : "mid");
 export const LEVEL_TEXT = { high: "Glaubwürdigkeit hoch", mid: "Glaubwürdigkeit mittel", none: "zählt nicht als Beleg" };
 
 // Protokoll der ausgeschlossenen Quellen: fremder Text aus dem Task, bereinigt. Höchstens 20 Einträge; der Grund ist eine feste Kennung.

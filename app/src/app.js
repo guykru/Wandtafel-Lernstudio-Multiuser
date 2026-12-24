@@ -2,8 +2,8 @@
 import { validateLesson, imageAssetIds } from "./schema.js";
 import { createVoice } from "./voice.js"; import { createStore, profileOf } from "./store.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
-import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
-import { createDictation } from "./ask.js";
+import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js"; import { learnableCards } from "./refuted.js";
+import { createDictation } from "./ask.js"; import { createCrossCheck } from "./crosscheck-run.js"; import { bareSteps } from "./claims.js";
 import { effectiveStatus, drainStatus, queueLabel } from "./queue.js";
 import { createDrain, joinMessage } from "./queue-drain.js";
 import { createQueueRunner, runText } from "./queue-run.js"; import { createScheduler } from "./task-schedule.js";
@@ -261,7 +261,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const canon = (v) => (Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
-  const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
+  const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(bareSteps(l.steps)))}`; // ohne Aussagen: Gegenprüfung ist keine neue Fassung (B1)
   const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.noClaim ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null, l.excluded ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
@@ -273,7 +273,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Karten der Lektion, dazu Karten aus ihren Befehlen (ausser es gibt schon eine Karte mit diesem Befehl als Antwort).
   const baseCardsOf = (lesson) => { const base = Array.isArray(lesson?.cards) ? lesson.cards : [], backs = new Set(base.map((c) => String(c?.back?.text ?? c?.back ?? "").trim()));
     return [...base, ...commandCards(lesson).filter((c) => !backs.has(c.back.text))]; }; // auch der Karten-Editor rechnet damit (Ausblenden, Duplikate)
-  const cardsOf = (lesson, id = lesson?.id) => mergeCards(baseCardsOf(lesson), state.extras[id], languageOf(lesson));
+  const cardsOf = (lesson, id = lesson?.id) => learnableCards(mergeCards(baseCardsOf(lesson), state.extras[id], languageOf(lesson)), lesson); // W7: pausiert
   async function changeExtras(id, fn) {
     const next = store.ready ? await store.changeExtras(id, fn) : cleanExtras(fn(extrasOf(id)));
     state.extras = { ...state.extras, [id]: next };
@@ -372,6 +372,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); };
   const settingsCtx = { lock, where, showCards: () => showCards(), openLesson, changeExtras, freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, usage };
+  const crossCheck = createCrossCheck({ mcp, store, win, now: () => now().getTime(), state }); settingsCtx.crossCheck = crossCheck;
   let settingsOpen = 0; // zählt jedes Öffnen und jeden Wechsel der Ansicht
   async function showSettings() {
     const my = ++settingsOpen;
@@ -407,8 +408,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (routed) view.focus({ preventScroll: true }); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht, ohne dass die Seite springt
     routed = true;
   }
-  let routed = false;
-  view.setAttribute("tabindex", "-1");
+  let routed = false; view.setAttribute("tabindex", "-1");
   win.addEventListener("hashchange", route); navLinks.karte.addEventListener("click", () => { if (routed && where() === "#karte" && !mapView.active()) route(); }); // z. B. aus der laufenden Runde: gleiche Adresse, kein hashchange
 
   // ---------- Daten ----------
@@ -429,16 +429,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
   }
   if (!win.location.hash) { try { win.history.replaceState(null, "", where()); } catch { /* eingebettet ohne Verlauf */ } } // Zurück auf den ersten Eintrag zeigt wieder die Start-Ansicht (zehnte Prüfung, Nachbefund 6)
-  route();
+  route(); crossCheck.update();
 
   let watchWarned = false;
   function watchFailed() { if (watchWarned) return; watchWarned = true; bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." })); }
-  store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove(), onNew: newLessonNote(band, () => doc.getElementById("new-lessons-band")) }), watchFailed); createLiveRefresh({ store, doc, win }); // sparsames Nachlesen: neue Lektionen und erledigte Aufträge ohne Neuladen
+  store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove(), onNew: newLessonNote(band, () => doc.getElementById("new-lessons-band")) }), watchFailed); createLiveRefresh({ store, doc, win, state }); // sparsames Nachlesen, ohne Neuladen
   store.watchQueue((list) => {
     state.queue = list; usage.recordQueue(list); if (list.some((q) => q.status === "done" && ["url", "pdf", "research", "refresh"].includes(q.type) && !q.tidied)) store.tidyTaskLessons(list).catch(() => {}); // Verbrauchsanzeige; Website/PDF gleich aufräumen (Mittel 2)
     if (list.some((q) => q.status === "done" && (["check", "verify"].includes(q.type) || (q.type === "refresh" && q.result)))) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
-    drain.update();
+    drain.update(); crossCheck.update();
     state.current?.updateResearch?.(); state.taskBox?.refresh(); // Einstellungen → Recherche-Task: Zähler
     if (!staleTick && list.some((q) => q.status === "working")) { staleTick = setTimeout(stalePoll, 60000); staleTick?.unref?.(); }
   }, watchFailed);

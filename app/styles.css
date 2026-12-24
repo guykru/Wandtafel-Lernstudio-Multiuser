@@ -1314,6 +1314,8 @@ details.outdated-list [data-act="outdated-go"] { text-align: left; white-space: 
 svg.board .outdated-frame { fill: none; stroke: var(--outdated); stroke-width: 2; stroke-dasharray: 7 5; }
 svg.board text.outdated-note { fill: var(--outdated); font-size: 22px; }
 svg.map .node .old-mark rect { fill: var(--board-dark); stroke: var(--outdated); stroke-width: 1; stroke-dasharray: 3 2; }
+svg.map .node .check-mark rect { fill: var(--board-dark); stroke: var(--chalk-dim); stroke-width: 1; }
+svg.map .node .check-mark text { fill: var(--chalk-dim); font-family: system-ui, sans-serif; }
 svg.map .node .old-mark text { fill: var(--outdated); font-family: system-ui, sans-serif; font-size: 12px; }
 .verify-dialog { border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; margin: 8px 0; }
 .verify-dialog h3 { margin: 0 0 8px; color: var(--accent); }
@@ -1373,7 +1375,7 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.quick > rect:not(.bar) { stroke-dasharray: 5 4; stroke: var(--chalk-dim); stroke-width: 1.5; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.researched > rect:not(.bar) { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] svg.map .node text { font-size: 15px; font-weight: 600; }
-:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] svg.map .node .old-mark text { font-weight: 400; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] svg.map .node :is(.old-mark, .check-mark) text { font-weight: 400; }
 /* Zustände nach der Grundregel wiederholen (sonst gewinnt sie: Nachbefund der Prüfung) */
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.hit > rect:not(.bar) { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.picked > rect:not(.bar) { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
@@ -1664,6 +1666,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .card-bars i.now { background: var(--accent); }
 .flashcard { position: relative; display: flex; flex-direction: column; border: 1.5px solid color-mix(in srgb, var(--chalk) 55%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--chalk) 5%, var(--board)); box-shadow: 0 10px 24px rgba(0, 0, 0, .22); }
 .flashcard .card { border: 0; background: transparent; border-radius: 16px; min-height: 190px; padding: 6px 30px 20px; }
+.flashcard .card-doubt { margin: 0 30px 16px; } .selftest .card-doubt { margin: 4px 0 8px; } /* Prüfung PR 287, W7 */
 .flashcard .card:focus-visible { outline-offset: -4px; }
 .card-top { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 8px 10px 0 18px; }
 .card-side { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--chalk-dim); }
@@ -1900,7 +1903,9 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 :root.focus-mode .frame > .lesson-meta { display: none; }
 :root[data-theme] .lesson-meta > .badge.researched { --icon: var(--lh-check); background: transparent; color: #9BD48A; border-color: color-mix(in srgb, #9BD48A 50%, transparent); }
 :root[data-theme="paper"] .lesson-meta > .badge.researched { color: #2E7D32; border-color: color-mix(in srgb, #2E7D32 45%, transparent); }
+:root[data-theme] .lesson-meta > .badge.researched.pending { color: var(--chalk-dim); border-color: color-mix(in srgb, var(--line) 50%, transparent); } /* offene Aussagen: neutral, ohne Haken */
 .lesson-meta > .badge.researched::before { content: ""; width: 13px; height: 13px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.lesson-meta > .badge.researched.pending::before { content: none; }
 .lesson-info.lesson-meta > .pill:not(.warn) { border: 0; padding: 0; border-radius: 0; font-size: 14px; color: var(--chalk-dim); }
 .lesson-info.lesson-meta > .pill:not(.warn) + .pill:not(.warn)::before { content: "·"; content: "·" / ""; margin-right: 10px; opacity: 0.6; }
 .lesson-info.lesson-meta > .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
@@ -1952,11 +1957,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .src-cred > i:nth-of-type(1) { height: 40%; } .src-cred > i:nth-of-type(2) { height: 70%; } .src-cred > i:nth-of-type(3) { height: 100%; }
 .src-cred-high > i, .src-cred-mid > i:nth-of-type(-n+2) { background: var(--chalk); border-color: var(--chalk); }
 .src-cred-none > i { border-style: dashed; opacity: 0.6; }
-/* Farbe wie der Balken oben (12.12.2026): grün belegt, gelb unsicher, rot nicht belegt; Zahl der gefüllten Balken = Glaubwürdigkeit, Text bleibt für Vorleseprogramme */
-.src-cred[data-st] { --c: var(--trust-ok); width: 18px; height: 14px; }
-.src-cred[data-st="unsure"] { --c: var(--trust-unsure); } .src-cred[data-st="open"] { --c: var(--warn); }
-.src-cred[data-st] > i { border-color: var(--c); }
-.src-cred[data-st].src-cred-high > i, .src-cred[data-st].src-cred-mid > i:nth-of-type(-n+2) { background: var(--c); border-color: var(--c); }
+/* Seit 23.12.2026 neutral: die Balken zeigen nur die Glaubwürdigkeit der Quelle, die Ampel steht bei der Aussage (claims-view.js) */
 :is(.sources > ul, .sources > .links-panel > ul) > li > :is(a, span[translate="no"]) { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 600; color: var(--chalk); text-underline-offset: 3px; }
 :is(.sources > ul, .sources > .links-panel > ul) > li > a { text-decoration-color: color-mix(in srgb, var(--chalk) 35%, transparent); }
 :is(.sources > ul, .sources > .links-panel > ul) > li > a:hover { color: var(--accent); }
@@ -2482,3 +2483,35 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 #usage .cmp-table th, #usage .cmp-table td { white-space: normal; hyphens: auto; padding: 5px 6px; }
 @media (max-width: 599px) { #usage .cmp-table { font-size: 0.82rem; } #usage .cmp-table th, #usage .cmp-table td { padding: 5px 4px; } }
 #tier-compare, #tier-compare > * { min-width: 0; max-width: 100%; }
+
+/* Vertrauenslogik je Aussage (23.12.2026, Mockup «Kreide»): vier Stufen mit eigener Form und eigenem Wort, keine Bewegung */
+:root { --trust-new: #8EC5F0; } :root[data-theme="paper"] { --trust-new: #1F5F9E; }
+.trust-dot.trust-new { border: 2px dashed var(--trust-new); background: transparent; }
+.sources .src-levels .trust-dot.trust-new { background: repeating-linear-gradient(90deg, var(--trust-new) 0 3px, transparent 3px 5px); }
+.sources .src-levels .src-level-sum > .lv-new, .claims .lv-new { color: var(--trust-new); font-weight: 600; }
+.sources .src-rule { margin: 4px 0 8px; }
+.sources .src-crosscheck { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--chalk) 6%, transparent); }
+.sources .src-crosscheck > b { color: inherit; }
+.sources .src-meta > .src-tag.src-pre { color: var(--trust-new); }
+.claims { margin: 10px 0 0; border: 1px solid color-mix(in srgb, var(--chalk) 18%, transparent); border-radius: 10px; padding: 8px 12px; }
+.claims > summary { cursor: pointer; font-size: 14px; line-height: 1.6; }
+.claims .claim-sum > .lv-ok { color: var(--trust-ok); } .claims .claim-sum > .lv-unsure, .claims .lv-unsure { color: var(--trust-unsure); }
+.claims .claim-sum > .lv-open, .claims .lv-open { color: var(--warn); }
+.claims .claim-list { list-style: none; margin: 8px 0 0; padding: 0; }
+/* Zahl und Wort bleiben beim Umbruch zusammen (Prüfung PR 285, A7) */
+.claims .claim-sum > [class^="lv-"], .sources .src-level-sum > [class^="lv-"] { white-space: nowrap; }
+.claims .claim { display: grid; grid-template-columns: 1.4em 1fr; gap: 0 6px; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--chalk) 12%, transparent); }
+.claims .claim > .trust-dot { margin: 0.35em 0 0; width: 0.9em; height: 0.9em; }
+.claims .claim-text { margin: 0; font-size: 15px; }
+.claims .claim-why { margin: 2px 0 0; font-size: 13px; }
+.claims .claim-why > .lv-ok { color: var(--trust-ok); font-weight: 600; } .claims .claim-why > span:first-child { font-weight: 600; }
+.claims .claim-src > summary { cursor: pointer; font-size: 13px; margin-top: 4px; }
+.claims .claim-quote { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--trust-unsure); border-radius: 4px; background: color-mix(in srgb, var(--chalk) 6%, transparent); }
+.claims .claim-quote > p { margin: 0; overflow-wrap: anywhere; } .claims .claim-from { font-size: 12px; margin-top: 4px; }
+/* Stufe «in Prüfung» (Gegenprüfung als eigener Task, 24.12.2026): grauer, leerer Punkt; kein Urteil, nur Wartezustand */
+.trust-dot.trust-wait { border: 2px dotted var(--chalk-dim); background: transparent; }
+.sources .src-levels .trust-dot.trust-wait { background: repeating-linear-gradient(90deg, var(--chalk-dim) 0 2px, transparent 2px 4px); }
+.sources .src-levels .src-level-sum > .lv-wait, .claims .lv-wait { color: var(--chalk-dim); font-weight: 600; }
+.claims .claim-stale { color: var(--trust-unsure); }
+#set-cross { margin-top: 14px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--chalk) 18%, transparent); }
+#set-cross .cross-title { font-size: 15px; margin: 0 0 4px; }

@@ -165,12 +165,13 @@ test("Quelle «mittel» nutzt nicht den gelben Halbkreis der Ampel «unsicher» 
   reset();
 });
 
-test("Glaubwürdigkeits-Balken tragen die Farbe des schwächsten gestützten Schritts (Meldung Guy, 12.12.2026)", () => {
+// Seit der neuen Vertrauenslogik (Entscheid Guy, 23.12.2026): Balken neutral, die Ampel steht bei den Aussagen bzw. Schritten
+test("Glaubwürdigkeits-Balken sind neutral: keine Ampelfarbe des schwächsten Schritts mehr an der Quelle", () => {
   reset();
   const w = makeDom(), box = sourcesPart(mk(w.document), [{ title: "A", url: "https://a.ch/x", kind: "press", supports: [1] }, { title: "B", url: "https://b.ch/y", kind: "press", supports: [3] }], { steps: sampleLesson().steps, sourceType: "research" });
   const [a, b] = [...box.querySelectorAll("ul > li .src-cred")];
-  assert.equal(a.dataset.st, "unsure", "nur eine Quelle stützt Schritt 1: unsicher");
-  assert.ok(["unsure", "open", "ok"].includes(b.dataset.st));
+  assert.equal(a.dataset.st, undefined, "die Quelle bekommt kein Urteil des Schritts");
+  assert.equal(b.dataset.st, undefined);
   assert.ok(!box.querySelector(".src-level-sum .trust-dot.trust-ok")?.closest("li"), "Legende bleibt im Kopf");
   reset();
 });

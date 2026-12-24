@@ -202,7 +202,7 @@ test("Ganze Lektion: Task-Text kennt «Eigene Abschnitte behalten» und schützt
 });
 
 test("Ganze Lektion: alle neuen Texte haben eine englische Fassung", () => {
-  for (const t of [W_TITLE, W_SAFE, W_GO, W_DONE, W_PART, W_BACK, W_KEEP, W_BACK_DONE, W_BACK_PENDING, "belegt", "unsicher", "Eigener Abschnitt, von zwei unabhängigen Quellen belegt", "Eigener Abschnitt, nur eine Quelle", "Die Lektion hat unterwegs neue eigene Abschnitte bekommen und wird nicht ersetzt."])
+  for (const t of [W_TITLE, W_SAFE, W_GO, W_DONE, W_PART, W_BACK, W_KEEP, W_BACK_DONE, W_BACK_PENDING, "belegt", "unsicher", "Eigener Abschnitt, belegt", "Eigener Abschnitt, noch nicht alles belegt", "Die Lektion hat unterwegs neue eigene Abschnitte bekommen und wird nicht ersetzt."])
     assert.ok(EN.has(t), t);
   for (const t of [confirmText("1a, 2a"), doneText("1a, 2a"), missText("«X»")]) assert.ok(EN_PATTERNS.some(([re]) => re.test(t)), t);
 });
@@ -239,6 +239,7 @@ test("Prüfung: belegte Abschnitte → «Aktualisieren» mit Änderungsprüfung;
   t.$('[data-act="research"]').click(); await waitFor(() => t.$("#whole-confirm"));
   t.$('[data-act="whole-go"]').click();
   await waitFor(() => jobs(t.db).length === 1);
+  // Schalter «Gegenprüfung» aus (Standard, Entscheid Guy 24.12.2026): wie bisher zuerst nur prüfen; ein: einzeln neu nach neuer Regel
   assert.equal(jobs(t.db)[0].ifChanged, true);
 });
 

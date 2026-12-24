@@ -11,6 +11,7 @@ import { keepLang, lessonLang } from "./content-lang.js";
 import { createTabs } from "./tabs.js";
 import { markDue } from "./topbar.js"; import { gradesFor } from "./pico.js";
 import { orderVariants, frontsFor, memoNode, noteCardError, cardsPort } from "./ideen4-view.js"; // vierte Ideenrunde (16.12.2026)
+import { pauseCards, pausedText, PAUSED_MORE } from "./refuted.js"; import { mergeCards } from "./extras.js";
 import { variantsWanted, learn4Of, allowOwnVariants, moveLearn4Key, dropLearn4Key } from "./ideen4.js";
 
 export function showCards(ctx) {
@@ -88,7 +89,11 @@ export function showCards(ctx) {
   } }));
   // Die Überschrift bleibt für Vorleseprogramme «Karteikarten: Titel»; sichtbar steht «Karteikarten» klein darüber
   const head = h("div", { class: "cards-head" }, h("h2", { class: "hand" }, h("span", { class: "kicker", text: "Karteikarten" }), h("span", { class: "sr-only", text: ": " }), h("span", { class: "cards-title", translate: "no", text: lesson.title })), tabs.bar);
-  view.replaceChildren(dueAll, h("div", { class: "frame cards-frame" }, head, ...panels, h("div", { class: "cards-foot" }, editor, addNew)));
+  // Pausierte Karten (Prüfung PR 287, W7): sichtbar mit Grund, der Lernstand bleibt
+  const paused = pauseCards(mergeCards(baseCardsOf(lesson), state.extras?.[cur.id], ctx.languageOf?.(lesson) ?? "de"), lesson).paused;
+  const pausedNote = paused.length ? h("p", { class: "note cards-paused", role: "note" }, h("span", { text: pausedText(paused.length) }), " ",
+    h("span", { text: PAUSED_MORE })) : null;
+  view.replaceChildren(dueAll, h("div", { class: "frame cards-frame" }, pausedNote, head, ...panels, h("div", { class: "cards-foot" }, editor, addNew)));
   for (const el of view.children) if (el !== dueAll) keepLang(el, lessonLang(lesson)); // Karten, schwierige Karten, Editor: Sprache der Lektion (Prüfung 16)
   const hasQuiz = !!renderQuiz(quizBox, lesson, { imageUrl });
   showTab("cards-quiz", hasQuiz); if (!hasQuiz) quizBox.remove(); // ohne Aufgaben kein «Zeig mir, wo»

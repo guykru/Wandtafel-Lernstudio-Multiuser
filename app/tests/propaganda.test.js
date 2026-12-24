@@ -162,7 +162,7 @@ test("Task-Text: Propaganda ausschliessen, Warnzeichen, eigene Listen, zwei unab
   assert.match(prompt, /staatlich gelenkte Propaganda-Medien/);
   for (const w of ["emotionale, abwertende oder alarmierende Sprache", "kein Impressum", "ohne nachprüfbare Primärquelle", "Kampagnen-Muster", "Advertorial"]) assert.ok(prompt.includes(w), w);
   assert.match(prompt, /Liste "avoid" des Eintrags/); assert.match(prompt, /Liste "trusted" des Eintrags/); assert.match(prompt, /"avoid" geht vor/);
-  assert.match(prompt, /Zwei unabhängige Belege/); assert.match(prompt, /"contested": true/); assert.match(prompt, /«unsicher»/);
+  assert.match(prompt, /Belegt \(Regel 24\.12\.2026\)/); assert.match(prompt, /"contested": true/); assert.match(prompt, /«eine Quelle»/);
   assert.match(prompt, /"excluded"/);
   for (const r of ["propaganda", "campaign", "ad", "emotional", "anonymous", "unsourced", "listed", "other"]) assert.ok(prompt.includes(`"${r}"`), r);
   assert.match(prompt, /du rufst wegen ihnen keine Seite ab/);

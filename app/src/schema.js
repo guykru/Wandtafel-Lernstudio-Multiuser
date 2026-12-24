@@ -1,5 +1,7 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
+import { cleanClaims, cleanCrossCheck, cleanGrade, cleanAuthors, claimSummary, claimLevel, stepLevelOf } from "./claims.js";
+import { newRule, TRUST_RULE, MAX_CLAIMS, claimOpts } from "./claims.js";
 import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin, independentCount } from "./source-trust.js";
 export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
 export const GRID = { cols: 6, rows: 4 };
@@ -589,7 +591,7 @@ export const moveSupports = (sources, map) => arr(sources).map((s) => {
 export const proves = (s, lesson) => isObj(s) && isProof(s) && !s.blocked && (s.check !== true || lesson?.sourceType === "document");
 export function coverage(lesson) {
   const sources = arr(lesson?.sources).filter(isObj);
-  if (!sources.some((s) => Array.isArray(s.supports) && proves(s, lesson))) return null; // nur Belege, die zählen, lösen die Zählung aus (Nachprüfung N1)
+  if (!newRule(lesson) && !sources.some((s) => Array.isArray(s.supports) && proves(s, lesson))) return null; // nur Belege, die zählen, lösen die Zählung aus (Nachprüfung N1)
   const hit = new Set(sources.filter((s) => proves(s, lesson)).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
   // eigene Unterlage: Schritte ohne Sachaussage («braucht keinen Beleg», 14.12.2026) zählen nicht mit, ausser eine Quelle belegt sie doch
   const free = lesson?.sourceType === "document" ? new Set(arr(lesson?.noClaim).filter((k) => Number.isInteger(k) && !hit.has(k)).map((k) => k - 1)) : new Set();
@@ -599,7 +601,30 @@ export function coverage(lesson) {
   if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open, free: [...free].sort((a, b) => a - b) }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel; free: ohne Beleg nötig (Index ab 0)
   // n zählt mit Ampel nur «belegt» (grün): die Kopfzeile nennt dieselbe Zahl wie die Ampel darunter (Prüfung 7); open bleibt «ohne jede Quelle»
   const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted); // jede Quelle zählt als eine, auch bei einem Thema, das nicht umstritten ist (Entscheid Guy, 11.12.2026)
+  if (newRule(lesson)) return claimCoverage(lesson, counted);
   return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels };
+}
+// Neue Regel (23.12.2026): die Ampel je Schritt kommt aus seinen Aussagen (claims.js), dazu die Summe je Stufe über alle gezählten Schritte.
+const claimProofs = (lesson) => arr(lesson?.sources).filter((s) => isObj(s) && proves(s, lesson) && s.check !== true);
+// Neue Regel: «ohne Beleg» (open) sind die Schritte ohne belegbare Aussage, auch wenn die Recherche kein "supports" schrieb
+// Gesprochener Text und «abgeschnitten» des Schritts dazu (Prüfung PR 285, A4)
+// Übersetzte Lektion (original): die Aussagen bleiben in der Sprache der Recherche, der Vergleich mit den Zeilen entfällt (B9)
+export const translatedClaims = (l) => !!l?.claimsLang && l.claimsLang !== (l.language === "en" ? "en" : "de");
+// übersetzt: ohne Vergleich mit den Zeilen, dafür höchstens «unsicher» (Prüfung PR 287, W6)
+export const stepOpts = (base, st, translated = false) => ({ ...base, lines: translated ? null : arr(st?.lines).map((l) => l?.text ?? "").join(" "),
+  more: st?.claimsMore === true, ...(translated ? { translated: true } : {}) });
+function claimCoverage(lesson, counted) {
+  const ok = claimProofs(lesson), base = claimOpts(lesson), steps = arr(lesson.steps), sum = { ok: 0, one: 0, new: 0, wait: 0, open: 0 };
+  let weak = 0;
+  const levels = counted.map((i) => { const c = arr(steps[i]?.claims), opts = stepOpts(base, steps[i], translatedClaims(lesson)), s = claimSummary(c, ok, opts);
+    for (const k in sum) sum[k] += s[k];
+    weak += c.filter((x) => ["tooStrong", "crossFail"].includes(claimLevel(x, ok, opts).why)).length; // von der Gegenprüfung nicht bestätigt
+    return { i, n: c.length, level: stepLevelOf(c, ok, opts), wait: s.wait > 0 }; });
+  const open = levels.filter((x) => x.level === "open").map((x) => x.i), done = sum.ok + sum.one + sum.new;
+  // Zahlen der Gegenprüfung aus den Aussagen selbst gezählt, nicht aus den Angaben des Tasks (Prüfung PR 285, A2); «entfernt» kann nur der Task wissen
+  const cc = base.cross ? lesson.crossCheck : null;
+  const cross = cc ? { at: cc.at, checked: done + weak, confirmed: done, weakened: weak, removed: cc.removed ?? 0, wait: sum.wait } : null;
+  return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels, claims: sum, rule: TRUST_RULE, cross };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
 // newAt: alte → neue Schrittnummer (ab 1); fällt beim Einlesen ein Schritt weg, wandert der Beleg mit (Prüfung 5.12.2026)
@@ -609,6 +634,10 @@ const withSupports = (lesson, raws, newAt = null) => ({ ...lesson, sources: less
   return sup !== undefined ? { ...s, supports: sup } : s;
 }) });
 
+// Vertrauenslogik je Aussage (23.12.2026, claims.js): Art der Evidenz, Behörde statt Hersteller, Erst- und Letztautor
+const sourceExtras = (s) => { const kind = ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "";
+  const grade = cleanGrade(s.grade, kind), authors = cleanAuthors(s.authors);
+  return { ...(grade ? { grade } : {}), ...(kind === "vendor" && s.authority === true ? { authority: true } : {}), ...(authors.length ? { authors } : {}) }; };
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
@@ -641,13 +670,18 @@ export function validateLesson(raw) {
       const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//i.test(s.url) && hostOf(s.url) && publicHttps(s.url) /* wie Belege: kein Benutzerteil, keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ ? s.url : "" /* auch HTTPS:// (Prüfung 5.12. Abend) */, blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
       return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: (!blocked || blockKind(url) === "own") /* eigene Sperrliste: die Art bleibt gespeichert, falls die Adresse wieder freigegeben wird; angezeigt wird sie nicht */ && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}),
-        ...((o) => (o ? { origin: o } : {}))(cleanOrigin(s.origin)) /* Ursprung (Agentur, Pressemitteilung, Studie): dieselbe Meldung auf zwei Seiten zählt einmal (11.12.2026) */ };
+        ...((o) => (o ? { origin: o } : {}))(cleanOrigin(s.origin)) /* Ursprung (Agentur, Pressemitteilung, Studie): dieselbe Meldung zählt einmal (11.12.2026) */,
+        ...sourceExtras(s) };
     }),
     usedProfile: r.usedProfile === true,
     // Zielgruppe (zehnte Prüfung, 8.12.2026): im Modus «Kinder» entstandene Lektion; nur dieser eine feste Wert
     ...(r.audience === "kids" ? { audience: "kids" } : {}),
     // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema (Politik, Zeitgeschehen); gesprochene Aussagen mit nur einer Quelle als Angabe dieser Quelle
     ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
+    // Neue Vertrauenslogik (23.12.2026): vom Auftrag nach Regel 2 geschrieben, mit Ergebnis der Gegenprüfung; ohne: «nach alter Regel bewertet»
+    ...(r.trust === TRUST_RULE && r.sourceType === "research" && r.unverified !== true
+      ? { trust: TRUST_RULE, ...((c) => (c ? { crossCheck: c } : {}))(cleanCrossCheck(r.crossCheck)),
+        ...(["de", "en"].includes(r.claimsLang) && isObj(r.original) ? { claimsLang: r.claimsLang } : {}) } : {}), // nur mit übersetztem Original (W6)
     // Urteil der Recherche über die schnelle Antwort auf eine Frage (Unterlektion zu einem Abschnitt, 9.12.2026): fester Wert und ein Satz
     ...(isObj(r.answerCheck) && ["confirmed", "corrected", "partly", "open"].includes(r.answerCheck.verdict) && r.status === "researched" && r.unverified !== true ? { answerCheck: { verdict: r.answerCheck.verdict, note: cut(plain(typeof r.answerCheck.note === "string" ? r.answerCheck.note.replace(/\s+/g, " ") : "").trim(), 400) } } : {}),
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus KI-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
@@ -693,7 +727,7 @@ export function validateLesson(raw) {
   // (Abzweigungen dazwischen zählen nicht; Nachprüfung 11: sonst fielen beim Neueinlesen Pfeile und Elemente des Folgeschritts weg).
   let board = null, mainBoard = null, prevQ = null;
   // Vor dem Prüfen begrenzt (Prüfung 9): sonst kostet eine Datei mit tausenden weiterzeichnenden Schritten Minuten.
-  const rawSteps = arr(r.steps);
+  const rawSteps = arr(r.steps), claimUrls = new Set(base.sources.map((x) => x.url).filter(Boolean));
   if (rawSteps.length > MAX_STEPS) problems.push(`Zu viele Schritte, auf ${MAX_STEPS} gekürzt`);
   const mapped = rawSteps.slice(0, MAX.raw).map((s, i) => {
     // Weiterzeichnen hat eine Grenze: steht schon zu viel an der Tafel, beginnt der Schritt mit leerer Tafel.
@@ -703,6 +737,10 @@ export function validateLesson(raw) {
     const full = isObj(s) && s.builds === true && !!under && under.ids.size >= MAX.board;
     if (full) problems.push(`Schritt ${i + 1}: Tafel voll, beginnt neu`);
     const st = cleanStep(s, i, problems, isObj(s) && s.builds === true && !full ? under : null, lang);
+    const claims = st && !st.image && isObj(s) ? cleanClaims(s.claims, claimUrls) : [];
+    if (claims.length) st.claims = claims; // Aussagen mit Belegstelle (23.12.2026)
+    const over = claims.length >= MAX_CLAIMS && (s.claimsMore === true || cleanClaims(s.claims, claimUrls, MAX_CLAIMS + 1).length > MAX_CLAIMS);
+    if (over) st.claimsMore = true; // abgeschnitten: höchstens «unsicher» (bleibt beim nächsten Einlesen)
     if (st && !st.image) {
       const own = st.scene.elements;
       board = {
@@ -729,7 +767,12 @@ export function validateLesson(raw) {
 }
 // Eigener Abschnitt (Abzweigung) nach «Ganze Lektion gründlich recherchieren» (i ab 0): "ok" = belegt (zwei voneinander unabhängige Quellen, wie bei jedem
 // Schritt; Entscheid Guy, 11.12.2026), "unsure" = nur eine unabhängige Quelle, "" = keine Quelle oder kein eigener Abschnitt (Prüfung 12.12.2026: vorher genügte eine).
+// Ampel eines Schritts nach neuer Regel (aus seinen Aussagen), für Unterlektionen und Abzweigungen
+export const stepClaimLevel = (lesson, i) => { const st = arr(lesson?.steps)[i];
+  return stepLevelOf(arr(st?.claims), claimProofs(lesson), stepOpts(claimOpts(lesson), st, translatedClaims(lesson))); };
 export const branchLevel = (lesson, i) => { if (!arr(lesson?.steps)[i]?.branch || !isResearched(lesson)) return "";
+  if (newRule(lesson)) { const lv = stepClaimLevel(lesson, i);
+    return lv === "open" ? "" : lv; }
   const n = independentCount(arr(lesson.sources).slice(0, 30).filter((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1))); return n >= 2 ? "ok" : n ? "unsure" : ""; };
 export const branchProven = (lesson, i) => branchLevel(lesson, i) === "ok";
 // Kennung je eigenem Abschnitt (wie branchKey): mit ihr lässt sich prüfen, ob nach einer Neufassung jeder Abschnitt noch da ist.

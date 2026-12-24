@@ -3,6 +3,7 @@
 // Welcher Schritt der neuen Fassung entspricht welchem der alten? Gesucht über Titel und Abzweigung (Kennung, sonst Frage);
 // gleiche Schritte der Reihe nach. null: den Schritt gibt es nicht mehr.
 import { confirmText } from "./renew-policy.js";
+import { crossKey, putCross, crossDone, judgedCount, checkMark } from "./cross-live.js"; import { refutedClaims } from "./refuted.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
 const stepKey = (s) => `${s?.branch ? (s.branch.id ? `#${s.branch.id}` : `?${s.branch.question ?? ""}`) : ""}\u0001${s?.title ?? ""}\u0001${s?.image?.assetId ?? ""}`; // Bild: Bildschritte heissen oft gleich («Bild», Prüfung 15)
 export function stepMap(oldSteps, newSteps) {
@@ -19,14 +20,16 @@ export function ownEdit(state, id) {
   let open = true;
   return (failed = false) => { if (!open) return; open = false; if (--e.n > 0) return; m.delete(id); if (failed && e.skipped) state.resync?.(); };
 }
-export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {}, onNew = () => {} }) {
+export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf: sideOnly,
+  stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {}, onNew = () => {} }) {
   const where = () => win.location.hash || "#karte";
+  const sideOf = (l) => sideOnly(l) + crossKey(l); // auch die Gegenprüfung (Probe 24.12.2026): vorher erschien ihr Ergebnis erst nach dem Neuladen
   // Je Lektions-Objekt nur einmal rechnen (Prüfung 5, L1): der Abgleich liefert für unveränderte Lektionen dasselbe Objekt wieder (store.js, watch).
   const once = (fn) => { const memo = new WeakMap(); return (l) => { if (!l || typeof l !== "object") return fn(l); let v = memo.get(l); if (v === undefined) { v = fn(l); memo.set(l, v); } return v; }; };
   const signature = once(signatureOf);
   // Was die Wandtafel von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
   // Auch Art, Prüfstand und «nicht belegt» (Rahmen, Symbol, «N veraltet», Legende; Prüfung 5, F1).
-  const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
+  const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", checkMark(l) ? 1 : 0, isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
     hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
   const mapKey = (list) => list.map(nodeKey).join("\u0002");
   let lastKey = null, edgeTick = null, first = true;
@@ -35,7 +38,16 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   store.trackVersions?.((id) => state.signatures.get(id));
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge
   const hashOf = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
+  // Offene Lektion am selben Schritt neu aufbauen; aufgeklappte Aussagen und Quellen und die Stelle auf der Seite bleiben
+  const rebuild = (open, flash) => {
+    const at = open.player?.position?.().index ?? open.startAt, doc = win.document, y = win.scrollY;
+    const kept = ["details.claims", "#sources"].filter((q) => doc?.querySelector(q)?.open);
+    stopCurrent({ keepDictation: true }); Object.assign(open, { player: null, play: false, startAt: at, flash }); showLesson();
+    for (const q of kept) { const el = doc.querySelector(q); if (el) el.open = true; }
+    if (y > 0) win.scrollTo?.({ top: y, behavior: "instant" });
+  };
   state.resync = () => run(state.lessons);
+  state.mapFresh = () => { if (mapView.active()) mapView.refresh(); }; // Zustand der Gegenprüfung geändert (crosscheck-run.js)
   return run;
   function run(list) {
     const quiet = first && state.signatures.size === 0; first = false; // Erstladen gescheitert: der erste Abgleich bringt alles, das ist nichts Neues
@@ -61,23 +73,38 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
       if (open && old === sig && !state.importing && !grown && !open.freshSwap && state.busy?.get(l.id)?.kind !== "translate") { // eine eben übersetzte Fassung zeigt lesson-translate.js selbst; // wartet eine neue Fassung, gehören die neuen Angaben zu ihr, nicht in die alte
-        const fresh = validateLesson(l).lesson;
-        const ownGuide = !!open.guideSaving && sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideOf(open.lesson); // die eigene Anleitung wird gerade gespeichert
-        if (sideOf(fresh) !== sideOf(open.lesson) && !ownGuide) {
+        const fresh = validateLesson(l).lesson, saved = open.draft?.original ?? open.lesson;
+        // Aussagen immer gegen die gespeicherte Fassung vergleichen: ein offener Entwurf hat mehr Schritte (Prüfung PR 289, K1)
+        const sideNow = sideOnly(open.lesson) + crossKey(saved);
+        const ownGuide = !!open.guideSaving && sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideNow; // die eigene Anleitung wird gerade gespeichert
+        if (sideOf(fresh) !== sideNow && !ownGuide) {
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
           // Nur die Anleitung «In der Praxis» ist neu (in einem anderen Fenster erzeugt): das ist keine Prüfung.
-          const onlyGuide = sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideOf(open.lesson);
+          const onlyGuide = sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideNow;
           const plain = (list) => JSON.stringify((list ?? []).map(({ hidden, ...x }) => x)); // Stellen ohne das Ausblenden
           const verified = fresh.verifiedAt !== (open.lesson.verifiedAt ?? "") || canonOf(fresh.verifyTerms) !== canonOf(open.lesson.verifyTerms ?? []) || plain(fresh.outdated) !== plain(open.lesson.outdated) || canonOf(fresh.noClaim ?? []) !== canonOf(open.lesson.noClaim ?? []); // auch eine Neuprüfung am selben Tag mit denselben Begriffen // eine neue Prüfung der Unterlage, kein blosses Ausblenden
-          const onlyHidden = !verified && sideOf({ ...fresh, outdated: open.lesson.outdated }) === sideOf(open.lesson); // ein Hinweis wurde in einem anderen Fenster aus- oder eingeblendet
-          const onlyReason = sideOf({ ...fresh, changedReason: open.lesson.changedReason }) === sideOf(open.lesson); // nur der Grund der Neufassung kam dazu (Punkt 1): still neu zeichnen
+          const onlyHidden = !verified && sideOf({ ...fresh, outdated: open.lesson.outdated }) === sideNow; // ein Hinweis wurde in einem anderen Fenster aus- oder eingeblendet
+          const onlyReason = sideOf({ ...fresh, changedReason: open.lesson.changedReason }) === sideNow; // nur der Grund der Neufassung kam dazu (Punkt 1): still neu zeichnen
           const confirmed = !!fresh.confirmedAt && fresh.confirmedAt !== (open.lesson.confirmedAt ?? ""); // Änderungsprüfung: unverändert (4.12.2026)
           const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, noClaim: fresh.noClaim, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms, confirmedAt: fresh.confirmedAt, changedReason: fresh.changedReason, excluded: fresh.excluded }; // excluded: das Protokoll «Quellen ausgeschlossen» (Prüfung 7)
-          const put = (t) => { Object.assign(t, side); if (side.excluded === undefined) delete t.excluded; if (side.noClaim === undefined) delete t.noClaim; }; // kein Feld «undefined» in die Datenbank
+          const cross = crossKey(fresh) !== crossKey(saved), had = judgedCount(saved), bad = JSON.stringify(refutedClaims(open.lesson));
+          const onlyCross = cross && sideOnly({ ...fresh, sources: open.lesson.sources }) === sideOnly(open.lesson);
+          const put = (t) => { Object.assign(t, side); if (cross) putCross(t, fresh, t === saved ? null : open.draft);
+            if (side.excluded === undefined) delete t.excluded; if (side.noClaim === undefined) delete t.noClaim; }; // kein Feld «undefined» in die Datenbank
           put(open.lesson);
-          if (open.draft?.original && open.draft.original !== open.lesson) put(open.draft.original); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
-          const done = onlyHidden || onlyReason ? "" : confirmed ? confirmText(fresh) : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
-          if (where() === "#lektion") {
+          if (saved !== open.lesson) put(saved); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
+          const done = onlyCross ? crossDone(fresh, had)
+            : onlyHidden || onlyReason ? "" : confirmed ? confirmText(fresh) : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
+          if (cross && where() === "#lektion") open.crossFresh?.();
+          if (onlyCross && where() === "#lektion" && open.crossFresh) {
+            if (done) open.notice?.(done);
+            // Neu nicht belegt (oder wieder belegt): der Hinweis-Satz am Schritt (W7) kommt mit dem Neuaufbau, sobald es niemanden stört
+            if (JSON.stringify(refutedClaims(open.lesson)) !== bad && !open.onIdle) {
+              open.onIdle = () => { // ein verworfener Entwurf ist eine neue Ansicht mit demselben Auftrag
+                const cur = state.current; open.onIdle = null; if (cur?.id === l.id) { cur.onIdle = null; rebuild(cur, done); } };
+              open.tryIdle?.();
+            }
+          } else if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
             // Prüfung «unverändert»: an der Lektion ändert sich nichts Sichtbares – der Knopf «Trotzdem neu schreiben» erscheint gleich, ohne Neuaufbau.
             if (open.canRefresh?.() === false) { if (confirmed && open.offerRewrite) open.offerRewrite(done); else if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
