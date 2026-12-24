@@ -6,7 +6,7 @@ import { stepLabel, mainCount } from "./branch-view.js";
 import { isProof } from "./schema.js";
 import { hostOf } from "./lesson-links.js";
 import { cleanQuiz } from "./extras.js";
-import { needsCheck } from "./crosscheck-run.js"; import { judgedCount, claimCount, openCount } from "./cross-live.js";
+import { unjudged } from "./crosscheck-run.js"; import { judgedCount, claimCount, openCount } from "./cross-live.js";
 
 export const SHARE_FORMAT = "wandtafel-lektion", SHARE_VERSION = 1;
 const IMAGE_DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -80,7 +80,7 @@ function badgeOf(lesson, L, nSources) {
   if (lesson?.status === "researched") { // offene Aussagen: die Datei sagt es (Entscheid Guy, 24.12.2026)
     const done = judgedCount(lesson), part = () => L.partly.replace("{n}", done).replace("{m}", claimCount(lesson));
     const bad = openCount(lesson);
-    const word = !needsCheck(lesson) ? (bad ? L.unproven.replace("{n}", bad) : L.researched) : done ? part() : L.unchecked;
+    const word = !unjudged(lesson) ? (bad ? L.unproven.replace("{n}", bad) : L.researched) : done ? part() : L.unchecked;
     return nSources ? `${word} · ${L.sourcesN}: ${nSources}` : word;
   }
   return L.quick;

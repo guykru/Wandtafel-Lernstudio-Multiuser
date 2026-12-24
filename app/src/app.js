@@ -372,7 +372,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); };
   const settingsCtx = { lock, where, showCards: () => showCards(), openLesson, changeExtras, freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, usage };
-  const crossCheck = createCrossCheck({ mcp, store, win, now: () => now().getTime(), state }); settingsCtx.crossCheck = crossCheck;
+  const crossCheck = createCrossCheck({ mcp, store, win, now: () => now().getTime(), state }); settingsCtx.crossCheck = state.crossCheck = crossCheck;
   let settingsOpen = 0; // zählt jedes Öffnen und jeden Wechsel der Ansicht
   async function showSettings() {
     const my = ++settingsOpen;
@@ -388,7 +388,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   async function showFirma() { const my = ++settingsOpen; mapView.clear(); const { showCompany } = await import("./company-view.js"); if (my === settingsOpen && where() === "#firma") showCompany({ h, view, stopCurrent, downloads, lang: () => state.settings.uiLanguage }); } // Firmen-Modus (Vorführung)
   const picoCtx = { allLessons: visibleLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, lock, again: () => showPico() };
   async function showPico() { const my = ++settingsOpen; mapView.clear(); const { showPico: show } = await import("./pico-view.js"); if (my === settingsOpen && where() === "#kinder") show(picoCtx); } async function showGoalView() { const my = ++settingsOpen; mapView.clear(); const { showGoal } = await import("./goal-view.js"); if (my === settingsOpen && where() === "#ziel") await showGoal({ ...mapCtx, h, reviewAll, contentLanguage }); } // Kinder-Modus «Pico» (pico-view.js), lädt erst beim ersten Öffnen; Prüfungsziel (goal-view.js)
-
+  picoCtx.make = mapCtx; // neue Lektionen nach Picos Fragen (pico-more.js)
   // ---------- Routing ----------
   function route() {
     if (lock.guard(where().slice(1))) return; const name = where().slice(1), adopt = EXTRA_MODES.find(([m, , flag, v]) => v === name && state.settings[flag] === true && purposeOf(state.settings) !== m);

@@ -173,6 +173,10 @@ Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind 
 
 **Pro Tag** 3 (6–8), 5 (9–12) oder 7 (12–18) Fragen; danach «Heute geschafft». Pico fragt nur Lektionen, die im Modus «Kinder» entstanden sind (einfache Sprache, immer Schnellversion ohne Recherche und ohne Websuche); wer die übrigen Lektionen auch verwenden will, schaltet «Pico darf auch die übrigen Lektionen verwenden» ein.
 
+**Weiterlernen:** Sind die Fragen des Tages geschafft, fragt Pico «Was zeigst du mir als Nächstes?» und bietet die angefangene Lektion, Folgethemen und ein eigenes Thema an. Neue Lektionen entstehen nach dem Antippen, ohne Grenze am Tag; mit Eltern-Sperre steht nur die angefangene Lektion da.
+
+![Pico bietet nach den Fragen neue Themen an](docs/bilder/kinder-weiterlernen.png)
+
 **Drei Anpassungen**, einzeln wählbar und für alle offen (es wird nie nach einer Diagnose gefragt):
 
 - **Kurze Schritte:** kürzere Runde (2, 3 oder 5 Fragen), «noch … Fragen» immer sichtbar.

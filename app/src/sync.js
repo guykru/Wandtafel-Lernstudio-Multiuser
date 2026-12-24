@@ -3,6 +3,7 @@
 // Welcher Schritt der neuen Fassung entspricht welchem der alten? Gesucht über Titel und Abzweigung (Kennung, sonst Frage);
 // gleiche Schritte der Reihe nach. null: den Schritt gibt es nicht mehr.
 import { confirmText } from "./renew-policy.js";
+import { focusClaim } from "./report-view.js";
 import { crossKey, putCross, crossDone, judgedCount, checkMark } from "./cross-live.js"; import { refutedClaims } from "./refuted.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
 const stepKey = (s) => `${s?.branch ? (s.branch.id ? `#${s.branch.id}` : `?${s.branch.question ?? ""}`) : ""}\u0001${s?.title ?? ""}\u0001${s?.image?.assetId ?? ""}`; // Bild: Bildschritte heissen oft gleich («Bild», Prüfung 15)
@@ -41,9 +42,12 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   // Offene Lektion am selben Schritt neu aufbauen; aufgeklappte Aussagen und Quellen und die Stelle auf der Seite bleiben
   const rebuild = (open, flash) => {
     const at = open.player?.position?.().index ?? open.startAt, doc = win.document, y = win.scrollY;
+    flash = flash || doc?.getElementById("lesson-msg")?.textContent || ""; // z. B. «Gemeldet. …» bleibt stehen
+    const act = doc?.activeElement, inClaim = [...(doc?.querySelectorAll(".claim-list > .claim") ?? [])].findIndex((c) => c.contains(act));
     const kept = ["details.claims", "#sources"].filter((q) => doc?.querySelector(q)?.open);
     stopCurrent({ keepDictation: true }); Object.assign(open, { player: null, play: false, startAt: at, flash }); showLesson();
     for (const q of kept) { const el = doc.querySelector(q); if (el) el.open = true; }
+    if (inClaim >= 0) focusClaim(doc.querySelectorAll(".claim-list > .claim")[inClaim]); // der Fokus bleibt bei der Aussage
     if (y > 0) win.scrollTo?.({ top: y, behavior: "instant" });
   };
   state.resync = () => run(state.lessons);
@@ -87,13 +91,13 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           const onlyReason = sideOf({ ...fresh, changedReason: open.lesson.changedReason }) === sideNow; // nur der Grund der Neufassung kam dazu (Punkt 1): still neu zeichnen
           const confirmed = !!fresh.confirmedAt && fresh.confirmedAt !== (open.lesson.confirmedAt ?? ""); // Änderungsprüfung: unverändert (4.12.2026)
           const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, noClaim: fresh.noClaim, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms, confirmedAt: fresh.confirmedAt, changedReason: fresh.changedReason, excluded: fresh.excluded }; // excluded: das Protokoll «Quellen ausgeschlossen» (Prüfung 7)
-          const cross = crossKey(fresh) !== crossKey(saved), had = judgedCount(saved), bad = JSON.stringify(refutedClaims(open.lesson));
+          const cross = crossKey(fresh) !== crossKey(saved), had = judgedCount(saved), was = structuredClone(saved), bad = JSON.stringify(refutedClaims(open.lesson));
           const onlyCross = cross && sideOnly({ ...fresh, sources: open.lesson.sources }) === sideOnly(open.lesson);
           const put = (t) => { Object.assign(t, side); if (cross) putCross(t, fresh, t === saved ? null : open.draft);
             if (side.excluded === undefined) delete t.excluded; if (side.noClaim === undefined) delete t.noClaim; }; // kein Feld «undefined» in die Datenbank
           put(open.lesson);
           if (saved !== open.lesson) put(saved); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
-          const done = onlyCross ? crossDone(fresh, had)
+          const done = onlyCross ? crossDone(fresh, had, was)
             : onlyHidden || onlyReason ? "" : confirmed ? confirmText(fresh) : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (cross && where() === "#lektion") open.crossFresh?.();
           if (onlyCross && where() === "#lektion" && open.crossFresh) {

@@ -1,5 +1,6 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { openProfileQuiz } from "./profile-quiz-view.js";
+import { reportLog } from "./report-view.js";
 import { crossBox } from "./crosscheck-settings.js"; import { TRUST_TASK } from "./renew-policy.js";
 import { trustFields } from "./trust-settings.js"; import { setOwnLists, pendingLists, deviceLists, parseHosts, MAX_HOSTS } from "./source-trust.js";
 import { resetUse } from "./menu-tidy.js";
@@ -20,7 +21,7 @@ import { voiceChoice } from "./voice-choice.js";
 import { changedMarks } from "./settings-changed.js";
 import { segmentFor, settingsSearch, settingsSections } from "./settings-layout.js";
 import { purposeOf } from "./modes.js";
-import { cleanAge } from "./pico.js";
+import { cleanAge, cleanLikes, LIKES, MAX_LIKES } from "./pico.js";
 
 // Probehören der natürlichen Stimme in der Sprache neuer Lektionen, mit Fachbegriffen (6.12.2026)
 export const probeLine = (lang) => (lang === "en" ? { text: "The host pool distributes the sessions across the session hosts.", language: "en" } : { text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" });
@@ -149,6 +150,18 @@ export async function showSettings(ctx) {
   const kidsAllRow = h("label", { class: "check sub", id: "set-kids-all-row" }, kidsAll, h("span", {}, h("span", { text: "Pico darf auch die übrigen Lektionen verwenden" }), h("small", { text: "Sie sind nicht für Kinder geschrieben. Ohne diese Freigabe fragt Pico nur Lektionen, die im Modus «Kinder» entstanden sind." }), h("small", { id: "set-kids-all-note", text: "Was das Kind in diesen Lektionen früher beantwortet hat, steht in deinen Karteikarten und wird nicht in den Lernstand des Kindes kopiert." })));
   kidsAllRow.hidden = !kidsOn.checked; kidsOn.addEventListener("change", () => { kidsAllRow.hidden = !kidsOn.checked; });
   // Lernstand des Kindes (9.12.2026): eigener Stand (Standard) oder gemeinsam mit den Karteikarten der Erwachsenen
+  // Interessen des Kindes (24.12.2026): feste Liste, höchstens zwei; kein freier Text, damit nichts Fremdes in den Auftrag an die KI gelangt
+  const liked = cleanLikes(s.kidsLikes).split(",");
+  const likeBoxes = Object.keys(LIKES).map((k) => { const b = kidsBox(`set-like-${k}`, liked.includes(k)); b.value = k; return b; });
+  const readLikes = () => cleanLikes(likeBoxes.filter((b) => b.checked).map((b) => b.value).join());
+  const lockLikes = () => { const full = likeBoxes.filter((b) => b.checked).length >= MAX_LIKES; for (const b of likeBoxes) b.disabled = full && !b.checked; };
+  for (const b of likeBoxes) b.addEventListener("change", lockLikes);
+  lockLikes();
+  const likesBox = h("fieldset", { class: "sub kids-own", id: "set-kids-likes", "aria-describedby": "set-kids-likes-note" },
+    h("legend", { text: "Das mag das Kind (höchstens 2)" }),
+    h("div", { class: "kids-likes" }, ...likeBoxes.map((b) => h("label", { class: "check" }, b, h("span", { text: LIKES[b.value] })))),
+    h("p", { class: "meta", id: "set-kids-likes-note", text: "Beispiele in neuen Lektionen knüpfen daran an, wenn es sachlich passt. "
+      + "Die Auswahl geht dabei zusammen mit der Altersgruppe an die KI. «Gründlich recherchieren» verwendet sie nicht." }));
   const ownRadio = (id, on) => { const r = h("input", { id, type: "radio", name: "kids-own" }); r.checked = on; return r; };
   const kidsOwnOn = ownRadio("set-kids-own", s.kidsOwn !== false), kidsOwnOff = ownRadio("set-kids-shared", s.kidsOwn === false);
   const kidsOwnBox = h("fieldset", { class: "sub kids-own", id: "set-kids-own-box", "aria-describedby": "set-kids-own-note" }, h("legend", { text: "Lernstand des Kindes" }),
@@ -166,7 +179,11 @@ export async function showSettings(ctx) {
     h("p", { class: "meta sub", text: "Anpassungen, einzeln wählbar, für alle offen. Die Lernmethode (Abrufen in Abständen) bleibt für alle gleich." }),
     h("label", { class: "check sub" }, kidsShort, h("span", {}, h("span", { text: "Kurze Schritte" }), h("small", { text: "Kürzere Runde (2 statt 3, 3 statt 5, 5 statt 7 Fragen), «noch … Fragen» immer sichtbar" }))),
     h("label", { class: "check sub" }, kidsRead, h("span", {}, h("span", { text: "Lesehilfe" }), h("small", { text: "Fragen, Lösungen und Rückmeldungen werden in jeder Altersgruppe von selbst vorgelesen; mehr Abstand zwischen Buchstaben, Wörtern und Zeilen" }))),
-    h("label", { class: "check sub" }, kidsLiteral, h("span", {}, h("span", { text: "Ruhig und vorhersehbar" }), h("small", { text: "Wörtliche Sprache ohne Spielgeschichte, Ablauf vorab, Pico rät nicht. Kein Ton ohne Knopfdruck: das hat Vorrang vor der Lesehilfe" }))),
+    h("label", { class: "check sub" }, kidsLiteral, h("span", {}, h("span", { text: "Ruhig und vorhersehbar" }), h("small", {
+      text: "Wörtliche Sprache ohne Spielgeschichte, auch in neuen Lektionen. "
+        + "Die Sprachregel geht dabei an die KI. Ablauf zum Abhaken, genauer Tag der nächsten Frage, Pico rät nicht. "
+        + "Kein Ton ohne Knopfdruck: das hat Vorrang vor der Lesehilfe" }))),
+    likesBox,
     h("label", { class: "check", id: "set-company-row" }, companyBox, h("span", {}, h("strong", { text: "Firmen-Modus" }), h("span", { class: "meta", text: " Schalter «Firma» neben «Entdecken» und «Lernen»: Vorführung für Firmenkunden mit Beispieldaten (Behalten-Nachweis statt Teilnahme-Nachweis)." }))));
   const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false", "aria-describedby": "set-queue-task-hint" });
   const TASK_HINT = "Die ID beginnt mit trig_, danach 6 bis 64 Buchstaben oder Ziffern. Sie wird erst gespeichert, wenn sie stimmt.";
@@ -283,7 +300,9 @@ export async function showSettings(ctx) {
   // (sonst bliebe purpose stehen, kein Feld wäre gewählt, und beim Wiedereinschalten spränge die Kopfzeile ohne Klick; zehnte Prüfung)
   const extraOn = { kids: () => kidsOn.checked, company: () => companyBox.checked };
   const keptPurpose = () => { const p = state.settings.purpose ?? s.purpose; return extraOn[p] ? (extraOn[p]() ? p : "explore") : p; };
-  const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, kidsOwn: !kidsOwnOff.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked, kidsRead: kidsRead.checked, kidsShort: kidsShort.checked, queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
+  const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, kidsOwn: !kidsOwnOff.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked,
+    kidsLikes: readLikes(), kidsRead: kidsRead.checked, kidsShort: kidsShort.checked,
+    queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
     priorCheck: priorBox.checked, // Vorwissens-Check (vierte Ideenrunde)
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), predictOn: predictBox.checked, mnemonicOn: mnemonicBox.checked, roleLegend: legendBox.checked, ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", askResearch: ["off", "auto"].includes(askSel.value) ? askSel.value : "button", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear",
@@ -351,7 +370,7 @@ export async function showSettings(ctx) {
       translateBox.box, renewBox(ctx), extra));
   const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-task", "Recherche-Task"], ["set-sources", "Quellen"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
   // Gegenprüfung (24.12.2026): erst sichtbar, wenn der Recherche-Task den neuen Auftrag hat (Stufe 2); vorher hätte sie keine Wirkung
-  if (ctx.crossCheck && TRUST_TASK) form.querySelector("#set-task")?.append(crossBox(h, ctx.crossCheck));
+  if (ctx.crossCheck && TRUST_TASK) form.querySelector("#set-task")?.append(crossBox(h, ctx.crossCheck), reportLog(h, ctx));
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t, "data-target": id })));
   const page = h("div", { class: "frame settings-page" });
   const search = settingsSearch(h, { form, open: (id) => sections.openSection(id) });

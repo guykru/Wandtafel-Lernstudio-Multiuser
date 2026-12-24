@@ -62,10 +62,19 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       p.lang = l.language || "de"; // immer: die Seite selbst kann in einer anderen Sprache sein
       textEl.appendChild(p);
     });
-    if (step.warn) { // nur zum Lesen, nach den Sprechzeilen: die Nummern der Zeilen bleiben
-      const p = doc.createElement("p"); p.className = "step-warn meta"; p.lang = step.warnLang || "de"; p.textContent = step.warn; textEl.appendChild(p);
-    }
+    showWarn();
     return had;
+  }
+  // Hinweis «nicht belegt» oder «gemeldet»: nur zum Lesen, nach den Sprechzeilen (die Nummern der Zeilen bleiben).
+  // warns: neuer Stand aus der Ansicht; er ändert den laufenden Schritt nicht und kommt nie in die gespeicherte Lektion.
+  let warns = null;
+  function showWarn() {
+    const { warn = "", warnLang = "de" } = (warns ?? lesson.steps)[index] ?? {}, old = textEl.querySelector(".step-warn");
+    if (!warn) { old?.remove(); return; }
+    const p = old ?? textEl.ownerDocument.createElement("p");
+    p.className = "step-warn meta"; p.lang = warnLang;
+    if (p.textContent !== warn) p.textContent = warn;
+    if (!old) textEl.appendChild(p);
   }
   // Nach onStep: der Schritttitel steht dann schon (die Ansicht setzt den Fokus dorthin).
   let imageHadFocus = false, boardFocus = null;
@@ -280,6 +289,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (busy()) { ended = false; gap = true; onHold(index); return; }
       const again = heard; go(index + 1); if (again) through = true;
     },
+    warn(steps) { warns = steps; showWarn(); }, // steps: wie lesson.steps, mit warn und warnLang (refuted.js)
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
     isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)

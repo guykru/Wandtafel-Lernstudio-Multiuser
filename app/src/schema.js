@@ -618,8 +618,9 @@ function claimCoverage(lesson, counted) {
   let weak = 0, noHint = 0, noHintWait = 0;
   const levels = counted.map((i) => { const c = arr(steps[i]?.claims), opts = stepOpts(base, steps[i], translatedClaims(lesson)), s = claimSummary(c, ok, opts);
     for (const k in sum) sum[k] += s[k];
-    for (const x of c) { const why = claimLevel(x, ok, opts).why, no = x.cross === "weak" || x.cross === "notfound";
+    for (const x of c) { const why = claimLevel(x, ok, opts).why, no = !x.reported && (x.cross === "weak" || x.cross === "notfound");
       if (["tooStrong", "crossFail", "outranked"].includes(why) || (why === "nohint" && no)) weak++; // von der Gegenprüfung nicht bestätigt
+      else if (x.reported) noHintWait++; // gemeldet: noch zu prüfen
       // Fehlt «noch nicht erwiesen» im Satz, bleibt die Stufe «nicht belegt»; das Urteil der Gegenprüfung zählt trotzdem mit (Meldung Guy, 24.12.2026)
       else if (why === "nohint") { if (checkedOk(x, base.cross)) noHint++; else noHintWait++; } }
     return { i, n: c.length, level: stepLevelOf(c, ok, opts), wait: s.wait > 0 }; });

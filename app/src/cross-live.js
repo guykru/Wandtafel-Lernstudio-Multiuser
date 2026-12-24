@@ -1,8 +1,9 @@
 // Gegenprüfung ohne Neuladen (Probe 24.12.2026, Guy): Abzeichen, Aussagen und «Quellen» der offenen Lektion zeigen den neuen Stand an Ort und Stelle,
 // auch während der Wiedergabe. Aufgeklapptes bleibt offen, der Fokus geht nicht verloren.
 import { newRule } from "./claims.js";
-import { needsCheck, crossState } from "./crosscheck-run.js";
+import { unjudged, crossState } from "./crosscheck-run.js";
 import { isTrustOn } from "./renew-policy.js";
+import { focusClaim } from "./report-view.js";
 import { linkPanel } from "./lesson-head.js";
 import { judged } from "./crosscheck-apply.js";
 import { originalIndex } from "./branch-view.js";
@@ -12,7 +13,7 @@ export const CROSS_BUSY = "Recherchiert · Gegenprüfung läuft", CROSS_OPEN = "
 export const CROSS_DONE = "Die Gegenprüfung hat die Aussagen geprüft. Das Ergebnis steht bei den Aussagen.";
 export const CROSS_PART = "Die Gegenprüfung hat einen Teil der Aussagen geprüft. Der Rest ist noch offen.";
 // «Recherchiert» allein klang fertig, solange Aussagen noch auf die Gegenprüfung warten
-const openCheck = (l) => !["document", "website"].includes(l?.sourceType) && needsCheck(l);
+const openCheck = (l) => !["document", "website"].includes(l?.sourceType) && unjudged(l);
 // Nicht belegte Aussagen einer fertig geprüften Lektion, dieselbe Zahl wie im Kasten «Quellen» (Meldung Guy, 24.12.2026)
 export const openCount = (l) => (newRule(l) && l.status === "researched"
   && !["document", "website"].includes(l.sourceType) ? coverage(l).claims?.open ?? 0 : 0);
@@ -33,7 +34,10 @@ const claimsOf = (l) => (Array.isArray(l?.steps) ? l.steps : []).map((x) => x?.c
 export const judgedCount = (l) => claimsOf(l).flat().filter(judged).length;
 export const claimCount = (l) => claimsOf(l).flat().filter((c) => c && typeof c === "object").length;
 // Meldung nur, wenn neue Urteile dazukamen (before: Zahl der Urteile vorher; Prüfung PR 289, W2)
-export const crossDone = (lesson, before) => (judgedCount(lesson) <= before ? "" : needsCheck(lesson) ? CROSS_PART : CROSS_DONE);
+// und nicht, wenn nur eine Meldung zurückgenommen wurde (saved: Fassung vorher)
+const bareClaims = (l) => JSON.stringify(claimsOf(l).flat().map((c) => { const { reported: _, recheck: __, ...rest } = c ?? {}; return rest; }));
+export const crossDone = (lesson, before, saved = null) =>
+  (judgedCount(lesson) <= before || (saved && bareClaims(saved) === bareClaims(lesson)) ? "" : unjudged(lesson) ? CROSS_PART : CROSS_DONE);
 export const crossKey = (l) => JSON.stringify([l?.crossCheck ?? null, claimsOf(l)]);
 // Prüffelder in die offene Lektion übernehmen (gleiche Kennung = gleiche Schritte). draft: offener Entwurf in to; seine eingefügten Schritte
 // gibt es in from nicht, sie bekommen nie Aussagen (Prüfung PR 289, K1)
@@ -51,11 +55,13 @@ export const crossLive = ({ h, view, lesson, sources, show }) => () => {
   }
   const doc = view.ownerDocument, held = (el) => !!el && el.contains(doc.activeElement);
   const box = view.querySelector("details.claims"), items = () => [...(box?.querySelectorAll(".claim") ?? [])];
-  const had = held(box), open = items().map((c) => !!c.querySelector("details[open]"));
-  const inClaim = items().findIndex((c) => held(c.querySelector("details")));
+  const open = items().map((c) => !!c.querySelector("details[open]"));
+  const inClaim = items().findIndex(held), inDetails = items().some((c) => held(c.querySelector("details"))); // der Fokus bleibt bei seiner Aussage
   show();
   items().forEach((c, i) => { const d = c.querySelector("details"); if (d && open[i]) d.open = true; });
-  if (had && !held(box)) (items()[inClaim]?.querySelector("details summary") ?? box.querySelector("summary"))?.focus({ preventScroll: true });
+  const mine = items()[inClaim];
+  if (mine && !held(mine)) { const s = inDetails && mine.querySelector("details summary");
+    if (s) s.focus({ preventScroll: true }); else focusClaim(mine); }
   const old = view.querySelector("#sources"), panel = old?.querySelector(".links-panel");
   const fresh = panel && linkPanel(h, sources())?.querySelector(".links-panel");
   if (fresh) { const inside = held(panel); panel.replaceWith(fresh); if (inside) old.querySelector("summary")?.focus({ preventScroll: true }); }

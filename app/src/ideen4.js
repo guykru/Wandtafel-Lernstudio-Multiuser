@@ -458,6 +458,30 @@ export const moveLearn4Steps = (extras, map) =>
 // Ändert die Umrechnung überhaupt etwas? (sonst nichts schreiben)
 export const learn4Moves = (extras, map) => JSON.stringify(learn4Of(extras)) !== JSON.stringify(moveLearn4Steps(extras, map).learn4);
 
+// Zum Erklären einladen statt die Karte wörtlich zu stellen (Guy, 24.12.2026): Thema ist der Titel des Schritts, der zur gewussten Karte
+// passt. Seltene Wörter zählen mehr als solche, die in vielen Schritten stehen; kurze («a», «an», «dog») zählen mit, denn bei Sprachen sind
+// sie der Inhalt. Steht die Antwort wörtlich in einem Schritt, zählt das am meisten. Gesamtbild und Schluss (erster und letzter Schritt)
+// sind kein Thema. Ohne Treffer: null.
+const tokens = (t) => String(t).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+export function topicStep(card, lesson) {
+  const all = arr(lesson?.steps), steps = all.map((s, i) => ({ i, words: tokens([s?.title, ...arr(s?.lines).map((l) => textOf(l))].join(" ")) }));
+  const inner = steps.length > 3 ? steps.slice(1, -1) : steps;
+  const share = (hit) => { const n = inner.filter(hit).length; return n ? 1 / n : 0; };
+  const back = ` ${tokens(textOf(card?.back)).join(" ")} `, phrase = (s) => back.trim() !== "" && ` ${s.words.join(" ")} `.includes(back);
+  const mine = [...new Set(tokens(`${textOf(card?.front)} ${textOf(card?.back)}`))];
+  let best = null, top = 0;
+  for (const s of inner) {
+    const score = mine.reduce((sum, w) => sum + (s.words.includes(w) ? share((x) => x.words.includes(w)) : 0), 0) + (phrase(s) ? 3 * share(phrase) : 0);
+    if (score > top) { top = score; best = s.i; }
+  }
+  return best;
+}
+function talkAbout(card, lesson) {
+  const step = lesson.steps?.[topicStep(card, lesson)], title = String(lesson.title ?? "");
+  return { topic: String(step?.title ?? "").trim() || title, lesson: title, topicLang: lesson.language === "en" ? "en" : "de",
+    q: textOf(card.front), a: textOf(card.back), lang: card.front?.language === "en" ? "en" : "de", aLang: card.back?.language === "en" ? "en" : "de" };
+}
+
 // ---------- 6 Wochenblick für Eltern ----------
 // lessons: Lektionen mit Karten (kidsLessons), progress: Lernstand des Kindes. Gezählt wird jede Karte einmal (der Stand kennt nur die letzte Bewertung).
 // → { days, cards, sure: [Titel], ask: { q, a, lang } | null }. ask: eine Karte, die in den letzten 7 Tagen gewusst wurde, je Woche eine andere.
@@ -483,13 +507,13 @@ export function weekView(lessons, progress, now = new Date()) {
       }
       const ok = Date.parse(st.due ?? "") > t; // nach «nicht gewusst» ist die Karte sofort wieder fällig
       if (ok && st.box >= 3) sure.add(String(l.title ?? ""));
-      if (ok) known.push({ key: cardKey(c), q: textOf(c.front), a: textOf(c.back), lang: c.front?.language === "en" ? "en" : "de" });
+      if (ok) known.push({ key: cardKey(c), card: c, lesson: l });
     }
   }
-  // Die Gesprächsfrage bleibt die ganze Woche dieselbe, auch wenn weitere Karten dazukommen: kleinste Mischzahl aus Karte und Wochenbeginn
+  // Das Gesprächsthema bleibt die ganze Woche dasselbe, auch wenn weitere Karten dazukommen: kleinste Mischzahl aus Karte und Wochenbeginn
   const mix = (k) => ((parseInt(k.slice(2), 16) ^ Math.imul(Math.round(from / 3600000), 2654435761)) >>> 0) % 9973;
   const first = known.filter((x) => KEY.test(x.key)).sort((a, b) => mix(a.key) - mix(b.key) || a.key.localeCompare(b.key))[0];
-  const ask = first ? { q: first.q, a: first.a, lang: first.lang } : null;
+  const ask = first ? talkAbout(first.card, first.lesson) : null;
   return { days: days.size, cards, sure: [...sure].filter(Boolean).slice(0, 3), ask };
 }
 

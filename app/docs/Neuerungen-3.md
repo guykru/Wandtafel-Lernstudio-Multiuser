@@ -1877,3 +1877,62 @@ Mockups und Studien-Prüfung in den Projektdateien `ideen-bedienung/mockup/` und
 - **Testlauf mit PR 300** (Fusions-Lektion, 40 Aussagen, 5 Minuten): belegt 12 → 16, eine Quelle 21 → 20, nicht belegt 7 → 3, eine noch in Prüfung. Stichprobe der neuen Belegstellen an 3 Quellen stimmt.
 - **Fehler dabei:** «Das Blanket muss etwa einen Meter dick sein» fiel auf «nicht belegt», weil eine Studie zu einem einzelnen Stellarator «über 1,3 m reserviert». Das ist kein Widerspruch.
 - **Neu im Auftrag:** Ein Wert nur für eine bestimmte Anlage, Studie oder Planung weicht von einer allgemeinen Angabe nicht ab, ausser er zeigt, dass sie falsch ist. App unverändert.
+
+## «Pico ist neugierig»: weiterlernen nach den Fragen des Tages (PR 302, 24.12.2026)
+
+- **Anlass (Guy):** Kinder wollten nach Picos Fragen weiterlernen und wünschten mehr Lektionen. Nach der Tagesgrenze gab es nur einen Hinweis auf die Wandtafel. Mockup gezeigt, Entscheid per Karte: «Bauen, ohne Grenze».
+- **Neu:** Auswahl unter «Heute geschafft»: angefangene Lektion, bis zu vier Folgethemen (Feld `next`, reihum aus den angefangenen Lektionen für Kinder), eigenes Thema. Antippen erstellt die Kinder-Lektion, verbindet sie auf der Tafel und öffnet sie. Geht das Kind weg, springt die Ansicht nicht.
+- **Unverändert:** höchstens 3, 5 oder 7 Wiederholungsfragen am Tag; nur Schnellversion, keine Recherche.
+- **Schutz:** nur mit der festen Zielgruppe an die KI; mit Eltern-Sperre keine neuen Lektionen; Themen und Lektionen der Erwachsenen erscheinen nie. «Für Eltern» nennt den Verbrauch.
+- Dateien: `src/pico-more.js` (neu), `src/pico-view.js`, `src/app.js`, `src/i18n-en.js`, `styles.css`; Tests `tests/pico-neugierig.test.js`.
+- **«Für Eltern», gleicher PR:** Statt «Frag doch mal beim Essen» mit einer wörtlichen Karteikarte steht «Lass dir erklären: «Die Wörter a und an»» (Guy fand die Frage seltsam, Entscheid per Karte «Ja, ändern»). Thema ist der Titel des Schritts, der zu einer diese Woche gewussten Karte passt (`topicStep` in `src/ideen4.js`, ohne KI); passt keiner, der Titel der Lektion. Die Zuordnung ist eine Wort-Schätzung: bei der echten Englisch-Lektion stimmt sie bei 7 von 8 Karten. Der Nutzen des Gesprächs ist weiter nicht belegt.
+
+## Kinder-Modus fürs Autismus-Spektrum (24.12.2026)
+
+- **Anlass (Guy):** Kinder-Modus auch für Kinder im Spektrum nochmals anschauen, wissenschaftlich gestützt. Von fünf Vorschlägen vier gebaut (Entscheid Guy per Karte); weggelassen: dasselbe Wissen verschieden fragen.
+- **Wörtliche Lektionen:** «Ruhig und vorhersehbar» galt nur für Picos Fragen. Jetzt gilt es auch für neue Lektionen und die KI-Hilfen darin, unabhängig von «Klar strukturiert».
+- **Ablauf und Tag:** Mit derselben Einstellung steht der Ablauf zum Abhaken da und nach jeder Antwort der Tag, an dem die Frage frühestens wiederkommt (nur wenn die Antwort gespeichert ist).
+- **«Das mag das Kind»:** höchstens zwei Interessen aus einer festen Liste; die Auswahl geht beim Erstellen einer Lektion an die KI. Kein freier Text.
+- **Ehrlicher Spiegel (12–18):** Jede Sicherheitsstufe hat einen konkreten Satz.
+- **Unabhängige Prüfung (Fable 5.2, drei Prüfer, 24.12.2026):** nichts Schweres, kein Sicherheitsproblem. Behoben, je mit Test:
+  - «Sag am Anfang, was kommt» und «am Schluss, dass die Lektion fertig ist» stehen nur in den passenden Teilen des Auftrags, nie in kurzen Hilfen.
+  - Wörtliche Sprache schliesst «Als Geschichte» und «Mit Vergleich» aus. Interessen gehen nur in Aufträge, die eine Lektion schreiben.
+  - Der genannte Tag stimmt auch bei gemeinsamem Lernstand mit Prüfungsziel; «Vorlesen» liest ihn mit.
+  - Mit «Ruhig und vorhersehbar» startet eine bei Pico erstellte Lektion erst auf Knopfdruck; Schluss, Wand und Auswahl sind wörtlich.
+  - Eltern lesen, dass die Sprachregel an die KI geht. Belege genauer angegeben (Studie mit Erwachsenen, Ableitungen gekennzeichnet).
+- Belege, Reichweite und Grenzen: `docs/Kinder-Modus.md`. Tests: `tests/kinder-spektrum.test.js`.
+
+## «Fehler melden» an jeder Aussage (PR 303, 24.12.2026)
+
+Entscheid Guy (24.12.2026, per Karte «Ja, so bauen»), gebaut nach dem Mockup «Fehler melden». Bilder: Projektdateien `mockups/fehler-melden/umgesetzt/`.
+
+- **Knopf «Fehler melden»** bei jeder Aussage, auch bei «belegt». Formular: Art des Fehlers (Zahl oder Einheit, veraltet, Quelle sagt etwas anderes, anderes) und freiwilliger Text (höchstens 400 Zeichen).
+- **Sofort nach der Meldung:** Die Aussage steht auf «gemeldet · wird neu geprüft» und zählt als «nicht belegt». Karten und Selbsttest-Fragen dazu pausieren, der Lernstand bleibt. Unter dem Schritt steht ein Hinweis, auch mitten in einem angehaltenen Schritt.
+- **Gezielte Neuprüfung:** Der Task «Wandtafel Gegenprüfung» prüft genau diese Aussage an allen Quellen der Lektion. Geprüfte Aussagen anderer Lektionen mit derselben Quelle prüft er mit; ihre Stufe bleibt bis zum Ergebnis.
+- **Ergebnis:** Bestätigt die Quelle die Aussage, gilt sie wieder und trägt den Zusatz «gemeldet, an der Quelle bestätigt am …» (eine falsche Quelle bestätigt auch eine falsche Aussage). Sonst bleibt sie «nicht belegt». Ist keine Seite lesbar, bleibt sie «gemeldet».
+- **Fehlerprotokoll** (Einstellungen → Recherche-Task): Zahl der Meldungen, bestätigte Fehler, nicht bestätigte und offene, je Eintrag «Lektion öffnen».
+- **Gegenprüfung ausgeschaltet (Standard):** Die Meldung wirkt trotzdem sofort. Es startet nichts, die Aussage sagt das. Beim Einschalten holt die App die Prüfung nach.
+- **Zusätzlich zum Mockup:** «Meldung zurücknehmen», solange kein Ergebnis da ist.
+- **Abweichung vom Mockup:** Der Hinweis am Schritt wird nur gezeigt, nicht gesprochen (Entscheid Guy vom 24.12.2026: «nicht belegt» nie vorlesen).
+- **Grenzen:** Lektionen nach alter Regel haben keine Aussagen und darum keinen Knopf; ebenso der Modus «Kinder».
+- **Datenformat:** Aussage `reported { at, kind }`, `recheck` und `doubted`; Protokoll in `settings/reports` (höchstens 200, keine neue Datenbank-Regel). Der freie Text steht nur im Protokoll und im Eintrag `crosscheck/{id}`, nie in der Lektion.
+- Dateien: neu `src/reports.js`, `src/report-view.js`; geändert `src/app.js`, `src/cards-view.js`, `src/claims.js`, `src/claims-view.js`, `src/cross-live.js`, `src/crosscheck-apply.js`, `src/crosscheck-run.js`, `src/i18n-en.js`, `src/lesson-grow.js`, `src/lesson-view.js`, `src/player.js`, `src/refuted.js`, `src/schema.js`, `src/settings-view.js`, `src/share.js`, `src/store.js`, `src/sync.js`, `styles.css`, `task/build-crosscheck.js`, `task/crosscheck-prompt.md`.
+- Tests: `tests/fehler-melden.test.js`, `tests/sicherheit.test.js`; im Browser `tests/smoke/melden_bilder.cjs` (1280 und 390 Pixel, fünf Designs).
+
+### Probe nach dem Veröffentlichen (24.12.2026)
+
+- In der Lektion «Wie ein Fusionskraftwerk funktioniert» eine richtige Aussage gemeldet (ITER: 500 Megawatt aus 50 Megawatt), mit absichtlich falschem Hinweis («400 Megawatt»). Die Meldung schrieben die Funktionen der App, nicht der Knopf im Browser.
+- Der Task prüfte in rund 90 Sekunden nur diese Aussage, liess sich vom Hinweis nicht beirren, bestätigte sie an zwei ITER-Seiten und meldete eine abweichende Angabe der World Nuclear Association.
+- Ergebnis an einer Kopie der Daten eingetragen: wieder «belegt», Zusatz «gemeldet, an der Quelle bestätigt am …», die übrigen 39 Aussagen unverändert. In der echten Lektion trägt es die App beim nächsten Öffnen ein.
+- Nicht geprobt: eine wirklich falsche Aussage und das Mitprüfen anderer Lektionen (es gibt erst eine Lektion nach neuer Regel; beides nur in den Tests).
+
+### Unabhängige Prüfung von PR 303 (24.12.2026, Fable 5.2, drei Prüfer und Nachprüfung)
+
+Gebiete: Daten und Logik (D), Sicherheit, Auftrag und Texte (S), Bedienung im Browser (B). 25 Befunde, 0 hoch; Nachprüfung mit 7 Nachbefunden (1 mittel). Behoben mit Tests in `tests/fehler-melden.test.js`:
+
+- **Das Protokoll ist die Wahrheit (S-1, S-3, D-1 bis D-4, N-1, N-2):** Eine neue Recherche, ein Fenster mit altem Stand oder ein gleichzeitig eingetragenes Ergebnis heben eine Meldung nicht mehr still auf. Die App gleicht die Lektionen dem Protokoll an, auch bei ausgeschalteter Gegenprüfung. Kommt eine als falsch bestätigte Aussage zurück, gilt sie wieder als gemeldet.
+- **Aufräumen (S-5, S-8, D-5, D-6, N-4):** Zurücknehmen entfernt den Eintrag mit dem freien Text und die Vormerkungen in anderen Lektionen. Keine verworfenen Läufe mehr.
+- **Sicherheit (S-4, S-7, N-3):** Ungültige Meldefelder aus der Datenbank gelten nicht. Aus dem Text der Person kommt nie ein Wort in eine Frage an das Abruf-Werkzeug. Eine Sicherung bringt nur Meldungen zu ihren eigenen Lektionen mit, ohne freien Text.
+- **Protokoll (S-6, S-9, D-7, D-8, B-5, B-7):** Zustand nach der Stufe, die gilt; in der Sicherung enthalten; über 200 fallen zuerst erledigte weg; die neuesten zehn offen sichtbar.
+- **Bedienung (B-1 bis B-4, B-6, B-8):** Der Fokus bleibt bei der Aussage, auch beim Blättern. Beim Speichern steht «Wird gespeichert …». Ein Formular in einem anderen Schritt hält nichts auf.
+- **Bewusst offen (niedrig):** Melden zwei Fenster in derselben Sekunde je eine Aussage, kann eine Meldung fehlen (D-4, N-6). Lässt sich das Protokoll beim Speichern nicht lesen, kommt die Meldung erst beim nächsten Abgleich zurück (N-5). Baut sich die Lektion neu auf, geht der Text eines Formulars in einem anderen Schritt verloren (B, N-1).

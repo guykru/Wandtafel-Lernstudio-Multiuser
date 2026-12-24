@@ -4,12 +4,17 @@ import { claimLevel, claimSummary, newRule, staleCheck, claimOpts } from "./clai
 import { levelWords } from "./lesson-links.js";
 import { proves, stepOpts, translatedClaims } from "./schema.js";
 import { crossState } from "./crosscheck-run.js";
+import { claimReports } from "./report-view.js";
+import { warnedLesson } from "./refuted.js";
+import { kidsMode } from "./pico.js";
 
 const WHY = { review: "gesicherter Stand: Übersichtsarbeit", primary: "Primärquelle in eigener Sache", two: "zwei unabhängige Quellen",
   study: "Einzelstudie", single: "nur eine unabhängige Quelle", preprint: "Preprint, noch nicht begutachtet",
   tentative: "erste Befunde, noch nicht gesichert", noquote: "ohne Belegstelle",
   nosource: "ohne Quelle", nohint: "der Hinweis «noch nicht erwiesen» fehlt im Satz", unchecked: "wird an der Quelle gegengeprüft",
   contradicted: "eine gleich gute Quelle widerspricht",
+  // «Fehler melden» (24.12.2026)
+  reported: "wird neu geprüft", reportedOff: "die Gegenprüfung ist ausgeschaltet oder nicht eingerichtet (Einstellungen)",
   // Gegenprüfung (Prüfung PR 285, B3/B5): Urteil sichtbar an der Aussage; der Text der Lektion bleibt, wie er ist
   tooStrong: "die Quelle trägt die Aussage so nicht", crossFail: "an der Quelle nicht gefunden",
   outranked: "eine bessere Quelle sagt etwas anderes",
@@ -22,7 +27,9 @@ const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ""; }
 // Probe 24.12.2026: eine nicht bestätigte Aussage zeigt nie «gegengeprüft am» (die Belegstelle stammt dann aus der Recherche)
 const HELD_LESS = " · an der Seite gefunden, aber von einer besseren Quelle übertroffen";
 export const NOT_HELD = " · Belegstelle aus der Recherche, von der Gegenprüfung nicht bestätigt";
-export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = {}) {
+const RECHECK = " · wird nochmals geprüft, weil ihre Quelle in einer gemeldeten Aussage steht";
+// reports: melden und zurücknehmen (report-view.js) oder null (ohne Datenbank, Modus «Kinder»)
+export function claimsPart(h, lesson, { label = (i) => String(i + 1), today, reports = null } = {}) {
   const el = h("details", { class: "claims", hidden: "" });
   const on = newRule(lesson) && lesson.status === "researched";
   const proofs = (Array.isArray(lesson?.sources) ? lesson.sources : []).filter((s) => s && proves(s, lesson) && s.check !== true);
@@ -52,28 +59,40 @@ export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = 
     const words = levelWords(base.state), word = Object.fromEntries(words.map(([lv, w, cls]) => [lv, [w, cls]]));
     words.forEach(([lv, w, cls], k) => { if (k) line.append(h("span", { text: " · " }));
       line.append(dot(cls), h("span", { class: `lv-${cls}`, text: `${sum[lv]} ${w}` })); });
-    const items = claims.map((c) => { const r = claimLevel(c, proofs, opts), [w, cls] = word[r.level];
-      const quotes = (c.cites ?? []).map((x) => quote(c, x, r.level !== "wait")).filter(Boolean);
+    const keep = reports?.keepFocus(el), had = el.contains(el.ownerDocument.activeElement); // ein offenes Formular bleibt dasselbe Element, mit Text und Fokus
+    const items = claims.map((c, k) => { const r = claimLevel(c, proofs, opts), cls = word[r.level][1], w = c.reported ? "gemeldet" : word[r.level][0];
+      const quotes = (c.cites ?? []).map((x) => quote(c, x, r.level !== "wait" && !c.reported)).filter(Boolean);
       return h("li", { class: "claim", "data-level": r.level }, dot(cls, w), h("div", { class: "claim-body" },
-        h("p", { class: "claim-text", translate: "no", text: c.text }),
+        h("p", { class: "claim-text", id: `claim-text-${k}`, translate: "no", text: c.text }),
         h("p", { class: "claim-why meta" }, h("span", { class: `lv-${cls}`, text: w }), h("span", { text: " · " }), h("span", { text: WHY[r.why] ?? "" }),
           r.level === "ok" && staleCheck(c, { cloud: lesson.cloud === true, ...(today ? { today } : {}) })
-            ? h("span", { class: "claim-stale", text: ` · Stand vom ${fmt(c.checked)}` }) : null),
+            ? h("span", { class: "claim-stale", text: ` · Stand vom ${fmt(c.checked)}` }) : null,
+          c.doubted && !c.reported ? h("span", { text: ` · gemeldet, an der Quelle bestätigt am ${fmt(c.doubted)}` }) : null,
+          c.recheck === true && !c.reported ? h("span", { text: RECHECK }) : null),
         differs(c),
-        quotes.length ? h("details", { class: "claim-src" }, h("summary", { text: quotes.length === 1 ? "Belegstelle" : "Belegstellen" }), ...quotes)
-          : null)); });
+        h("div", { class: "claim-actions" },
+          quotes.length ? h("details", { class: "claim-src" }, h("summary", { text: quotes.length === 1 ? "Belegstelle" : "Belegstellen" }), ...quotes)
+            : null, reports?.button(c, i, k) ?? null),
+        reports?.form(c, i, k) ?? null)); });
     if (lesson.contested === true) line.append(h("span", { class: "claim-contested", text: " · Thema umstritten" })); // B9
     el.replaceChildren(h("summary", {}, h("span", { text: `Aussagen in Schritt ${label(i)}: ` }), line),
       items.length ? h("ul", { class: "claim-list" }, ...items) : h("p", { class: "meta", text: "Keine geprüfte Aussage in diesem Schritt." }));
-    el.hidden = false;
+    el.hidden = false; keep?.();
+    if (had && !el.contains(el.ownerDocument.activeElement)) el.querySelector("summary").focus({ preventScroll: true }); // beim Blättern nicht verlieren
   }
   return { el, step };
 }
 
 // Für die Lektionsansicht: bei einem offenen Entwurf zählt der gespeicherte Schritt (originalIndex), die Nummer wie in der Schrittliste.
-export function claimsFor(h, cur, lesson, { stepLabel, originalIndex, now = () => new Date() }) {
+export function claimsFor(h, cur, lesson, { stepLabel, originalIndex, now = () => new Date(), state = {}, store = null }) {
   const today = now().toISOString().slice(0, 10); // UTC wie der Task (W3)
   const label = (i) => stepLabel(lesson, cur.draft && i >= cur.draft.at ? i + cur.draft.n : i);
-  const part = claimsPart(h, cur.draft?.original ?? lesson, { label, today });
-  return { el: part.el, show: (i) => part.step(originalIndex(cur, i) ?? -1) };
+  // «Fehler melden» (24.12.2026): nicht ohne Datenbank und nicht im Modus «Kinder»
+  const api = store?.ready && !kidsMode(state.settings) ? state.crossCheck : null;
+  let at = 0; const saved = cur.draft?.original ?? lesson, redraw = () => show(at);
+  const reports = api ? claimReports(h, { api, lesson: saved, redraw, box: () => part.el, say: (t) => cur.notice?.(t),
+    pause: () => cur.player?.pause(), idle: () => cur.tryIdle?.() }) : null;
+  const part = claimsPart(h, saved, { label, today, reports }), show = (i) => { at = i; part.step(originalIndex(cur, i) ?? -1);
+    cur.player?.warn?.(warnedLesson(lesson).steps); }; // Hinweis am Schritt an Ort und Stelle, auch in der Pause
+  return { el: part.el, show, busy: () => reports?.busy() === true };
 }

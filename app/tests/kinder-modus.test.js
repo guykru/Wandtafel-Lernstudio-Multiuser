@@ -213,7 +213,7 @@ test("Unterschiedliche Bedürfnisse: wörtliche Sprache, alles vorlesen, kürzer
   assert.doesNotMatch(lit.$("#pico-say").textContent, /über Nacht|vergessen/);
   assert.match(lit.$("#pico-memory").textContent, /Wie gut du es weisst/);
   assert.match(lit.$(".pico-count").textContent, /Frage 1 von 3 · noch 2$/, "9–12 kurze Schritte: 3 statt 5");
-  assert.match(lit.$("#pico-plan").textContent, /Ablauf: 3 Fragen/);
+  assert.equal(lit.$$("#pico-plan li").length, 4, "3 Fragen und «Fertig für heute»");
   const { win, $ } = await boot({ settings: { kidsOn: true, purpose: "kids", kidsAge: "9-12" } });
   go(win, "#profil"); await waitFor(() => $("#set-kids-read"));
   for (const id of ["#set-kids-literal", "#set-kids-read", "#set-kids-short"]) assert.ok($("#set-modes").contains($(id)));
@@ -458,7 +458,7 @@ test("«Ruhig und vorhersehbar»: durchgehend wörtlich, Pico rät nicht, keine 
     assert.equal($(".pico-q2").textContent, "War deine Antwort richtig?");
     $('[data-act="pico-yes"]').click(); $('[data-act="pico-next"]').click();
   }
-  assert.match($(".pico-done").textContent, /Für heute bist du fertig/);
+  assert.match($(".pico-done").textContent, /Die Fragen für heute sind fertig/);
   const wall = $(".pico-wall");
   assert.doesNotMatch(wall.querySelector("h3").textContent, /Pico/);
   assert.doesNotMatch([...wall.querySelectorAll(".pico-tile, h3")].map((n) => n.textContent).join(" "), /Pico|wackel|hängt/);
@@ -603,8 +603,9 @@ test("Wochenblick für Eltern: Tage, Fragen, Neu sicher und eine Gesprächsfrage
   await waitFor(() => $("#pico-week"));
   assert.match($("#pico-week .week-sum").textContent, /An 2 Tagen geübt, 2 Fragen beantwortet/);
   assert.match($("#pico-week").textContent, /Neu sicher: Schmetterling/);
-  assert.match($("#pico-week .week-ask").textContent, /Frag doch mal beim Essen: «(Was schlüpft aus dem Ei\?|Was frisst die Raupe\?)»/);
-  assert.ok($("#pico-week .week-answer summary"), "Antwort zum Nachlesen");
+  assert.match($("#pico-week .week-ask").textContent, /^Lass dir erklären: «Schmetterling»$/, "kein Schritt passt: Titel der Lektion");
+  assert.match($("#pico-week .week-answer").textContent, /Was schlüpft aus dem Ei\? Eine Raupe|Was frisst die Raupe\? Blätter/);
+  assert.doesNotMatch($("#pico-week").textContent, /beim Essen/);
   const empty = await boot({ settings: { kidsOn: true, purpose: "kids", kidsAge: "6-8" } });
   await waitFor(() => empty.$("#pico-week"));
   assert.match(empty.$("#pico-week").textContent, /Diese Woche noch nicht geübt/);

@@ -2,8 +2,8 @@
 // Die App legt in crosscheck/{lessonId} nur die Aussagen ab (Text, Adressen, Belegstelle, Einstufung), nie die gesprochenen Zeilen.
 // Der Task liest nur diesen Eintrag und schreibt sein Urteil je Aussage in "result". Die App trägt es selbst ein: nur wenn Aussage und
 // Adresse noch dieselben sind (Fingerabdruck), nur in die Prüffelder, und Einstufungen nur nach unten. Der Text der Lektion bleibt unverändert.
-import { MAX_QUOTE, MAX_CLAIM, MAX_CLAIMS, MAX_CITES, CROSS_MARKS, clean } from "./claims.js";
-import { proves } from "./schema.js";
+import { MAX_QUOTE, MAX_CLAIM, MAX_CLAIMS, MAX_CITES, CROSS_MARKS, clean, reportOf, claimLevel, claimOpts } from "./claims.js";
+import { proves, stepOpts, translatedClaims } from "./schema.js";
 import { outranked } from "./crosscheck-rank.js";
 
 export const MAX_TRIES = 3; // so oft wird eine nicht erreichbare Quelle oder ein ungültiges Ergebnis erneut versucht
@@ -21,13 +21,19 @@ const bare = (u) => u.replace(/#:~:.*$/s, "");
 
 // Fingerabdruck der Aussagen samt Stand der Recherche: ändert sich etwas daran, gilt ein Ergebnis nicht mehr (B7)
 export function claimsPrint(lesson) {
-  const claims = arr(lesson?.steps).map((st) => arr(st?.claims).map((c) => [c?.text, arr(c?.cites).map((x) => [x?.url, x?.quote])]));
+  // Eine Meldung gehört dazu: Ein Lauf, der sie noch nicht kannte, hebt sie nicht auf
+  const claims = arr(lesson?.steps).map((st) => arr(st?.claims).map((c) => [c?.text, arr(c?.cites).map((x) => [x?.url, x?.quote]),
+    ...(reportOf(c) ? [reportOf(c).at] : c?.recheck === true ? ["recheck"] : [])]));
   const s = JSON.stringify([lesson?.asOf ?? "", claims]);
   let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0;
   return `${(x >>> 0).toString(36)}.${s.length}`;
 }
 // Hat die Aussage ein Urteil? «bestätigt» (checked) oder «nicht belegt» (cross weak/notfound mit crossAt, K4); «nicht erreichbar» ist keines.
-export const judged = (c) => isObj(c) && c.cross !== "unreachable" && (!!c.checked || ((c.cross === "weak" || c.cross === "notfound") && !!c.crossAt));
+// Eine gemeldete Aussage hat keines, bis sie neu geprüft ist.
+export const judged = (c) => isObj(c) && !reportOf(c) && c.cross !== "unreachable"
+  && (!!c.checked || ((c.cross === "weak" || c.cross === "notfound") && !!c.crossAt));
+// Zu prüfen: ohne Urteil, oder mit Urteil und zur Mitprüfung vorgemerkt (recheck)
+export const due = (c) => isObj(c) && (!judged(c) || c.recheck === true);
 // Die Adressen, die beim Einlesen zählen (wie cleanClaims): nur Quellen der Lektion, ohne Doppelte, höchstens drei (K2)
 const citesOf = (c, have) => { const seen = new Set(), out = [];
   for (const x of arr(c?.cites).slice(0, 10)) {
@@ -36,14 +42,16 @@ const citesOf = (c, have) => { const seen = new Set(), out = [];
   }
   return out; };
 // Was zu prüfen ist: Aussagen ohne Urteil (auch «nicht erreichbar»). Nie die gesprochenen Zeilen.
-export function crossItems(lesson) {
+// notes: freier Text der Meldungen (Zeitpunkt der Meldung → Text) aus dem Fehlerprotokoll, nur für den Task
+export function crossItems(lesson, notes = new Map()) {
   const grade = new Map(arr(lesson?.sources).filter(isObj).map((s) => [s.url, s.grade ?? ""])), out = [];
   // Gleiche Grenzen wie beim Einlesen (claims.js): höchstens 8 Aussagen je Schritt, 3 Adressen je Aussage, 400 Zeichen
   arr(lesson?.steps).slice(0, 60).forEach((st, step) => arr(st?.claims).slice(0, 40).filter(isObj).filter((c) => text(c.text, MAX_CLAIM))
     .slice(0, MAX_CLAIMS).forEach((c) => {
-      if (judged(c)) return;
-      const k = st.claims.indexOf(c);
+      if (!due(c)) return;
+      const k = st.claims.indexOf(c), rep = reportOf(c);
       out.push({ step, k, text: text(c.text, MAX_CLAIM), tentative: c.tentative === true,
+        ...(rep ? { report: { kind: rep.kind, note: notes.get(rep.at) ?? "" } } : {}),
         // ohne Belegstelle der Recherche: blind
         cites: citesOf(c, grade).map((x) => ({ url: bare(x.url).slice(0, 2000), firm: x.firm === true, grade: grade.get(x.url) ?? "" })) });
     }));
@@ -108,9 +116,13 @@ export function applyResult(lesson, entry, today) {
   const sources = arr(lesson.sources).map((s) => (isObj(s) ? { ...s } : s)), srcOf = new Map(sources.filter(isObj).map((s) => [s.url, s]));
   const counts = new Set(pool(lesson).map((s) => s.url));
   const real = new Map(pool(lesson).map((s) => [bare(s.url), s.url])); // Adresse des Eintrags → Adresse der Quelle
+  const reports = []; // Ausgang der gemeldeten Aussagen, fürs Fehlerprotokoll
   const steps = arr(lesson.steps).map((st, step) => (isObj(st) && arr(st.claims).length ? { ...st, claims: st.claims.map((c, k) => {
-    const r = isObj(c) && byKey.get(`${step}:${k}`); if (!r) return c;
-    const { checked: _, cross: __, weakened: ___, crossAt: ____, differs: _____, outranked: ______, ...base } = c, next = { ...base };
+    const r = isObj(c) && byKey.get(`${step}:${k}`);
+    // Mitgeprüft, aber im Ergebnis vergessen: nach dem letzten Versuch ohne Vormerkung (Prüfung PR 303, D-6)
+    if (!r) { if (!last || !judged(c) || c.recheck !== true) return c; const { recheck: _r, ...same } = c; return same; }
+    const { checked: _, cross: __, weakened: ___, crossAt: ____, differs: _____, outranked: ______,
+      reported: _______, recheck: again, doubted, ...base } = c, next = { ...base }, rep = reportOf(c);
     const got = new Map(r.cites.map((x) => [x.url, x])), yes = r.verdict === "confirmed", added = [];
     // Urteil je Adresse (K1): bei «bestätigt» zählt eine Adresse nur mit eigener Belegstelle des Tasks; sonst fällt die Stelle der Recherche weg
     // (zählt auch für älteren Code nicht mehr). «firm» bleibt nur, wenn der Task es für genau diese Adresse bestätigt. Einstufung nur nach unten (B8, K3).
@@ -137,22 +149,34 @@ export function applyResult(lesson, entry, today) {
     if (r.tentative) next.tentative = true;
     if (r.contradicted) next.contradicted = true;
     // «bestätigt» ohne eine einzige eigene Belegstelle ist kein Urteil (K1): wie «nicht erreichbar»
-    if (r.verdict === "unreachable" || (yes && !mine)) { next.cites = yes ? c.cites : next.cites; next.cross = "unreachable"; return next; }
+    const unread = r.verdict === "unreachable" || (yes && !mine);
+    // Gemeldet und nicht lesbar: bleibt gemeldet. Mitgeprüft und nicht lesbar: das frühere Urteil gilt weiter, nach dem letzten Versuch ohne Vormerkung.
+    if (unread && rep) return c;
+    if (unread && again) { const { recheck: _r, ...same } = c; return last ? same : c; }
+    if (unread) { next.cites = yes ? c.cites : next.cites; next.cross = "unreachable"; return next; }
     // Abweichende Quellen: gleich gute oder bessere stufen herab, schwächere bleiben nur sichtbar
     const other = (r.differs ?? []).map((d) => ({ ...d, url: real.get(d.url) })).filter((d) => srcOf.has(d.url));
     if (other.length) next.differs = other;
     const down = yes ? outranked(next.cites.filter((x) => x?.quote && counts.has(x.url)).map((x) => ({ s: srcOf.get(x.url), firm: x.firm === true })),
       other.map((d) => srcOf.get(d.url)), lesson.contested === true) : "";
     if (down === "contradicted") next.contradicted = true;
+    if (rep) reports.push({ at: rep.at, text: text(c.text, MAX_CLAIM), step, k });
     if (down === "weak") return { ...next, outranked: true, cross: "weak", crossAt: res.at, weakened: true };
     for (const s of added) { const nums = arr(s.supports); if (nums.includes(step + 1)) continue;
       s.supports = [...nums.filter(Number.isInteger), step + 1].sort((a, b) => a - b).concat(nums.filter((x) => !Number.isInteger(x))); }
     // «nicht belegt» setzt kein «checked» (K4): älterer Code ohne das Feld cross zeigte sonst «bestätigt»; er zeigt jetzt «in Prüfung»
+    if (yes && doubted) next.doubted = doubted;
     if (yes) next.checked = res.at; else { next.cross = r.verdict; next.crossAt = res.at; if (r.verdict === "weak") next.weakened = true; }
     return next; }) } : st));
   let checked = 0, confirmed = 0, weakened = 0;
   for (const st of steps) for (const c of arr(st?.claims)) if (judged(c)) { checked++; if (c.cross) weakened++; else confirmed++; }
   const crossCheck = { at: res.at, checked, confirmed, weakened, removed: 0 }, out = { ...lesson, sources, steps, crossCheck };
-  return { lesson: out, open: crossItems(out).length }; // offen zählt nur, was ein neuer Eintrag tragen kann (W2)
+  // Ausgang nach der Stufe, die jetzt gilt (Prüfung PR 303, S-6): «nicht belegt» = Fehler bestätigt, sonst trägt die Quelle die Aussage
+  const base = claimOpts(out, today), proofs = pool(out), ended = reports.map(({ step, k, ...r }) => ({ ...r,
+    state: claimLevel(steps[step].claims[k], proofs, stepOpts(base, steps[step], translatedClaims(out))).level === "open" ? "confirmed" : "rejected" }));
+  reports.forEach(({ step, k }, i) => { if (ended[i].state === "confirmed" && steps[step].claims[k].checked) ended[i].byLevel = true; });
+  // Der Zweifel bleibt an der Aussage sichtbar: Eine falsche Quelle bestätigt auch eine falsche Aussage (S-2)
+  reports.forEach(({ step, k }, i) => { if (ended[i].state === "rejected") steps[step].claims[k].doubted = res.at; });
+  return { lesson: out, open: crossItems(out).length, reports: ended }; // offen zählt nur, was ein neuer Eintrag tragen kann (W2)
 }
 export const isCrossMark = (v) => CROSS_MARKS.includes(v);
