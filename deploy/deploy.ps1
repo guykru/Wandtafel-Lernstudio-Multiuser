@@ -65,6 +65,10 @@ $vars = @{
   # Admin view: cost of both resource groups (platform and cluster nodes) and the monthly budget.
   COST_SCOPES = (@($out.resourceGroup, $(if ($out.nodeResourceGroup) { $out.nodeResourceGroup } else { "$($out.resourceGroup)-aks-nodes" })) | ForEach-Object { "/subscriptions/$($Platform.Subscription)/resourceGroups/$_" }) -join ','
   BUDGET_AMOUNT = "$($out.budgetAmount)"
+  # AI at the operator's cost (deploy\environment.json, sharedAi): off without that section. Limits in US dollars.
+  SHARED_AI = $(if ($Environment.sharedAi.enabled -eq $true) { '1' } else { '0' })
+  SHARED_AI_DAY_LIMIT = [string]::Format([cultureinfo]::InvariantCulture, '{0}', $Environment.sharedAi.dayLimitUsd)
+  SHARED_AI_MONTH_LIMIT = [string]::Format([cultureinfo]::InvariantCulture, '{0}', $Environment.sharedAi.monthLimitUsd)
 }
 $yaml = Get-Content -Raw (Join-Path $PSScriptRoot 'k8s\wandtafel.yaml')
 foreach ($k in $vars.Keys) { $yaml = $yaml.Replace('${' + $k + '}', $vars[$k]) }

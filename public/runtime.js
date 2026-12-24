@@ -22,6 +22,26 @@
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show, { once: true });
   }
 
+  // The app shows one fixed text per error code; what a person can do about their AI access is said here, with the way there.
+  const NOTICES = {
+    platform_day_limit: ["Dein Tageslimit für die KI der Plattform ist erreicht. Um Mitternacht (UTC) geht es weiter, oder du verbindest einen eigenen Anbieter.", "You have reached your daily limit of the platform AI. It continues at midnight (UTC), or connect a provider of your own."],
+    platform_paused: ["Das Monatsbudget der KI ist aufgebraucht. Mit einem eigenen Anbieter kannst du weiterlernen.", "The AI budget for this month is used up. You can keep learning with a provider of your own."],
+    platform_unavailable: ["Die KI der Plattform ist gerade nicht verfügbar. Versuche es später noch einmal.", "The platform AI is not available right now. Please try again later."],
+    own_key_refused: ["Dein Anbieter hat deinen Schlüssel abgelehnt. Ersetze ihn im Portal.", "Your provider refused your key. Replace it in the portal."],
+  };
+  function notice(id) {
+    if (!Object.hasOwn(NOTICES, id)) return;
+    const en = document.documentElement.lang.startsWith("en"), bar = document.createElement("div");
+    document.getElementById("wt-ai-notice")?.remove();
+    bar.id = "wt-ai-notice"; bar.setAttribute("role", "alert");
+    bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483646;padding:10px 14px;background:#5c3b20;color:#fff;font:14px system-ui,sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap";
+    const span = document.createElement("span"); span.textContent = NOTICES[id][en ? 1 : 0]; span.style.flex = "1 1 240px"; bar.append(span);
+    if (PORTAL) { const a = document.createElement("a"); a.href = PORTAL + "/"; a.textContent = en ? "Open the portal" : "Portal öffnen"; a.style.color = "#fff"; bar.append(a); }
+    const x = document.createElement("button"); x.type = "button"; x.textContent = en ? "Close" : "Schliessen"; x.style.cssText = "font:inherit;color:#fff;background:transparent;border:1px solid #fff;border-radius:6px;padding:4px 10px;cursor:pointer";
+    x.addEventListener("click", () => bar.remove()); bar.append(x);
+    document.body.append(bar);
+  }
+
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // On the platform each user has their own container; after a pause it starts again (503 "starting"): wait up to 90 s.
   async function call(method, url, { json, body, headers } = {}) {
@@ -151,7 +171,7 @@
         let m; try { m = JSON.parse(line); } catch { continue; }
         if (typeof m.d === "string") { text += m.d; if (opts.onText) try { opts.onText({ text }); } catch { /* caller */ } }
         else if (m.done) { if (typeof m.text === "string" && m.text !== text) { text = m.text; if (opts.onText) try { opts.onText({ text }); } catch { /* caller */ } } end = { text, truncated: !!m.truncated }; }
-        else if (m.error) throw err(m.error.code || "failed", m.error.message || "");
+        else if (m.error) { if (m.error.notice) notice(m.error.notice); throw err(m.error.code || "failed", m.error.message || ""); }
       }
       if (done) break;
     }

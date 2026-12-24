@@ -146,6 +146,9 @@ spec:
             - { name: WT_VERSION, value: "${TAG}" }
             - { name: WT_COST_SCOPES, value: "${COST_SCOPES}" }
             - { name: WT_BUDGET_AMOUNT, value: "${BUDGET_AMOUNT}" }
+            - { name: WT_SHARED_AI, value: "${SHARED_AI}" }
+            - { name: WT_SHARED_AI_DAY_LIMIT, value: "${SHARED_AI_DAY_LIMIT}" }
+            - { name: WT_SHARED_AI_MONTH_LIMIT, value: "${SHARED_AI_MONTH_LIMIT}" }
           resources:
             requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 256Mi }
             limits: { cpu: "1", memory: 1Gi, ephemeral-storage: 4Gi }

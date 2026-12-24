@@ -9,11 +9,13 @@ import path from "node:path";
 import { createStore } from "../lib/store.js";
 import { createAssets } from "../lib/assets.js";
 import { createBroker } from "../lib/broker/index.js";
+import { BrokerError } from "../lib/broker/common.js";
 import { createUserServer, HEADER_TOKEN } from "../lib/user-server.js";
 import { createProvisioner } from "../lib/gateway/kube.js";
 import { createOidc } from "../lib/gateway/oidc.js";
 import { createUsers, userIdOf } from "../lib/gateway/users.js";
 import { createGateway } from "../lib/gateway/gateway.js";
+import { createSharedAi, PLATFORM_ID } from "../lib/gateway/shared-ai.js";
 import { createSpeech } from "../lib/speech.js";
 import { VOICES } from "../lib/tts.js";
 import { ROOT, APP_DIR } from "./harness.js";
@@ -23,7 +25,9 @@ const listen = (handler, host = "127.0.0.1", port = 0) => new Promise((resolve, 
 const jwt = (claims) => `${Buffer.from('{"alg":"none"}').toString("base64url")}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const setCookies = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => !c.endsWith("="));
 
-async function setup(t, { podReady = true, costs = null, podHandler = null } = {}) {
+const PLATFORM_KEY = "sk-ant-the-operators-key";
+
+async function setup(t, { podReady = true, costs = null, podHandler = null, sharedAi = null, complete = null } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "wt-gw-"));
   const servers = [], closers = [];
   t.after(async () => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } for (const c of closers) c(); await rm(dir, { recursive: true, force: true }); });
@@ -41,13 +45,14 @@ async function setup(t, { podReady = true, costs = null, podHandler = null } = {
 
   // The user's container: a real user server with a fake AI provider.
   const ai = { calls: [] };
-  const fakeAnthropic = { async complete(req) { ai.calls.push(req); if (req.prompt === "fail") throw new Error("provider down"); req.onDelta?.("Hallo"); return { text: "Hallo", truncated: false }; }, async listModels({ auth }) { ai.listed = auth; return [{ id: "claude-test", name: "Claude Test", vision: true }]; } };
+  const fakeAnthropic = { async complete(req) { ai.calls.push(req); if (complete) return complete(req); if (req.prompt === "fail") throw new Error("provider down"); req.onDelta?.("Hallo"); return { text: "Hallo", truncated: false }; }, async listModels({ auth }) { ai.listed = auth; return [{ id: "claude-test", name: "Claude Test", vision: true }]; } };
   const store = createStore({ file: path.join(dir, "store.db"), exclusive: true });
   closers.push(() => store.close());
   const id = userIdOf(TENANT, "oid-anna");
   const kubeState = { pods: new Map(), pvcs: new Map(), ready: podReady, created: [] };
   let podToken = null;
-  const userServer = await listen((req, res) => (podHandler ? podHandler(req, res) : createUserServer({ userId: id, podToken, store, assets: createAssets({ root: path.join(dir, "assets") }), broker: createBroker({ store, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), dataDir: dir })(req, res)));
+  const pod = { calls: [] };
+  const userServer = await listen((req, res) => { pod.calls.push({ url: req.url, headers: { ...req.headers } }); return podHandler ? podHandler(req, res) : createUserServer({ userId: id, podToken, store, assets: createAssets({ root: path.join(dir, "assets") }), broker: createBroker({ store, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), dataDir: dir })(req, res); });
   servers.push(userServer);
 
   // Fake Kubernetes API.
@@ -76,11 +81,15 @@ async function setup(t, { podReady = true, costs = null, podHandler = null } = {
   const provisioner = createProvisioner({ kube, namespace: "wandtafel-users", image: "acr.example/wandtafel-host:test", idleMs: 60_000, now: () => clock });
 
   const blobs = new Map(), vault = new Map();
+  const blob = { get: async (n) => (blobs.has(n) ? structuredClone(blobs.get(n)) : null), put: async (n, v) => { blobs.set(n, structuredClone(v)); }, delete: async (n) => { blobs.delete(n); }, list: async (prefix) => [...blobs.keys()].filter((k) => k.startsWith(prefix)) };
   const users = createUsers({
-    blob: { get: async (n) => (blobs.has(n) ? structuredClone(blobs.get(n)) : null), put: async (n, v) => { blobs.set(n, structuredClone(v)); }, delete: async (n) => { blobs.delete(n); }, list: async (prefix) => [...blobs.keys()].filter((k) => k.startsWith(prefix)) },
+    blob,
     vault: { get: async (n) => vault.get(n) ?? null, set: async (n, v) => { vault.set(n, v); }, delete: async (n) => { vault.delete(n); } },
   });
   const tts = { calls: [], enabled: () => true, voices: () => VOICES, async synth(user, req) { this.calls.push({ user, ...req }); return { bytes: Buffer.from("mp3"), voice: "v" }; } };
+
+  const shared = sharedAi && createSharedAi({ blob, getKey: () => users.getCredential(PLATFORM_ID, "anthropic"), now: () => clock, ...sharedAi });
+  if (sharedAi) vault.set("wt-platform-anthropic", PLATFORM_KEY);
 
   // Gateway on 127.0.0.1 (portal) and localhost (app), same handler and port.
   let gw;
@@ -90,9 +99,9 @@ async function setup(t, { podReady = true, costs = null, podHandler = null } = {
   servers.push(g4, ...(g6 ? [g6] : []));
   const portalHost = `127.0.0.1:${port}`, appHost = `localhost:${port}`;
   const oidc = createOidc({ tenantId: TENANT, clientId: CLIENT, redirectUri: `http://${portalHost}/auth/callback`, assertion: async () => "sa-token", authority });
-  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, version: "htest-atest", now: () => clock,
+  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, sharedAi: shared, version: "htest-atest", now: () => clock,
     broker: createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), podPort: userServer.address().port });
-  return { gw, portal: `http://${portalHost}`, app: `http://${appHost}`, idp, ai, kubeState, provisioner, blobs, vault, id, tts, users, userPort: userServer.address().port, tick: (ms) => { clock += ms; }, getPodToken: () => podToken };
+  return { gw, pod, blob, portal: `http://${portalHost}`, app: `http://${appHost}`, idp, ai, kubeState, provisioner, blobs, vault, id, tts, users, userPort: userServer.address().port, tick: (ms) => { clock += ms; }, getPodToken: () => podToken };
 }
 
 async function signIn(s) {
@@ -373,6 +382,8 @@ test("gateway: when the container breaks off a response, the browser's response 
     res.writeHead(404); res.end();
   } });
   const { ac } = await ready(s);
+  const u = await s.users.get(s.id);
+  await s.users.save({ ...u, provider: "github" }); // only GitHub Copilot's calls run in the container
   for (mode of ["events", "sample"]) {
     const r = await fetch(s.app + (mode === "events" ? "/api/db/events" : "/api/sample"), mode === "events" ? J(ac) : J(ac, "POST", { prompt: "x" }));
     assert.equal(r.status, 200);
@@ -403,4 +414,97 @@ test("gateway: AI errors inside the answer stream are counted", async (t) => {
   const st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
   assert.equal(st.usage.aiCalls, 2);
   assert.equal(st.usage.aiErrors, 1);
+});
+
+// ---------- AI at the operator's cost ----------
+const answer = (usage = { input: 1000, output: 1000 }) => async (req) => { req.onUsage?.({ input: usage.input }); req.onDelta?.("Hallo"); req.onUsage?.({ output: usage.output, final: true }); return { text: "Hallo", truncated: false }; };
+const ask = async (s, ac, body = { prompt: "Was ist Licht?" }) => (await (await fetch(s.app + "/api/sample", J(ac, "POST", body))).text()).trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+async function guest(s) {
+  const pc = await signIn(s);
+  const { url } = await (await fetch(s.portal + "/api/portal/launch", J(pc, "POST"))).json();
+  return { pc, ac: (await openLink(url)).cookie, state: async () => (await fetch(s.portal + "/api/portal/state", J(pc))).json() };
+}
+
+test("platform AI: works without a key of one's own; the operator's key reaches neither browser nor container", async (t) => {
+  const s = await setup(t, { sharedAi: {}, complete: answer() });
+  s.idp.claims = { roles: ["Wandtafel.Admin"] };
+  const { pc, ac, state } = await guest(s);
+  assert.equal((await ask(s, ac)).done, true);
+  assert.equal(s.ai.calls[0].auth.apiKey, PLATFORM_KEY);
+  assert.equal(s.ai.calls[0].model, "claude-sonnet-5-6", "the operator chooses the model");
+  await fetch(s.app + "/api/db/collection?path=lessons", J(ac));
+  assert.ok(s.pod.calls.length > 0, "the container was used");
+  assert.ok(!s.pod.calls.some((c) => c.url.startsWith("/api/sample")), "no AI call goes through the container");
+  const st = await state();
+  assert.equal(st.provider, "platform");
+  assert.ok(st.platformAi.today > 0 && st.platformAi.today < 1);
+  const seen = [JSON.stringify(st), JSON.stringify(s.pod.calls), JSON.stringify(s.kubeState.created), JSON.stringify([...s.blobs])];
+  for (const p of ["/api/portal/state", "/api/portal/environment", "/api/admin/overview"]) seen.push(await (await fetch(s.portal + p, J(pc))).text());
+  for (const p of ["/api/session", "/api/sample/limits"]) seen.push(await (await fetch(s.app + p, J(ac))).text());
+  for (const x of seen) assert.ok(!x.includes("operators-key") && !x.includes(encodeURIComponent(PLATFORM_KEY)) && !x.includes(Buffer.from(PLATFORM_KEY).toString("base64").slice(0, 20)));
+});
+
+test("own keys: the call runs in the gateway, the key never reaches the container", async (t) => {
+  const s = await setup(t);
+  const { ac } = await ready(s);
+  assert.equal((await ask(s, ac)).done, true);
+  assert.equal(s.ai.calls.at(-1).auth.apiKey, "sk-ant-secret-value");
+  await fetch(s.app + "/api/db/collection?path=lessons", J(ac));
+  assert.ok(s.pod.calls.length > 0 && !s.pod.calls.some((c) => c.headers["x-wt-credential"]));
+});
+
+test("own key wins; a refused own key is reported and never replaced by the operator's; switching back is a choice", async (t) => {
+  let refuse = false;
+  const s = await setup(t, { sharedAi: {}, complete: (req) => { if (refuse && req.auth.apiKey !== PLATFORM_KEY) throw new BrokerError("not_granted", "invalid x-api-key"); return answer()(req); } });
+  const { pc, ac } = await ready(s);
+  await ask(s, ac);
+  assert.equal(s.ai.calls.at(-1).auth.apiKey, "sk-ant-secret-value");
+  refuse = true;
+  const { error } = await ask(s, ac);
+  assert.equal(error.code, "not_granted");
+  assert.equal(error.notice, "own_key_refused");
+  assert.equal((await ask(s, ac)).error.notice, "own_key_refused", "also the next time");
+  assert.equal((await ask(s, ac)).error.notice, "own_key_refused", "also the next time");
+  assert.ok(!s.ai.calls.some((c) => c.auth.apiKey === PLATFORM_KEY), "nothing was paid by the operator");
+  let st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
+  assert.equal(st.keyRejected, true);
+  st = await (await fetch(s.portal + "/api/portal/platform-ai", J(pc, "POST", {}))).json();
+  assert.equal(st.provider, "platform");
+  assert.equal(st.connected.anthropic, true, "the own key stays saved");
+  assert.equal((await ask(s, ac)).done, true);
+  assert.equal(s.ai.calls.at(-1).auth.apiKey, PLATFORM_KEY);
+});
+
+test("platform AI: daily limit per person, a new day, and deleting the account does not reset it", async (t) => {
+  // Sonnet: 1000 in + 1000 out = 0.012 USD per call.
+  const s = await setup(t, { sharedAi: { dayLimit: 0.02 }, complete: answer() });
+  const { pc, ac, state } = await guest(s);
+  assert.equal((await ask(s, ac)).done, true);
+  assert.equal((await ask(s, ac)).done, true);
+  const { error } = await ask(s, ac);
+  assert.deepEqual([error.code, error.notice], ["rate_limited", "platform_day_limit"]);
+  assert.equal((await state()).platformAi.limitReached, true);
+  assert.equal(s.ai.calls.length, 2);
+  await fetch(s.portal + "/api/portal/account", J(pc, "DELETE", { confirm: "delete" }));
+  const again = await guest(s);
+  assert.equal((await ask(s, again.ac)).error?.notice, "platform_day_limit");
+  s.tick(24 * 3600_000);
+  const next = await guest(s);
+  assert.equal((await ask(s, next.ac)).done, true);
+});
+
+test("platform AI: no provider details of the operator's account reach a person", async (t) => {
+  const s = await setup(t, { sharedAi: {}, complete: () => { throw new BrokerError("not_granted", "org guy-secret-org: invalid x-api-key"); } });
+  const { ac } = await guest(s);
+  const { error } = await ask(s, ac);
+  assert.equal(error.code, "failed");
+  assert.ok(!JSON.stringify(error).includes("guy-secret-org"));
+});
+
+test("AI calls: oversized requests and requests without a length are refused before they are read", async (t) => {
+  const s = await setup(t, { sharedAi: {}, complete: answer() });
+  const { ac } = await guest(s);
+  const send = (headers) => new Promise((resolve, reject) => { const r = http.request(s.app + "/api/sample", { method: "POST", headers: { cookie: ac, "x-wt": "1", "content-type": "application/json", ...headers } }, (res) => { res.resume(); resolve(res.statusCode); r.destroy(); }); r.on("error", reject); r.flushHeaders(); });
+  assert.equal(await send({ "content-length": 40 * 1024 * 1024 }), 413);
+  assert.equal(await send({ "transfer-encoding": "chunked" }), 411);
 });

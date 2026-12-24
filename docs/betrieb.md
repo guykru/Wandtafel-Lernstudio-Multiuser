@@ -148,8 +148,25 @@ Danach den neuen `wandtafel-internal.cer` auf allen Clients importieren. Das Abl
 - Der grösste Posten ist der Knoten (`Standard_D4s_v5`), solange der Cluster läuft. Gestoppt fallen nur Disks, Registry (Basic), Storage, Key Vault, Log Analytics und Speech nach Verbrauch an. AKS selbst ist im Free-Tier.
 - Den Cluster stoppen, wenn er nicht gebraucht wird: `.\deploy\infra.ps1 stop`.
 - Budget `wt-monthly-budget` (Standard 100 in der Währung der Subscription) für beide Ressourcengruppen. Es benachrichtigt die Owner bei 80 % der tatsächlichen und 100 % der prognostizierten Kosten.
-- Die KI-Aufrufe bezahlt jede Person über ihren eigenen Anbieter.
+- KI-Aufrufe bezahlt jede Person über ihren eigenen Anbieter, oder der Betrieb, wenn die KI der Plattform eingeschaltet ist (nächster Abschnitt). Diese Kosten stehen bei Anthropic, nicht in Azure.
 - Die laufenden Kosten, die Hochrechnung und das Budget zeigt die Verwaltung im Portal.
+
+## KI der Plattform
+
+Der Betrieb stellt seinen Anthropic-Schlüssel allen zur Verfügung, ohne dass ihn jemand sieht. Eigene Schlüssel bleiben möglich und haben Vorrang. Standard: aus.
+
+**Einrichten**
+
+1. In der Anthropic Console einen eigenen Workspace nur für die Wandtafel anlegen, dort ein **Monatslimit** setzen und einen API-Schlüssel erstellen. Ein Claude-Abo (Pro, Max) darf nicht für andere verwendet werden.
+2. `.\deploy\ai-key.ps1` ausführen und den Schlüssel verdeckt eingeben. Nie in eine Datei, einen Chat oder ein Issue schreiben.
+3. In `deploy/environment.json` `sharedAi` setzen: `enabled: true`, `dayLimitUsd` (je Person und Tag), `monthLimitUsd` (für alle). Das Monatslimit tiefer als das Limit bei Anthropic wählen.
+4. `.\deploy\deploy.ps1`. Die Verwaltung zeigt danach Verbrauch und Limits.
+
+**Verbrauch:** Das Gateway rechnet mit den Preisen in `lib/gateway/shared-ai.js`, abgebrochene Aufrufe schätzt es. Verbindlich ist die Abrechnung bei Anthropic. Ändern sich Preise oder Modelle, die Tabelle anpassen.
+
+**Schlüssel wechseln**, etwa alle 90 Tage: neuen Schlüssel erstellen, `ai-key.ps1`, 5 Minuten warten, alten Schlüssel in der Console löschen.
+
+**Notfall, Verdacht auf Diebstahl oder Missbrauch:** zuerst den Schlüssel in der Anthropic Console löschen. Das wirkt unabhängig von der Plattform. Danach einen neuen erstellen, `ai-key.ps1` ausführen und den Verbrauch in der Console prüfen.
 
 ## Fehlerbehebung
 

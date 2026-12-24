@@ -23,7 +23,7 @@ Die Wandtafel ist eine statische Web-App (HTML, CSS, JavaScript ohne Build-Schri
 |---|---|---|---|
 | `local` (Standard) | `modes/local.js` | auf dem PC | Portal, App, Laufzeit-API, Broker und Geheimnisse in einem Prozess |
 | `gateway` | `modes/gateway.js` | AKS, Namespace `wandtafel` | einziger Eingang: Anmeldung, Portal, Wandtafel-Dateien, Stimmen, Start und Stopp der Container, Proxy |
-| `user` | `modes/user.js` | AKS, Namespace `wandtafel-users`, ein Pod je Person | Laufzeit-API für genau eine Person: Datenbank, Bilder, KI-Aufrufe |
+| `user` | `modes/user.js` | AKS, Namespace `wandtafel-users`, ein Pod je Person | Laufzeit-API für genau eine Person: Datenbank, Bilder, KI-Aufrufe nur mit GitHub Copilot |
 
 ## Weg einer Anfrage
 
@@ -36,13 +36,15 @@ flowchart LR
   G -->|"/api/session"| S["Sitzung: Anbieter,<br/>Modelle, Stimmen"]
   G -->|"/api/tts"| SP["Azure AI Speech<br/>(Cache im Gateway)"]
   G -->|"/api/db/*, /api/assets*, /_blob/*<br/>+ Token x-wt-gw"| C["Container der Person"]
-  G -->|"/api/sample*<br/>+ Token, Profil, Schlüssel"| C
+  G -->|"/api/sample*<br/>Modell-Broker im Gateway"| AI["KI-Anbieter"]
+  G -->|"/api/sample* nur GitHub Copilot<br/>+ Token, Profil, GitHub-Token"| C
   C --> DB[("SQLite und Bilder<br/>auf der eigenen Disk")]
-  C -->|"Modell-Broker"| AI["KI-Anbieter"]
+  C -->|"GitHub Copilot"| AI
 ```
 
 - Läuft der Container noch nicht, legt das Gateway Pod und Disk an. Die App zeigt so lange «Deine Wandtafel wird vorbereitet».
-- Für KI-Aufrufe fragt das Gateway Kubernetes jedes Mal nach der aktuellen Adresse des Containers, damit der Schlüssel nie an einen veralteten Pod geht.
+- KI-Aufrufe an Anthropic und Foundry macht das Gateway selbst, mit dem eigenen Schlüssel der Person oder, ohne eigenen Anbieter, mit der KI der Plattform (`lib/gateway/shared-ai.js`).
+- Für KI-Aufrufe über GitHub Copilot fragt das Gateway Kubernetes jedes Mal nach der aktuellen Adresse des Containers, damit der Schlüssel nie an einen veralteten Pod geht.
 
 ## Komponenten auf Azure
 
@@ -163,7 +165,7 @@ stateDiagram-v2
 - Das Gateway legt je Person eine Disk (`PersistentVolumeClaim` `wt-u-<id>-data`, 4 GiB, `managed-csi`) und einen Pod `wt-u-<id>` an, mit RuntimeClass `kata-vm-isolation`. Jeder Container läuft so in einer eigenen leichten VM mit eigenem Kernel.
 - Bis der Container bereit ist, zeigt die App die Seite «Deine Wandtafel wird vorbereitet»; `public/preparing.js` fragt `/__status` ab und lädt dann neu.
 - Das Gateway leitet nur die Laufzeit-API weiter (`/api/db/*`, `/api/sample*`, `/api/assets*`, `/_blob/*`). Jede weitergeleitete Anfrage trägt das Token der Person (`x-wt-gw`). Der Container vergleicht es zeitkonstant.
-- **Der Container speichert keinen KI-Schlüssel.** Nur bei `/api/sample*` hängt das Gateway das Profil (Anbieter, Modelle) und bei `/api/sample` den Schlüssel als Header an. Eine Änderung im Portal gilt deshalb sofort.
+- **Der Container speichert keinen KI-Schlüssel.** Nur bei GitHub Copilot hängt das Gateway an `/api/sample*` das Profil (Anbieter, Modelle) und an `/api/sample` das Token als Header an. Eine Änderung im Portal gilt deshalb sofort.
 - Ein Knoten `D4s_v5` nimmt höchstens 8 Datendisks auf. Die `ResourceQuota` begrenzt daher die laufenden Container auf 8 (`deploy.ps1 -MaxUsers`). Ist die Grenze erreicht, sieht die neunte Person «All places on the platform are in use right now».
 - Alle 60 Sekunden stoppt das Gateway Container, die länger als `WT_IDLE_MINUTES` (Standard 30) nicht benutzt wurden.
 
@@ -173,7 +175,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-  W["sample() der Wandtafel<br/>Stufe quick, default, complex"] --> BR["Modell-Broker im Container<br/>Stufe → Modell der Person<br/>höchstens 4 parallel, 256 KiB, 8 Bilder<br/>Antwort gestreamt, Schlüssel in Meldungen geschwärzt"]
+  W["sample() der Wandtafel<br/>Stufe quick, default, complex"] --> BR["Modell-Broker im Gateway<br/>(GitHub Copilot: im Container)<br/>Stufe → Modell der Person<br/>höchstens 4 parallel, 256 KiB, 8 Bilder<br/>Antwort gestreamt, Schlüssel in Meldungen geschwärzt"]
   BR -->|"API-Schlüssel"| AN["Anthropic<br/>Messages API"]
   BR -->|"Fine-grained Token"| GH["GitHub Copilot<br/>Copilot SDK"]
   BR -->|"Endpunkt + Schlüssel"| FO["Microsoft Foundry<br/>Azure OpenAI oder Claude"]
