@@ -761,3 +761,11 @@ test("sign-in: started sign-ins are capped, the oldest go first, and a long retu
   await assert.rejects(finish(started[0]), /expired/); await assert.rejects(finish(started[1]), /expired/);
   assert.deepEqual([(await finish(started[2])).returnTo, (await finish(started[3])).returnTo, (await finish(started[4])).returnTo], ["/3", "/", "/5"]);
 });
+
+test("users: what remains of a blocked person's deleted account cannot be approved unseen", async () => {
+  const id = "b".repeat(32), docs = new Map([[`users/${id}.json`, { id, access: "declined" }]]); // after a restart
+  const users = createUsers({ blob: { get: async (n) => docs.get(n) ?? null, put: async (n, v) => { docs.set(n, v); }, delete: async () => {}, list: async () => [...docs.keys()] }, vault: {} });
+  assert.equal(await users.setAccess(id, "approved", "declined"), null);
+  assert.equal(docs.get(`users/${id}.json`).access, "declined");
+  assert.deepEqual(await users.list(), []);
+});
