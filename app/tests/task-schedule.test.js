@@ -11,7 +11,7 @@ test("Zeitpläne: automatisch 7–22 Uhr alle 3 Stunden, von Hand ein Termin, de
   assert.equal(AUTO_CRON, "CRON_TZ=Europe/Zurich 0 7-22/3 * * *");
   assert.equal(MANUAL_CRON, "CRON_TZ=Europe/Zurich 0 0 29 2 *");
   assert.deepEqual(RUN_HOURS, [7, 10, 13, 16, 19, 22]); // gleich wie AUTO_CRON
-  assert.equal(TASK_MODEL, "claude-opus-5-5");
+  assert.equal(TASK_MODEL, "claude-opus-5-6");
 });
 
 test("Umschalten schickt nur ID, Zeitplan und Modell – nie den Auftragstext", async () => {

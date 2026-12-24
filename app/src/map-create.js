@@ -133,6 +133,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
     } catch (e) { failed = true; say(messageOf(e)); mine.error = !parts(); } finally { if (creating === me) creating = null; const q = carry === mine ? parts() : null; /* ein neuerer Aufruf läuft: sein Thema und seine Meldung bleiben */ if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; if (q && q !== p && !failed && carry.topic && q.topic.value === carry.topic) q.topic.value = ""; } // gelungen: das wieder eingesetzte Thema geht weg wie im ursprünglichen Feld (Prüfer) // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
   }
   // Neu gezeichnete Wandtafel: während des Erzeugens Thema und Stand wieder zeigen, danach einmal die verpasste Fehlermeldung.
+  createFromInput.busy = () => !!creating;
   createFromInput.restore = (q) => {
     if (!q) return;
     const show = (t) => { if (Array.isArray(t)) q.msg.replaceChildren(...spans(t)); else q.msg.textContent = t; };

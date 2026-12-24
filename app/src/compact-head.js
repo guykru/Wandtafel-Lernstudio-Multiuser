@@ -45,6 +45,34 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, bac
   return set; // set(true): Eingabe öffnen (z. B. wenn die letzte Lektion gelöscht wurde)
 }
 
+// Ohne Lektionen (none) ist die Eingabe offen. Im kompakten Kopf steht sie in der Werkzeugleiste:
+// dann nur die Werkzeuge der Tafel verbergen, nicht die ganze Leiste (sonst fehlt das Feld für das erste Thema).
+export function emptyHead({ mapTools, openForm }, none) {
+  mapTools.hidden = none && !openForm;
+  mapTools.querySelector(".tool-group").hidden = none;
+  if (none) openForm?.(true);
+  if (openForm) todayPlace(mapTools, none);
+}
+// Leere Tafel: «Heute» (z. B. das Angebot des Fragebogens) steht unter den Beispielen, sonst sähe man sie auf dem Handy erst nach dem Scrollen.
+function todayPlace(mapTools, none) {
+  const rows = [...(mapTools.parentElement?.children ?? [])], today = rows.find((e) => e.id === "today"), frame = rows.find((e) => e.matches(".frame"));
+  const before = none ? frame : mapTools.nextElementSibling; // sonst nach der Meldezeile
+  if (!today || !before || before === today || today.previousElementSibling === before) return;
+  const at = today.ownerDocument.activeElement, held = today.contains(at);
+  before.after(today); if (held) at.focus({ preventScroll: true });
+}
+
+// Leere Wandtafel (Idee 1, Guy 24.12.2026): drei Beispiele als leichter Einstieg; das Feld oben bleibt die Hauptsache. start(Thema) erstellt die Lektion.
+// Die Aufschrift folgt der Oberfläche, das Thema der Sprache neuer Lektionen (language).
+const EXAMPLES = [["Wie entsteht ein Vulkan?", "How does a volcano form?"], ["Was macht ein Passkey?", "What does a passkey do?"],
+  ["Warum ist der Himmel blau?", "Why is the sky blue?"]];
+export function emptyBoard(h, start, language) {
+  return h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
+    h("p", { text: "Gib oben ein Thema ein. Oder beginne mit einem Beispiel:" }),
+    h("div", { class: "controls examples" }, ...EXAMPLES.map(([de, en]) => h("button", { type: "button", "data-act": "example", text: de,
+      onclick: () => start(language() === "en" ? en : de) }))));
+}
+
 // Erste Zeile der Vorschläge im Suchfeld: «Neue Lektion zu …». Die Wahl öffnet die Eingabe mit dem Thema; erzeugt wird erst dort.
 export function newTopicRow({ view, win, search, parts, applySearch, images = false }) {
   const open = () => { const p = parts(); p.openForm?.(true); return p; };

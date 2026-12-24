@@ -17,6 +17,7 @@ import { taskBox } from "./task-box.js";
 import { usageBox } from "./usage-view.js";
 import { compareLesson } from "./tier-compare.js";
 import { voiceChoice } from "./voice-choice.js";
+import { changedMarks } from "./settings-changed.js";
 import { segmentFor, settingsSearch, settingsSections } from "./settings-layout.js";
 import { purposeOf } from "./modes.js";
 import { cleanAge } from "./pico.js";
@@ -73,6 +74,7 @@ export async function showSettings(ctx) {
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
   const recapBox = h("input", { id: "set-recap", type: "checkbox" }); recapBox.checked = s.recap !== false; // Idee 8
+  const shortBox = h("input", { id: "set-short-head", type: "checkbox" }); shortBox.checked = s.shortHead !== false; // Handy: Kopf kürzen (short-head.js)
   const cmdBox = h("input", { id: "set-voice-commands", type: "checkbox" }); cmdBox.checked = s.voiceCommands === true; // Idee 13, Standard aus
   const tidyBox = h("input", { id: "set-menu-tidy", type: "checkbox" }); tidyBox.checked = s.menuTidy !== false; // Ideen-Paket 3: Menü «Mehr» nach Nutzung ordnen
   const tidyReset = h("button", { type: "button", "data-act": "menu-use-reset", text: "Zählung zurücksetzen", onclick: () => { resetUse(ctx.win, ctx.now?.() ?? new Date()); tidyReset.textContent = "Zählung zurückgesetzt"; } });
@@ -285,7 +287,7 @@ export async function showSettings(ctx) {
     priorCheck: priorBox.checked, // Vorwissens-Check (vierte Ideenrunde)
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), predictOn: predictBox.checked, mnemonicOn: mnemonicBox.checked, roleLegend: legendBox.checked, ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", askResearch: ["off", "auto"].includes(askSel.value) ? askSel.value : "button", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear",
-    textSpacing: spaceSel.value, cardGrades4: gradesBox.checked });
+    textSpacing: spaceSel.value, shortHead: shortBox.checked, cardGrades4: gradesBox.checked });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
   const extra = h("div", { class: "tech-extra" });
@@ -330,7 +332,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
       h("p", {}, quizBtn),
-      h("div", { class: "set-pair" }, h("label", {}, "Länge", lenSel), h("label", {}, "Sprache", langSel))),
+      h("div", { class: "set-pair" }, h("div", {}, h("label", {}, "Länge", lenSel)), h("div", {}, h("label", {}, "Sprache", langSel)))),
     group("set-voice-group", "Stimme und Wiedergabe",
       h("label", {}, "Standardstimme", voiceSel), ...choice.rows.natural, claudeRow, ...choice.rows.system,
       h("div", { class: "set-row" }, h("span", { class: "set-row-name", text: "Sprechtempo" }), rateSet, segmentFor(h, rateSet, { label: "Sprechtempo" })),
@@ -338,6 +340,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("label", { class: "check" }, recapBox, "Nach einigen Tagen Pause zeigt eine Lektion beim Öffnen kurz, wo du warst"),
+      h("label", { class: "check" }, shortBox, "Lektionskopf auf dem Handy kürzen, sobald die Wiedergabe startet («Details» öffnet ihn wieder)"),
       ctx.dictation?.available ? h("label", { class: "check" }, cmdBox, "Sprachbefehle: Knopf «Hören» (Taste H) in der Lektion, z. B. «weiter», «stopp», «langsamer», «Was ist …?»") : null,
       h("div", { class: "check-row" }, h("label", { class: "check" }, tidyBox, "Menü «Mehr» nach Nutzung ordnen (selten Benutztes nach 30 Tagen unter «Seltener benutzt»)"), tidyReset),
       h("fieldset", { class: "modes seg-radios", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
@@ -358,6 +361,7 @@ export async function showSettings(ctx) {
     h("div", { class: "set-main" }, sections.back, h("h2", { class: "hand", text: "Einstellungen" }), form)));
   view.replaceChildren(page);
   sections.watch(); // erst jetzt hängen die Abschnitte im Dokument
+  if (store.ready && settingsLoaded) changedMarks(h, form); // Geändertes erkennen und zurücksetzen (Idee 6); sonst stehen nur Ersatzwerte da
   shown = read(); // Ausgangsstand des Formulars
   showConfirm();
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");

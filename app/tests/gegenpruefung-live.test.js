@@ -29,13 +29,13 @@ test("Ergebnis der Gegenprüfung erscheint in der offenen Lektion, ohne Neuladen
   const db = fakeDb(); db.data.set("lessons/l1", lesson());
   db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: NOW.toISOString() });
   const { $ } = await boot(db);
-  assert.match(summary($), /0 von 1 Aussagen belegt.*1 in Prüfung/);
+  assert.match(summary($), /0 von 1 Aussagen belegt.*1 nicht geprüft/); // Schalter aus: es läuft nichts, darum nicht «in Prüfung» (Meldung Guy, 24.12.2026)
   const now = structuredClone(db.data.get("lessons/l1"));
   now.steps[0].claims[0].checked = D; now.crossCheck = { at: D, checked: 1, confirmed: 1, weakened: 0, removed: 0 };
   await db.doc("lessons/l1").update({ steps: now.steps, crossCheck: now.crossCheck }); await tick(80);
   await waitFor(() => /1 von 1 Aussagen belegt/.test(summary($)), { timeout: 2000 }).catch(() => {});
   assert.match(summary($), /1 von 1 Aussagen belegt/, "die Aussage zeigt das Ergebnis");
-  assert.doesNotMatch(summary($), /1 in Prüfung/);
+  assert.doesNotMatch(summary($), /1 (in Prüfung|nicht geprüft)/);
   assert.ok(db.data.get("progress/l1").seen.length >= 2, "der Fortschritt bleibt");
 });
 

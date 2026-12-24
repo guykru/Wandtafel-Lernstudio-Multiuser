@@ -14,6 +14,7 @@ const GUIDE = [
   ]],
   ["2. In der Lektion", [
     "Oben: Abzeichen mit Stand, Umfang, Quellen und «In der Praxis». «Inhalt» klappt die Liste der Schritte auf und zu.",
+    "Auf dem Handy wird dieser Kopf kürzer, sobald die Wiedergabe startet; «Details» öffnet ihn wieder.",
     "Die KI zeichnet jeden Schritt an die Tafel und liest dazu vor. Mit «Wiedergabe» läuft die Lektion bis zum Schluss; «Pause» hält an. «Zurück», «Weiter» und «Schritt wiederholen» springen, «Stumm» schaltet die Stimme aus und ein – ohne Stimme gehst du im eigenen Tempo weiter.",
     "Unter der Tafel die Reiter: Erklärung (der gesprochene Text), Befehle, Ausprobieren (Demo zum Anklicken), Fragen und Notizen, Üben.",
     "Ganz unten: Begriffe zum Vertiefen, «Wie weiter?» mit passenden nächsten Themen und «Wird erwähnt in».",

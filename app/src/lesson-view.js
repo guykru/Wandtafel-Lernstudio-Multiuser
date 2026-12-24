@@ -20,7 +20,7 @@ import { createTabs, hideFocused, answerTab } from "./tabs.js"; import { priorPa
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn, MAX_ANSWER_STEPS } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js"; import { commandsPart } from "./voice-commands.js";
 import { predictPart, roleLegend } from "./lernideen-view.js"; // Lernideen Paket 2
-import { stepStrip, placeForWidth } from "./player-bar.js"; import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; // Ideen-Paket 4
+import { stepStrip, placeForWidth } from "./player-bar.js"; import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; import { shortHead } from "./short-head.js"; // Ideen-Paket 4
 
 let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
 
@@ -50,7 +50,7 @@ export function showLesson(ctx) {
   // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
   const practiceBox = practicePart(ctx, cur, lesson, quick);
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary ico", "data-state": "play", title: "Wiedergabe (Leertaste)", text: "Wiedergabe" });
-  const updatePlay = () => { const on = !!cur.player?.state().playing; playBtn.textContent = on ? "Pause" : "Wiedergabe"; playBtn.dataset.state = on ? "pause" : "play"; playBtn.title = on ? "Pause (Leertaste)" : "Wiedergabe (Leertaste)"; /* übersetzt der Beobachter (i18n.js) */ if (cur.recap?.isOpen() && (cur.player?.state().playing || cur.player?.state().index !== cur.recap.at)) cur.recap.dismiss(); }; // Rückblick: weg, sobald es weitergeht
+  const updatePlay = () => { const on = !!cur.player?.state().playing; playBtn.textContent = on ? "Pause" : "Wiedergabe"; playBtn.dataset.state = on ? "pause" : "play"; playBtn.title = on ? "Pause (Leertaste)" : "Wiedergabe (Leertaste)"; /* übersetzt der Beobachter (i18n.js) */ cur.head?.play(cur.player?.state()); };
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
   const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent }), research = rb.button, updateResearch = rb.update; if (confirmed || shownConfirmed(lesson)) rb.offerRewrite(confirmed || lesson.confirmedAt === today() ? confirmText(lesson) : confirmLaterText(lesson)); // auch am Tag der Prüfung (Prüfer, Befund 5) und später, solange der Kopf «unverändert» zeigt (Punkt 4)
   const old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
@@ -109,7 +109,7 @@ export function showLesson(ctx) {
   const lab = (i) => (i < lesson.steps.length ? stepLabel(lesson, i) : String(i + 1 - lesson.steps.filter((st) => st.branch).length)), mainTotal = () => total() - lesson.steps.filter((st) => st.branch).length; // Abzweigungen heissen «1a»
   if (growth.building() && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
   const strip = stepStrip(h, { lang, total: () => total(), steps: () => lesson.steps, label: (k) => lab(k), seen: seenSet, at: () => player.state().index, go: (k) => toStep(k) }); // Player-Leiste (player-bar.js)
-  const showCount = (i) => {
+  const showCount = (i) => { where.step(i, mainTotal());
     count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${[...seenSet].filter((k) => !lesson.steps[k]?.branch).length} gesehen`; strip.draw(i); // Abzweigungen zählen nicht (Prüfung 8, d-6)
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
@@ -468,7 +468,7 @@ export function showLesson(ctx) {
     const placeNarrow = placeForWidth({ win: win0, doc, right: view.querySelector(".pb-right"), menuBox: moreMenu.querySelector(".menu-step"), buttons: [markBtn, focusBtn] }); placeNarrow(); // Handy: Merken und Vollbild ins Menü ⋯ (player-bar.js)
     onResize = () => { placeMenu(); placeNarrow(); }; win0?.addEventListener("resize", onResize);
   }
-  updateResearch(); old.show(startAt);
+  updateResearch(); old.show(startAt); cur.head = shortHead(ctx, cur, view.querySelector(".frame"));
   if (cur.play) { cur.play = false; player.go(startAt, cur.startLine ?? 0); cur.startLine = undefined; } else player.show(startAt); // startLine: ein gemerkter Moment (Paket 2)
   // Neuaufbau am Lektionsende (z. B. der Anhang einer neuen Lektion kam an): die Abschlusskarte bleibt stehen (Prüfung 8).
   if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();

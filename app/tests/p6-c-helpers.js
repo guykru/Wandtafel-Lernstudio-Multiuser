@@ -12,7 +12,7 @@ export async function boot({ settings = {}, hash = "", lessons = null, edges = [
   for (const l of lessons ?? [{ ...sampleLesson(), id: "l1", language: "de" }]) db.data.set(`lessons/${l.id}`, l);
   edges.forEach((e, i) => db.data.set(`edges/e${i}`, { id: `e${i}`, ...e }));
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05", ...settings });
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: `https://x.test/${hash}` });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: `https://x.test/${hash}` }); win.localStorage.setItem("wandtafel.whereMini", "open"); // die Karte ist seit 24.12.2026 anfangs zu
   const sample = fakeSample([]), files = [];
   const downloads = { save: async (f) => { files.push(f); } };
   await startApp({ claude: { use: async (n) => ({ db, sample, downloads })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, undoMs: 50 });

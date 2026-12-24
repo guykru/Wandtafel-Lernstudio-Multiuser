@@ -28,7 +28,7 @@ async function boot({ answers = [], extraDb = {}, more = false } = {}) {
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05" });
   for (const [k, v] of Object.entries(extraDb)) db.data.set(k, v);
   const sample = fakeSample(answers), saved = [];
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }); win.localStorage.setItem("wandtafel.whereMini", "open"); // die Karte ist seit 24.12.2026 anfangs zu
   const downloads = { save: async (f) => { saved.push(f); } };
   await startApp({ claude: { use: async (n) => ({ db, sample, downloads })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, undoMs: 50 });
   await tick();

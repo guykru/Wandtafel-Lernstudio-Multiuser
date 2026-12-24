@@ -1,7 +1,7 @@
 // Aussagen des Schritts mit ihrer Stufe (Vertrauenslogik, Mockup 24.12.2026, Entscheid Guy 23.12.2026): die Ampel steht an der Aussage, nicht an der Quelle.
 // Nur bei Lektionen nach neuer Regel ("trust": 2). Form und Wort je Stufe, nie nur Farbe. Belegstellen sind fremder Text: nur als Text, nie als Link.
 import { claimLevel, claimSummary, newRule, staleCheck, claimOpts } from "./claims.js";
-import { CLAIM_WORDS } from "./lesson-links.js";
+import { levelWords } from "./lesson-links.js";
 import { proves, stepOpts, translatedClaims } from "./schema.js";
 import { crossState } from "./crosscheck-run.js";
 
@@ -25,7 +25,6 @@ export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = 
   const on = newRule(lesson) && lesson.status === "researched";
   const proofs = (Array.isArray(lesson?.sources) ? lesson.sources : []).filter((s) => s && proves(s, lesson) && s.check !== true);
   const byUrl = new Map(proofs.map((s) => [s.url, s]));
-  const word = Object.fromEntries(CLAIM_WORDS.map(([lv, w, cls]) => [lv, [w, cls]]));
   const dot = (cls, say) => h("span", { class: `trust-dot trust-${cls}` }, say ? h("span", { class: "sr-only", text: `${say}: ` }) : null);
   const quote = (claim, c, done) => { const s = byUrl.get(c.url); if (!s || !c.quote) return null;
     return h("div", { class: "claim-quote" }, h("p", { translate: "no", text: `«${c.quote}»` }),
@@ -40,7 +39,8 @@ export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = 
     // je Schritt frisch: ein eingetragenes Ergebnis zeigt sich beim nächsten Schritt (W5)
     const base = { ...claimOpts(lesson, today), state: crossState(lesson.id) };
     const opts = stepOpts(base, st, translatedClaims(lesson)), sum = claimSummary(claims, proofs, opts), line = h("span", { class: "claim-sum" });
-    CLAIM_WORDS.forEach(([lv, w, cls], k) => { if (k) line.append(h("span", { text: " · " }));
+    const words = levelWords(base.state), word = Object.fromEntries(words.map(([lv, w, cls]) => [lv, [w, cls]]));
+    words.forEach(([lv, w, cls], k) => { if (k) line.append(h("span", { text: " · " }));
       line.append(dot(cls), h("span", { class: `lv-${cls}`, text: `${sum[lv]} ${w}` })); });
     const items = claims.map((c) => { const r = claimLevel(c, proofs, opts), [w, cls] = word[r.level];
       const quotes = (c.cites ?? []).map((x) => quote(c, x, r.level !== "wait")).filter(Boolean);

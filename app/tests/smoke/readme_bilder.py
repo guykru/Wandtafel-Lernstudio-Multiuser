@@ -124,7 +124,8 @@ def karteikarten_lernen(b):
     shot(page, "karteikarten-lernen")
 @scene
 def einstellungen(b):
-    page = boot(b); page.evaluate("location.hash = '#profil'"); page.wait_for_selector("#set-theme"); page.wait_for_timeout(800); shot(page, "einstellungen")
+    seed = all_data(); seed["settings/main"]["textSize"] = "large"  # zeigt «Geändert … Zurücksetzen»
+    page = boot(b, seed=seed); page.evaluate("location.hash = '#profil'"); page.wait_for_selector("#set-theme"); page.wait_for_timeout(800); shot(page, "einstellungen")
 @scene
 def ueben(b):
     page = lesson(b, settings={"purpose": "learn"}); tab(page, "Üben"); shot(page, "ueben")

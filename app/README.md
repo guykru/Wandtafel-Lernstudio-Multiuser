@@ -35,7 +35,8 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 
 - **Werkzeugleiste in einer Zeile:** «+ Neue Lektion», Suchfeld, der Umschalter **Tafel · Liste · Poster**, Zoom als Gruppe (−, Prozent, +, «Ganze Tafel») und als Symbolknöpfe «Tafel aufräumen» (ordnet die Bäume neu, verwandte Themen nebeneinander) und «Weg zeigen». Beim Umschalten bleibt alles am selben Ort; die Suche gilt auch in der Liste. Auf schmalen Fenstern wandern die Nebenknöpfe ins Menü «…».
 - **Karte:** Fortschrittsbalken je Lektion, Häkchen für fertige, gelber Rahmen für recherchierte, gestrichelter für Schnellversionen. Lektionen lassen sich verschieben.
-- **Heute:** «Weiterlernen» bei der zuletzt offenen Lektion, im Modus Lernen die fälligen Karten, ein Hinweis, wenn eine Sicherung fällig ist.
+- **Heute:** «Weiterlernen» bei der zuletzt offenen Lektion, im Modus Lernen die fälligen Karten, ein Hinweis mit «Jetzt sichern», wenn eine Sicherung fällig ist.
+- **Leere Tafel:** drei Beispiele zum Starten, ein Klick erstellt die Lektion.
 - **Darunter:** eine Zeile mit Legende, «Tafel aufräumen» und «Lektionen löschen»; danach Karten für Lernpfade mit Fortschritt, «Letzte 7 Tage» (Zahlen und die geöffneten Lektionen), «Für später gemerkt» (Klick erstellt die Lektion, × nimmt sie von der Liste), «Meine Momente», Tipps «Das könntest du als Nächstes lernen» und die Warteschlange.
 
 ![Bereich unter der Wandtafel mit Karten](docs/bilder/wandtafel-unten.png)
@@ -61,7 +62,7 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 
 ## In der Lektion
 
-**Kopf:** oben «Thema · Lektion k von n», darunter der Titel; rechts «Wo bin ich?» und «Gründlich recherchieren» bzw. «Aktualisieren». Eine Angaben-Zeile nennt Recherchiert oder Schnellversion, Stand, Schritte und Dauer und «aktuelle Probleme». Darunter die Reiter **Inhalt · Quellen · In der Praxis** (Voraussetzungen und häufige Fehler) zum Aufklappen.
+**Kopf:** oben «Thema · Lektion k von n · Schritt x von y», darunter der Titel; rechts «Wo bin ich?» und «Gründlich recherchieren» bzw. «Aktualisieren». Eine Angaben-Zeile nennt Recherchiert oder Schnellversion, Stand, Schritte und Dauer und «aktuelle Probleme». Darunter die Reiter **Inhalt · Quellen · In der Praxis** (Voraussetzungen und häufige Fehler) zum Aufklappen.
 
 **Tafel:** Kästen, Symbole, Rahmen und Pfeile erscheinen genau bei dem Satz, der sie nennt; ein Zeiger zeigt auf das gerade Besprochene. Ein Bild kann über mehrere Schritte wachsen. Animationen erklären, was passiert: Datenfluss auf Pfeilen, Zustandswechsel, Vorher/Nachher, Hineinzoomen, Zähler und Balken. Ein Schritt kann einen **Denkfehler** zeigen («Viele denken: …») und dann zum richtigen Bild umblenden.
 
@@ -80,7 +81,7 @@ Die Reiter sind ein Schalter; gesperrte stehen blass hinten, «Fragen und Notize
 
 ### Wo bin ich?
 
-Das Abzeichen «Wo bin ich?» im Kopf klappt eine Liste an der Tafel auf: der Weg im Thema (Hauptthema › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (die Kästen des Schritts) und **Hängt damit zusammen** (bis zu drei Nachbarn aus dem ganzen Thema; Klick springt zum Schritt oder öffnet die andere Lektion). «Ganzes Thema als Poster» wechselt zum Poster. «×» oder Escape klappt zu.
+Das Abzeichen «Wo bin ich?» im Kopf (anfangs zu, deine Wahl bleibt gemerkt) klappt eine Liste an der Tafel auf: der Weg im Thema (Hauptthema › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (die Kästen des Schritts) und **Hängt damit zusammen** (bis zu drei Nachbarn aus dem ganzen Thema; Klick springt zum Schritt oder öffnet die andere Lektion). «Ganzes Thema als Poster» wechselt zum Poster. «×» oder Escape klappt zu.
 
 <img src="docs/bilder/wo-bin-ich.png" alt="Wo bin ich? als Liste an der Tafel" width="640">
 
@@ -246,7 +247,7 @@ Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert
 
 ## Einstellungen
 
-Links die Abschnitte mit Suchfeld (Aussehen, Lernen, Neue Lektionen, Stimme, Recherche-Task, Quellen, Daten und Technik); der Abschnitt, in dem du liest, ist hervorgehoben. Die Suche springt zur passenden Einstellung und klappt Eingeklapptes auf, Enter zum nächsten Treffer. Rechts Gruppen als Karten: Name links, Wert rechts, Schalter, Umschalter für Textgrösse und Sprechtempo, Farbmuster für das Design. Auf dem Handy zuerst die Übersicht der Abschnitte, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert.
+Was vom Standard abweicht, trägt links einen Strich und «Geändert (Standard: …) Zurücksetzen». Links die Abschnitte mit Suchfeld (Aussehen, Lernen, Neue Lektionen, Stimme, Recherche-Task, Quellen, Daten und Technik); der Abschnitt, in dem du liest, ist hervorgehoben. Die Suche springt zur passenden Einstellung und klappt Eingeklapptes auf, Enter zum nächsten Treffer. Rechts Gruppen als Karten: Name links, Wert rechts, Schalter, Umschalter für Textgrösse und Sprechtempo, Farbmuster für das Design. Auf dem Handy zuerst die Übersicht der Abschnitte, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert.
 
 ![Einstellungen](docs/bilder/einstellungen.png)
 
@@ -275,7 +276,7 @@ Links die Abschnitte mit Suchfeld (Aussehen, Lernen, Neue Lektionen, Stimme, Rec
 
 ## Auf dem Handy
 
-Auf schmalen Fenstern rückt alles in eine Spalte. Oben stehen nur «Lernstudio», Entdecken · Lernen und das Menü «…»; unten eine Leiste mit **Wandtafel, Lektion, Karteikarten und Einstellungen**. «Neue Lektion» wird ein Plus-Knopf, der Umschalter zeigt nur Symbole, Merken und Vollbild wandern ins Menü ⋯, die Reiter rollen seitlich. Die Karte lässt sich verschieben.
+Auf schmalen Fenstern rückt alles in eine Spalte. Oben stehen nur «Lernstudio», Entdecken · Lernen und das Menü «…»; unten eine Leiste mit **Wandtafel, Lektion, Karteikarten und Einstellungen**. «Neue Lektion» wird ein Plus-Knopf, der Umschalter zeigt nur Symbole, Merken und Vollbild wandern ins Menü ⋯, die Reiter rollen seitlich. Die Karte lässt sich verschieben. Startet die Wiedergabe, wird der Kopf der Lektion kürzer; «Details» öffnet ihn wieder (abschaltbar unter «Stimme»).
 
 <img src="docs/bilder/handy-wandtafel.png" alt="Wandtafel auf dem Handy" width="300"> <img src="docs/bilder/handy-lektion.png" alt="Lektion auf dem Handy" width="300">
 
