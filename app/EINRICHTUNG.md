@@ -36,6 +36,7 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
     { "path": "progress", "read": "view", "write": "owner" },
     { "path": "extras", "read": "view", "write": "owner" },
     { "path": "former", "read": "view", "write": "owner" },
+    { "path": "crosscheck", "read": "view", "write": "owner" },
     { "path": "settings", "read": "view", "write": "owner" }
   ] },
   "user": {},
@@ -58,7 +59,7 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
 | `assets` | eigene Screenshots speichern |
 | `desktop` | als Mac-App installieren |
 | `downloads` | Sicherung als Datei herunterladen |
-| `mcp` | Knopf «Jetzt abarbeiten» startet den geplanten Task (`fire_trigger`); Einstellungen → «Recherche-Task» stellt seinen Zeitplan um (`update_trigger`, nur Zeitplan und Modell) |
+| `mcp` | Knopf «Jetzt abarbeiten» startet den geplanten Task (`fire_trigger`), ebenso den Task «Wandtafel Gegenprüfung»; Einstellungen → «Recherche-Task» stellt seinen Zeitplan um (`update_trigger`, nur Zeitplan und Modell) |
 
 Ohne `mcp` und den geplanten Task funktioniert die App trotzdem; es fehlen dann nur die recherchierten Fassungen.
 
@@ -77,6 +78,14 @@ Seit 4.12.2026 erledigt jeder Lauf genau einen Auftrag (weniger Nutzung pro Auft
 Notier dir die **ID des Tasks** aus Claudes Antwort. Sie beginnt mit `trig_`.
 
 Wichtig: Der Text des Tasks enthält den slug deiner App. Ein Task mit fremdem slug schreibt in die falsche App oder scheitert.
+
+### Schritt 2b: Task «Wandtafel Gegenprüfung» anlegen (seit 24.12.2026)
+
+Recherchen nach der neuen Vertrauenslogik schreiben zu jeder tragenden Aussage eine Belegstelle. «Belegt» zeigt die App erst, wenn ein zweiter Task jede Aussage unabhängig an ihrer Quelle geprüft hat. Bis dahin steht «in Prüfung». Schreib Claude:
+
+> Führe im Repository `node task/build-crosscheck.js <slug>` aus, mit dem slug meiner App, und lege mit dem ausgegebenen Text einen geplanten Task «Wandtafel Gegenprüfung» an, nur von Hand (Zeitplan `CRON_TZ=Europe/Zurich 0 0 29 2 *`), mit demselben Modell wie der Recherche-Task.
+
+Für ihn gilt dieselbe Sicherheit wie für den Recherche-Task: nur Datenbank, Websuche und Seitenabruf. Er liest und schreibt nur die Collection `crosscheck` (Aussagen ohne gesprochenen Text hinein, sein Urteil heraus); die App trägt das Urteil selbst in die Lektion ein. Die Datenbank-Regel `crosscheck` (oben) muss in der Deklaration der App stehen. Leg ihn darum wie den Recherche-Task ausserhalb eines Projekts an: Ein Task, den ein Projekt-Thread anlegt, startet jeden Lauf als neuen Thread mit allen Connectors des Projekts (geprüft am 24.12.2026), etwa Mail und Veröffentlichen; das ist für einen Task, der fremde Webseiten liest, zu viel. Die App merkt Lektionen in der Collection `crosscheck` vor und startet den Task selbst (`fire_trigger`, höchstens alle 10 Minuten). Trag seine ID in den Einstellungen unter «Gegenprüfung» ein. Wie beim Recherche-Task startet die App nur eine ID, die auf diesem Gerät eingetragen oder bestätigt wurde.
 
 ## Schritt 3: App einstellen
 

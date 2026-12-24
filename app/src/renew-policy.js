@@ -1,5 +1,6 @@
 // Erneuern sparsamer (4.12.2026): Wann eine Lektion vor dem Neuschreiben nur geprüft wird (refresh mit ifChanged) und wann sie als kürzlich geprüft gilt.
 import { isProof, coverage } from "./schema.js";
+import { newRule } from "./claims.js";
 import { formatDate } from "./messages.js";
 
 // Schalter an einer Stelle: false = jeder refresh schreibt die Lektion wieder ganz neu (Abnahme, Schritt 5 der Spec).
@@ -19,6 +20,17 @@ export function canSkipRewrite(lesson) {
   if (coverage(lesson)?.levels?.some((x) => x.level !== "ok")) return false;
   return (Array.isArray(lesson.sources) ? lesson.sources : []).some((s) => s && s.check !== true && ["vendor", "science"].includes(s.kind) && isProof(s));
 }
+
+// Einzeln «Auf Stand bringen» (23.12.2026): Eine Lektion nach alter Regel wird neu recherchiert und dabei nach neuer Regel geprüft (Belegstelle,
+// Gegenprüfung). Die Serie «Alle auf Stand bringen» bleibt bei canSkipRewrite: alle 88 alten Lektionen neu zu schreiben braucht Guys Entscheid.
+// Erst aktiv, wenn der Recherche-Task den neuen Auftrag hat (Prüfung PR 285, A7): mit dem alten Auftrag entstünde wieder eine Lektion nach alter Regel,
+// und der Lauf kostete Kontingent ohne Nutzen. Beim Umstellen des Tasks auf true setzen.
+export const TRUST_TASK = true;
+// Schalter in den Einstellungen (Entscheid Guy, 24.12.2026): Gegenprüfung nur als Option, Standard aus. Setzt crosscheck-run.js beim Laden.
+let trustOn = false;
+export const setTrustOn = (v) => { trustOn = v === true; };
+export const isTrustOn = () => TRUST_TASK && trustOn;
+export const renewRewrites = (lesson, active = isTrustOn()) => !canSkipRewrite(lesson) || (active && lesson?.sourceType === "research" && !newRule(lesson));
 
 // Ein Schritt nur einfach gestützt oder nicht belegt (Ampel nicht überall grün): «Auf Stand bringen» recherchiert neu statt nur zu prüfen (Logikprüfung 13.12.2026).
 export const weakSteps = (lesson) => !!coverage(lesson)?.levels?.some((x) => x.level !== "ok");

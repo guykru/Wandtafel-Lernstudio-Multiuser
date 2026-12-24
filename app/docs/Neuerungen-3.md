@@ -1708,3 +1708,88 @@ Nach Guys Wahl «Beides umsetzen» (22.12.2026). Bedienung und Optik bleiben gle
 - Tests: `tests/tempo-viele-lektionen.test.js` (neu); 4 Suchtests warten jetzt auf die Inhaltstreffer.
 - **Unabhängige Prüfung (22.12.2026, Fable 5.2, drei Prüfer: Tafel-Logik, Runde/Suche/Routen, Browser alt gegen neu):** 0 hoch, 2 mittel, 6 niedrig. Behoben mit Tests: nach «Lektion → Wandtafel» stand die Seite nicht mehr oben (mittel; jetzt oben wie beim Start); der Zeittest kippte unter Last (mittel; zählt jetzt Sortiervorgänge statt Zeit); die behaltene Tafel zeigte bis zum Neuzeichnen alte Suchmarkierungen oder einen anderen Lektionsbestand (jetzt Markierungen weg, bei anderem Bestand leer wie vorher); der Such-Timer einer verlassenen Ansicht markierte die Tafel; ohne Titeltreffer stand beim Tippen kurz die alte Trefferzahl; Testlücken (Ziehen mit dem Zeiger, Englisch → Deutsch, Enter während der Wartezeit). Bewusst offen: Die Vorschläge unter dem Suchfeld suchen weiter bei jedem Zeichen (0,5–10 ms bei 300 Lektionen). Messung nach den Korrekturen (390 px, 4×): Einstellungen → Wandtafel 518 ms, Lektion → Wandtafel 470 ms, Poster → Tafel 476 ms.
 - Zu veröffentlichen: `src/map.js`, `src/map-view.js`, `src/map-delete.js` (neu), `src/mixed.js`, `src/round.js`, `src/route.js`.
+
+## PR 285: Neue Vertrauenslogik der Quellen, Gegenprüfung als eigener Task (24.12.2026)
+
+Nach Guys Entscheiden vom 23./24.12.2026 (Karten «Bauen, gezielte Gegenprüfung», «Neuen Wortlaut übernehmen», «Beide Zusätze übernehmen», «Alle vier Zusätze übernehmen», «Eigener Task»). Massstab Guy: In einer Lektion darf nichts Falsches stehen; noch nicht Erwiesenes darf vorkommen, muss aber klar so bezeichnet sein.
+
+- **Bewertet wird je Aussage, nicht je Schritt** (`src/claims.js`, Regel an einer Stelle: `RULE`). Jeder Schritt einer neuen Recherche trägt `claims` (bis 8 tragende Aussagen) mit wörtlicher Belegstelle je Quelle (`cites[{url, quote, firm}]`).
+- **Stufen:** «belegt» (a: Übersichtsarbeit/Meta-Analyse/Leitlinie, die genau das als gut gesichert einstuft; b: Primärquelle in eigener Sache, nur für das, was sie selbst festlegt; c: zwei unabhängige Quellen, verschiedene Herausgeber und Autoren, keine stützt sich auf die andere), «eine Quelle», «noch nicht erwiesen» (Preprint, erste Studie; nur mit Hinweis im Satz, sonst «nicht belegt»), «nicht belegt», neu **«in Prüfung»** (noch nicht gegengeprüft). Umstritten: eine Stelle über sich selbst ist nie allein belegt; Widerspruch gleich guter Quelle → «eine Quelle».
+- **Gegenprüfung als eigener geplanter Task** («Wandtafel Gegenprüfung», `task/build-crosscheck.js` → `task/crosscheck-prompt.md`): prüft jede Aussage in einem neuen Durchgang ohne den Entwurf, sucht die Belegstelle selbst, vergleicht Zahl, Einheit und Einschränkung, bestätigt (`checked`), schwächt ab (`weakened`) oder entfernt und passt die gesprochenen Zeilen an. Erst danach steht «belegt». Die App merkt Lektionen in `crosscheck/{lessonId}` vor und startet den Task (`src/crosscheck-run.js`, höchstens alle 10 Minuten); die ID steht in `settings/crosscheck` und startet nur, wenn dieses Gerät sie eingetragen oder bestätigt hat (wie beim Recherche-Task). Einstellung im Abschnitt «Recherche-Task» unter «Gegenprüfung» (`src/crosscheck-settings.js`).
+- **Alter:** «belegt» trägt das Prüfdatum; nach 30 Tagen (Cloud-Themen) bzw. 180 Tagen steht «Stand vom …» (gleiche Fristen wie `RECENT_DAYS`).
+- **Unabhängigkeit:** auch nach Autoren (gleiche Erst- oder Letztautorin = eine Quelle); Ämter unter admin.ch zählen einzeln (vorher als ein Herausgeber).
+- **Anzeige:** Aussagen mit Stufe (Form und Wort, nie nur Farbe), Grund und Belegstelle (nur als Text) unter dem gesprochenen Text des Schritts (`src/claims-view.js`). Quellenliste: Balken neutral (Glaubwürdigkeit der Quelle), «Behörde» statt «Hersteller» bei Ämtern, Etikett Übersichtsarbeit / Primärquelle in eigener Sache / Einzelstudie / Preprint, Kopfzeile «N von M Aussagen belegt», Zeile zur Gegenprüfung.
+- **Alte Lektionen** (ohne `trust: 2`) bleiben lesbar und zeigen «Nach alter Regel bewertet». Einzeln «Aktualisieren» bzw. «Auf Stand bringen» recherchiert sie neu nach der neuen Regel (`renewRewrites`, erst aktiv mit `TRUST_TASK = true`, siehe unten); die Serie «Alle auf Stand bringen» bleibt unverändert (88 Lektionen neu: Guys Entscheid).
+- **Recherche-Auftrag:** neue Regel «Belegt» mit Widerspruch-Rang, Gegenbelege suchen, Felder `claims`, `grade`, `authority`, `authors`, `trust: 2`; setzt nie `checked`/`crossCheck`. Text 65 348 Bytes (Grenze 65 536).
+- Tests: `tests/vertrauenslogik.test.js`, `tests/gegenpruefung.test.js` (neu), `tests/sicherheit.test.js` (zwei neue Tests); Wortlaut-Sperren alter Tests an die neue Regel angepasst.
+- Zu veröffentlichen: `src/claims.js`, `src/claims-view.js`, `src/crosscheck-run.js`, `src/crosscheck-settings.js` (alle neu), `src/app.js`, `src/i18n-en.js`, `src/lesson-links.js`, `src/lesson-view.js`, `src/renew-policy.js`, `src/research-progress.js`, `src/schema.js`, `src/settings-view.js`, `src/source-trust.js`, `src/store.js`, `styles.css`. Danach: Task «Wandtafel Gegenprüfung» anlegen und eintragen, Recherche-Task-Text neu setzen.
+- **Messung (Ziel 99 %):** Nach jeder Regel- oder Auftragsänderung prüft ein unabhängiger Durchgang 300 zufällige belegte Aussagen; Ziel 0 Fehler (bei 1 Fehler 473, bei 2 Fehlern 628 nötig). Bei einem Fehler Ursache beheben, neu messen. Noch nicht durchgeführt (es gibt noch keine Lektion nach neuer Regel).
+- **Offen:** «Fehler melden» an jeder Aussage (zuerst Mockup), Kosten an 3 echten Lektionen messen, abgeleitete Inhalte (Karteikarten, Quiz, Übersetzung) sind nicht gegengeprüft, q4cdn.com (Speicher vieler Firmen) nicht pauschal einem Herausgeber zuordenbar.
+
+### Nach der unabhängigen Prüfung (Fable 5.2, 24.12.2026)
+
+- **A1:** Preprints zählen nie für Weg (c); nur Einzelstudien zusammen sind kein gesicherter Stand («eine Quelle»), mit einem Preprint «noch nicht erwiesen».
+- **A2:** Prüfdatum gilt nur mit Gegenprüfung der Lektion und im Zeitfenster Stand ≤ Prüfung ≤ Gegenprüfung ≤ heute; die Zahlen der Gegenprüfung zählt die App aus den Aussagen; Prüfdaten, die eine Recherche selbst mitbringt, entfernt das Aufräumen.
+- **A3:** Ein Schritt nur mit «noch nicht erwiesen» ist «unsicher», nicht grün. Titel am eigenen Abschnitt neutral: «Eigener Abschnitt, belegt» / «… noch nicht alles belegt».
+- **A4:** Eine Aussage zählt nur, wenn sie in den gesprochenen Zeilen steht (80 % der Wörter); der Hinweis «noch nicht erwiesen» muss dort stehen; mehr als 8 Aussagen = `claimsMore`, höchstens «unsicher».
+- **A5:** admin.ch zählt bei alten Lektionen wieder als ein Herausgeber (nur nach neuer Regel einzeln); Portal plus Amt nie doppelt; bei umstrittenen Themen Ämter als eines.
+- **A6:** Urteil über die schnelle Antwort (Unterlektion) nach neuer Regel; Quellenliste führt wartende Schritte unter «In Prüfung».
+- **A7:** Belegstelle mindestens 12 Zeichen; englische Muster ohne Leerzeichen am Rand, Stufen für Vorleseprogramme übersetzt, «belegt» heisst “supported”; Datenbank-Regel `crosscheck` in EINRICHTUNG; Kontrast der Gegenprüfungs-Zeile; Zahl und Wort brechen nicht um; «wartet auf Gegenprüfung» auf gültigen Daten; «Aktualisieren» alter Lektionen bleibt wie bisher, bis der Task den neuen Auftrag hat (`TRUST_TASK`).
+- **B1:** Die Kennung der Fassung enthält die Aussagen nicht mehr: die Gegenprüfung löscht den Lernstand nicht (Kennung alter Lektionen unverändert).
+- Offen für Stufe 2: B2–B9 (siehe `docs/Uebergabe.md`). Tests: `tests/pruefung-pr285.test.js`.
+
+### Stufe 2 = PR 287 (gebaut 24.12.2026, noch nicht live)
+
+- **B2 blind, B6 enger:** Die Gegenprüfung sieht nur Aussagen, Adressen und Einstufung; sie schreibt nur ihr Urteil in `crosscheck/{id}`, die App trägt es ein (`src/crosscheck-apply.js`).
+- **B3/B4 nichts entfernt:** Urteile «bestätigt», «trägt es so nicht», «nicht gefunden», «nicht erreichbar». Der Text bleibt; nicht Bestätigtes steht an der Aussage als «nicht belegt» mit Grund. «Nicht erreichbar» bleibt «in Prüfung» und wird bis dreimal neu versucht.
+- **B5 sichtbar:** Ohne eingerichteten Task steht an der Aussage «Gegenprüfung nicht eingerichtet»; Gescheitertes zählt in den Einstellungen, «Jetzt prüfen» versucht es nochmals; Sperre von 10 Minuten auch nach dem Neuladen; Ergebnisse werden alle 3 Minuten abgeholt.
+- **B7:** Ergebnis gilt nur zum selben Fingerabdruck der Aussagen und zum selben Stand.
+- **B8:** Die Prüfung meldet «firm», Art der Quelle, «erste Befunde» und Widerspruch; die App übernimmt nur Herabstufungen.
+- **B9:** Hinweis-Erkennung ohne Fehltreffer, Autoren gleich geschrieben (Müller = Mueller, «Meier A»), weitere Steuerzeichen, «Thema umstritten» sichtbar, Einträge ohne Lektion verschwinden, übersetzte Lektionen vergleichen die Aussagen nicht mit den Zeilen (`claimsLang`).
+- `TRUST_TASK = true`: «Aktualisieren» alter Lektionen recherchiert neu nach neuer Regel; Abschnitt «Gegenprüfung» sichtbar.
+
+#### Befunde der Fable-Prüfung von PR 287 behoben (24.12.2026)
+
+- **K1 Urteil je Adresse:** Bei «bestätigt» zählt eine Adresse nur mit eigener Belegstelle der Gegenprüfung; die Stelle der Recherche einer nicht bestätigten Adresse fällt weg. «Bestätigt» ohne eigene Belegstelle gilt wie «nicht erreichbar». Der Auftrag verlangt jede Adresse einzeln.
+- **K2:** Die Gegenprüfung bekommt genau die Adressen, die beim Einlesen zählen (nur Quellen der Lektion, ohne Doppelte, ohne Text-Fragment).
+- **K3:** Einstufung nie hinauf: Einzelstudie und Preprint werden nie «ohne Art»; eine Quelle ohne Art lässt sich senken.
+- **K4:** «Nicht belegt» setzt kein Prüfdatum mehr (eigenes Feld `crossAt`): eine ältere Fassung der App zeigt solche Aussagen als «in Prüfung», nie als belegt.
+- **K6:** «Aktualisieren» und «Trotzdem neu schreiben» sichern vorher die heutige Fassung; danach «Neu recherchiert» mit «Frühere Fassung zurückholen».
+- **W1/W2 keine Schleifen:** ungültiges Ergebnis zählt als Versuch; nichts mehr offen → Eintrag weg; kein Start, solange ein Lauf arbeitet; nach 3 Starts ohne Fortschritt hält die App an, bis «Jetzt prüfen».
+- **W3:** Datum in UTC wie der Task. **W4:** Eintrag bleibt, wenn nur das Laden der Lektionen scheitert; vor dem Schreiben wird nochmals gelesen; das Ergebnis nennt den Fingerabdruck des Eintrags.
+- **W5 ehrlicher Zustand an der Aussage:** «Gegenprüfung startet nicht», «nach 3 Versuchen nicht geprüft»; neu recherchiert nach dem Aufgeben wird neu vorgemerkt; ein Ergebnis zeigt sich beim nächsten Schritt.
+- **W6:** Sprache der Aussagen gilt nur mit übersetztem Original und fällt bei neuer Recherche weg; übersetzte Lektionen höchstens «unsicher».
+- **W8:** «Es ist noch nicht erwiesen, dass …», «erste Studie fand», «unbestätigt», «unconfirmed» zählen als Hinweis; «nicht nur erwiesen», «vorläufige Festnahme», «preliminary injunction» nicht.
+- **W9/K5:** Anleitung `docs/Gegenpruefung-Einrichten.md` mit Rückweg ohne Einlesen der Sicherung.
+- **W7 nichts Falsches weiterlernen:** Karteikarten, die eine nicht belegte Aussage enthalten, sind pausiert (nicht gelöscht, Lernstand bleibt; nach neuer Recherche wieder da), mit Grund in den Karteikarten. Lässt sich eine Karte nicht sicher zuordnen (auch bei übersetzten Lektionen), trägt sie einen Hinweis. Am Ende eines Schritts mit nicht belegter Aussage steht ein Hinweis-Satz, gezeigt und vorgelesen, auch in der geteilten Datei (`src/refuted.js`).
+- **W10:** Eine eingelesene Sicherung bringt kein «bestätigt» mit; die Gegenprüfung prüft neu.
+- **Nachprüfung:** Der Hinweis «noch nicht erwiesen» muss im Satzteil der Aussage stehen, nicht irgendwo im Schritt.
+- Bewusst offen: Rest W4 (zwei Fenster, Aufräumen nach erledigtem Recherche-Auftrag: höchstens ein Lauf doppelt), Klein 1, 3 (Autoren-Schreibweisen), 6, 7, 9.
+- Tests: `tests/pruefung-pr287.test.js`.
+
+#### Gegenprüfung als Schalter, Standard aus (Wunsch Guy, 24.12.2026, PR 287)
+
+- Einstellungen → «Recherche-Task» → «Gegenprüfung jeder Aussage einschalten (Probe)». Aus (Standard): kein zweiter Task, neue Aufträge ohne `"trust": 2`, der Recherche-Task schreibt keine Aussagen und arbeitet wie bisher; «Auf Stand bringen» bleibt beim bisherigen Weg. Ein: Feld für die Task-ID und «Jetzt prüfen» erscheinen, neue Recherchen bekommen `"trust": 2` und die Gegenprüfung.
+- Gespeichert in `settings/crosscheck.on` (src/store.js `getCrossOn`/`saveCrossOn`), gelesen in src/crosscheck-run.js, wirkt über `isTrustOn()` in src/renew-policy.js. Auftragstext: Aussagen nur mit `"trust": 2` im Eintrag.
+- Tests: tests/gegenpruefung.test.js (Schalter, Einstellungen, Auftragstext). Bilder: /mnt/project-files/mockups/gegenpruefung-schalter/.
+- Veröffentlicht 24.12.2026: Version 1798103521-96b8 (mit Datenbank-Regel `crosscheck`), Schalter aus; neuer Recherche-Auftrag gesetzt.
+
+#### Probe der Gegenprüfung: Anzeigen ohne Neuladen (24.12.2026, PR 289)
+
+- **Anlass:** Erste echte Probe mit «Wie ein Fusionskraftwerk funktioniert» (35 Aussagen): Recherche rund 4 Minuten, zwei Läufe der Gegenprüfung. Im ersten Lauf waren 8 Aussagen nicht erreichbar (ein PDF), der automatische zweite Lauf hat sie geprüft. Ergebnis: 9 belegt, 23 eine Quelle, 3 nicht belegt.
+- **Ohne Neuladen:** Das Ergebnis erschien erst nach dem Neuladen, weil der Abgleich die Prüffelder nicht verglich. Jetzt führt die offene Lektion Abzeichen, «Aussagen in Schritt N» und «Quellen» an Ort und Stelle nach, auch während der Wiedergabe (`src/cross-live.js`). Aufgeklapptes und Fokus bleiben. Kommt ein Hinweis-Satz (W7) dazu, baut sich die Lektion neu auf, sobald niemand gestört wird.
+- **Öfter nachsehen:** Ergebnis der Gegenprüfung alle 30 Sekunden (vorher 3 Minuten); läuft ein Auftrag, liest die App alle 20 Sekunden nach (sonst 90). Verborgen liest die Gegenprüfung nicht; startet der Task nicht oder kommt er nicht voran, alle 3 Minuten.
+- **Abzeichen oben:** «Recherchiert · Gegenprüfung läuft», «Recherchiert · nicht gegengeprüft» (Schalter aus, Start gescheitert oder aufgegeben, solange Aussagen offen sind), sonst «Recherchiert».
+- **Belegstelle:** Eine nicht bestätigte Aussage zeigte «gegengeprüft am» ohne gültiges Datum; jetzt «Belegstelle aus der Recherche, von der Gegenprüfung nicht bestätigt».
+- **Seite nicht lesbar:** Trägt keine gelesene Seite die Aussage und blieb eine andere ungelesen, gibt es einen neuen Versuch statt «nicht belegt» (`"unread": true` je Adresse). **Wirkt erst mit neuem Text im Task «Wandtafel Gegenprüfung»** (`task/crosscheck-prompt.md`).
+- **Unabhängige Prüfung (Fable 5.2), Befunde behoben:** Bei offenem Entwurf erschien die Meldung der Gegenprüfung bei jedem Abgleich, und der eingefügte Schritt bekam fremde Aussagen samt Prüfmarke; jetzt gilt immer die gespeicherte Fassung (K1). Eine als ungelesen gemeldete Seite zählt nie als Quelle (W1). Eine Meldung erscheint nur, wenn neue Urteile dazukamen (W2). Das Warten auf die Gegenprüfung liest nicht mehr alle Lektionen, nur ein eingetragenes Ergebnis liest einmal nach (W3). Ein ausdrücklicher Widerspruch einer gelesenen Seite bleibt «nicht belegt».
+- Tests: `tests/gegenpruefung-live.test.js`, `tests/pruefung-pr289.test.js`.
+- Veröffentlicht 24.12.2026: Version 1798110730-3173 (9 Dateien), neuer Text im Task «Wandtafel Gegenprüfung» gesetzt. Rückweg: Version 1798103521-96b8.
+
+#### Haken erst, wenn alles geprüft ist (24.12.2026, PR 290, Entscheid Guy)
+
+- **Abzeichen in der Lektion:** Solange Aussagen offen sind, neutral und ohne Haken; Grün mit Haken erst, wenn jede Aussage ein Urteil hat (`badgeClass` in `src/cross-live.js`).
+- **Liste, Karte, geteilte Datei:** Der Zusatz steht auch dort. Auf der Karte ein kleines Schild unter dem Punkt («Prüfung läuft» oder «nicht geprüft») und derselbe Zusatz im Vorlesetext. Karte und Liste führen sich nach, wenn sich der Zustand ändert (`state.mapFresh` in `src/sync.js`).
+- Lektionen nach alter Regel, eigene Unterlagen und Websites bleiben unverändert.
+- Tests: `tests/gegenpruefung-offen.test.js`. Im Browser gemessen (fünf Designs, 1280 und 390). Bild: /mnt/project-files/mockups/gegenpruefung-haken/.
+- Veröffentlicht 24.12.2026: Version 1798111389-d549 (9 Dateien). Rückweg: Version 1798110730-3173.

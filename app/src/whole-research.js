@@ -12,6 +12,9 @@ export const W_GO = "Ganze Lektion recherchieren";
 export const W_DONE = "Neu recherchiert, deine Abschnitte sind dabei";
 export const W_UNPROVEN = "Neu geschrieben, aber nicht belegt: Die Recherche fand zu wenig Quellen. Deine Abschnitte sind dabei";
 export const W_PART = "Neu recherchiert, aber nicht alle Abschnitte sind dabei";
+// Neufassung ohne eigene Abschnitte (Prüfung PR 287, K6): die frühere Fassung ist gesichert
+export const W_NEW = "Neu recherchiert", W_NEW_UNPROVEN = "Neu geschrieben, aber nicht belegt: Die Recherche fand zu wenig Quellen.";
+export const W_NEW_TEXT = "Die frühere Fassung ist gesichert. Du kannst sie zurückholen.";
 export const doneText = (labels) => `Deine Abschnitte: ${labels}. Kein Abschnitt ging verloren.`;
 export const missText = (titles) => `Nicht mehr dabei: ${titles}. Hol die frühere Fassung zurück, wenn du sie brauchst.`;
 export const W_BACK = "Frühere Fassung zurückholen";
@@ -100,10 +103,12 @@ export function wholeResearch(ctx, cur, lesson, { button, say, start, busy = () 
     const now0 = new Set(branchKeys(lesson)), gone = branchSteps(old).filter((i) => !now0.has(keyOf(old.steps[i])));
     const kid = isKids(lesson), srcs = kid ? (lesson.sources ?? []).filter((x) => x?.title) : [];
     const t = gone.length ? W_PART : lesson.unverified === true ? (kid ? K_UNPROVEN : W_UNPROVEN) : kid ? K_DONE : W_DONE, x = gone.length ? missText(gone.map((i) => old.steps[i].title).join(", ")) : kid ? (srcs.length ? kidsDoneText(srcs.length) : "") : doneText(labelsOf(lesson) || "–");
+    const plain = !kid && !branchSteps(old).length && !gone.length; // ohne eigene Abschnitte (K6)
+    const tt = plain ? (lesson.unverified === true ? W_NEW_UNPROVEN : W_NEW) : t, xx = plain ? W_NEW_TEXT : x;
     rList.hidden = !srcs.length || gone.length > 0; rList.replaceChildren(...(rList.hidden ? [] : srcs.map((x) => h("li", { text: x.title }))));
     put(done, true); // zuerst einhängen, dann den Text setzen: so sagt ein Vorleseprogramm den Stand an
-    if (rTitle.textContent !== t) rTitle.textContent = t;
-    if (rText.textContent !== x) rText.textContent = x;
+    if (rTitle.textContent !== tt) rTitle.textContent = tt;
+    if (rText.textContent !== xx) rText.textContent = xx;
   }
   const load = (f) => { former = f; old = f ? validateLesson(f.lesson).lesson : null; };
   if (store?.ready) store.getFormer(cur.id).then((f) => {

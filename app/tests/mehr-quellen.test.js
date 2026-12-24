@@ -27,10 +27,11 @@ test("Task-Text: Quellenregeln und alle Bedingungen für «unverändert» stehen
 test("Task-Text: Belegliste vor der ersten Suche, jede Kernaussage belegt, Kern und Voraussetzungen zweifach", () => {
   assert.match(flat, /Belegliste zuerst: Lege vor der ersten Suche eine Belegliste an/);
   assert.match(flat, /bei "research" und "refresh" je Schritt die tragenden Aussagen, dazu aktuelle Probleme, Voraussetzungen und häufige Fehler/);
-  assert.match(flat, /Jede tragende Aussage der Belegliste braucht zwei voneinander unabhängige Quellen nach «Quellen und Aktualität»/);
+  // Seit der neuen Vertrauenslogik (24.12.2026): Ziel ist «Belegt» nach (a), (b) oder (c), nicht mehr fest zwei Quellen
+  assert.match(flat, /Jede tragende Aussage der Belegliste soll nach «Belegt» unter «Quellen und Aktualität» belegt sein/);
   assert.match(flat, /Bei "check" und "verify" je Produkt im Thema mindestens eine Herstellerquelle/);
   assert.match(flat, /bei "verify" je prüfbarem Schritt die tragenden Aussagen\./);
-  assert.match(flat, /Sind alle geplanten Aussagen mit zwei unabhängigen Quellen belegt, suchst du nicht weiter/); // «Aufhören, wenn es reicht» bleibt
+  assert.match(flat, /Sind alle geplanten Aussagen nach «Belegt» belegt, suchst du nicht weiter/); // «Aufhören, wenn es reicht» bleibt
 });
 test("Task-Text: gezielte Abrufe mit Frage nach den Aussagen der Belegliste und dem Datum; verify ohne Sonderregel (14.12.2026)", () => {
   assert.match(flat, /welche Aussagen der Belegliste die Seite belegt/);
@@ -201,7 +202,7 @@ test("Befund 3 (seit 14.12.2026 ohne Sonderregel für verify): Belegliste und Cl
   assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes\)/);
 });
 test("Befund 4: ohne zweite unabhängige Quelle genügt die eine; Obergrenze bei check und verify mit «Qualität geht vor» klar", () => {
-  assert.match(flat, /Findest du keine zweite, bleibt die Aussage mit der einen Quelle stehen; sie gilt dann nicht als belegt \(die App zeigt den Schritt als «unsicher»\)\. Nimm dafür keine schwächere Quelle/);
+  assert.match(flat, /Findest du keine, bleibt die Aussage mit der einen Quelle als Angabe dieser Quelle\. Nimm dafür keine schwächere Quelle/);
 
 });
 test("Befund 5: ein Schritt mit veralteter Stelle gilt als geprüft", async () => {

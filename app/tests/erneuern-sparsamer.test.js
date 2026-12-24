@@ -7,6 +7,7 @@ import { validateLesson } from "../src/schema.js";
 import { canSkipRewrite, lastChecked, isRecent, RECENT_DAYS, IF_CHANGED } from "../src/renew-policy.js";
 import { fakeDb } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
+import { setTrustOn } from "../src/renew-policy.js";
 
 // Diese Tests gelten für den eingeschalteten Zustand (Schalter IF_CHANGED; aus von PR 127 bis zur erneuten Abnahme nach PR 129).
 const ON = { skip: !IF_CHANGED && "IF_CHANGED aus (Abnahme 4.12.2026)" };
@@ -43,7 +44,7 @@ test("Prüfer, Befund 2: Task-Text verlangt die Quellen der Schritte, mindestens
 test("Task-Text: unverändert schreibt nur result in den Eintrag, geändert schreibt wie bisher neu", () => {
   const p = part();
   assert.match(p, /Unverändert: Schreibe keine Lektion und ändere weder lessons\/\{lessonId\} noch progress\/\{lessonId\}/);
-  assert.match(p, /"result": \{ "unchanged": true, "checkedAt": das heutige Datum als JJJJ-MM-TT, "issues", "requirements", "pitfalls", "sources" \} mit denselben Regeln wie bei "check" \(in "sources" nur in diesem Lauf gelesene Seiten\)/);
+  assert.match(p, /"result": \{ "unchanged": true, "checkedAt": heute \(JJJJ-MM-TT\), "issues", "requirements", "pitfalls", "sources" \} mit denselben Regeln wie bei "check" \(in "sources" nur in diesem Lauf gelesene Seiten\)/);
   assert.match(p, /Neue bekannte Probleme, die keine Aussage der Schritte betreffen, stehen in "issues" und machen die Lektion nicht «geändert»/);
   assert.match(p, /Geändert: Schreibe die Lektion wie bei "refresh" ganz neu \(alle Regeln von "refresh" unverändert\)/);
   assert.match(p, /schon abgerufenen Seiten zählen zum Budget und werden nicht nochmals abgerufen/);
@@ -251,15 +252,23 @@ async function app({ lesson = {}, queue = [], mcp = { callTool: async () => ({ c
 const queued = (db) => [...db.data.entries()].filter(([k]) => k.startsWith("queue/")).map(([, v]) => v);
 
 test("«Aktualisieren» bei einer belegten Lektion legt refresh mit ifChanged an, sonst ohne", ON, async () => {
-  const a = await app();
+  // Neue Vertrauenslogik (24.12.2026): belegt nach neuer Regel → zuerst nur prüfen; nach alter Regel bewertet → wie bisher (TRUST_TASK)
+  const checked = sampleLesson().steps.map((st) => ({ ...st, claims: [{ text: st.lines[0].text, cites: [{ url: VSRC[0].url, quote: "Stelle im Text", firm: true }], checked: "2026-11-12" }] }));
+  const a = await app({ lesson: { sources: [{ ...VSRC[0], grade: "primary" }], trust: 2, crossCheck: { at: "2026-11-12", checked: 5, confirmed: 5 }, steps: checked } });
   assert.equal(a.$('[data-act="research"]').textContent, "Aktualisieren");
   a.$('[data-act="research"]').click();
   await waitFor(() => queued(a.db).length === 1);
   assert.equal(queued(a.db)[0].type, "refresh"); assert.equal(queued(a.db)[0].ifChanged, true);
+  const old = await app();
+  setTrustOn(true); // Schalter «Gegenprüfung» ein (Standard aus)
+  old.$('[data-act="research"]').click();
+  await waitFor(() => queued(old.db).length === 1);
+  assert.equal(queued(old.db)[0].ifChanged, undefined, "nach alter Regel bewertet: neu nach neuer Regel (Stufe 2, TRUST_TASK)");
   const b = await app({ lesson: { sources: [{ title: "Blog", url: "https://blog.example.com/a", kind: "expert" }] } });
   b.$('[data-act="research"]').click();
   await waitFor(() => queued(b.db).length === 1);
   assert.equal(queued(b.db)[0].type, "refresh"); assert.equal(queued(b.db)[0].ifChanged, undefined, "nur Fachblog: ganz neu schreiben");
+  setTrustOn(false);
 });
 test("Kopf: «Stand … · geprüft am …, unverändert», wenn confirmedAt jünger ist als der Stand", async () => {
   const a = await app({ lesson: { confirmedAt: "2026-12-04" } });

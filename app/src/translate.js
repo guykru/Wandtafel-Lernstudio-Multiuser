@@ -143,6 +143,8 @@ export async function translateLesson(sample, lesson, to, { onProgress, original
   else slots.forEach((s, i) => s.set(byText.get(all[i]).trim()));
   // Sprache: die Lektion und jede Zeile oder Kartenseite in der alten Sprache (oder ohne Angabe)
   const relang = (o) => { if (o && typeof o === "object" && (o.language === undefined || o.language === from)) o.language = to; };
+  // Vertrauenslogik (B9): die Aussagen bleiben in der Sprache der Recherche; das merkt sich die Lektion, der Vergleich mit den Zeilen entfällt dann
+  if (copy.trust === 2 && copy.claimsLang === undefined) copy.claimsLang = from;
   copy.language = to;
   for (const st of copy.steps ?? []) for (const l of st.lines ?? []) relang(l);
   for (const c of copy.cards ?? []) { relang(c.front); relang(c.back); }

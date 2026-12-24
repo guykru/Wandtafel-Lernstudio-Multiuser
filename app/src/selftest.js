@@ -1,5 +1,6 @@
 // Selbsttest am Ende einer Lektion: ein paar Fragen aus den vorhandenen Karteikarten, ohne Aufruf von Claude.
 import { cardKey } from "./review.js";
+import { DOUBT_TEXT } from "./refuted.js";
 
 const textOf = (side) => (typeof side === "string" ? side : typeof side?.text === "string" ? side.text : "").trim();
 
@@ -39,6 +40,7 @@ export function renderSelftest(el, cards, { picks = [], learn = false, onRate = 
       return;
     }
     const card = cards[queue[at]];
+    const doubt = card.doubt === true ? mk("p", "card-doubt meta", DOUBT_TEXT) : null; // Prüfung PR 287, W7
     const head = mk("p", "meta", `Frage ${at + 1} von ${queue.length}`);
     const q = mk("p", "selftest-q hand", textOf(card.front)); q.setAttribute("translate", "no"); q.lang = card.front?.language || "de";
     const a = mk("p", "selftest-a answer", textOf(card.back)); a.setAttribute("translate", "no"); a.lang = card.back?.language || "de"; a.hidden = true; a.tabIndex = -1;
@@ -54,7 +56,7 @@ export function renderSelftest(el, cards, { picks = [], learn = false, onRate = 
       a.focus?.();
     });
     bar.appendChild(reveal);
-    el.replaceChildren(head, q, mk("p", "meta", "Überleg dir die Antwort, bevor du sie aufdeckst."), a, bar);
+    el.replaceChildren(head, q, ...(doubt ? [doubt] : []), mk("p", "meta", "Überleg dir die Antwort, bevor du sie aufdeckst."), a, bar);
     if (at > 0 || focusFirst) reveal.focus?.();
   };
   show();

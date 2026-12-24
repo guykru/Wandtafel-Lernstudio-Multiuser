@@ -1,8 +1,8 @@
 import { queueLabel, effectiveStatus } from "./queue.js";
-import { hasImages, branchLevel } from "./schema.js";
+import { hasImages, branchLevel, rewroteSince, validateLesson } from "./schema.js";
 import { wholeResearch, branchSteps } from "./whole-research.js";
 import { canVerify, cleanTerms } from "./verify.js";
-import { canSkipRewrite } from "./renew-policy.js";
+import { renewRewrites } from "./renew-policy.js";
 
 // Aufträge, die eine Lektion nur prüfen (nicht ersetzen): Teil-Aktualisierung und Prüfung einer eigenen Unterlage
 const isCheck = (q) => q?.type === "check" || q?.type === "verify";
@@ -60,7 +60,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
   const kicked = (state.kicked ??= new Map()); // Auftrag → Zeit des Sofortstarts aus diesem Fenster
   const button = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
   // Lektion mit eigenen Abschnitten: bestätigen, sichern, dann ein Auftrag mit keepBranches; danach «Frühere Fassung zurückholen» (whole-research.js)
-  const whole = wholeResearch(ctx, cur, lesson, { button, say, start: (force) => enqueueLesson(!force && !quick && canSkipRewrite(lesson), true), busy: () => queuing });
+  const whole = wholeResearch(ctx, cur, lesson, { button, say, start: (force) => enqueueLesson(!force && !quick && !renewRewrites(lesson), true), busy: () => queuing });
   const fail = h("p", { id: "research-fail", class: "msg research-fail", role: "status", hidden: true });
   const since = (q) => runningSince(q, kicked.get(q.id) ?? null, now());
   const failed = () => (pendingFor(cur.id) ? null : state.queue.find((q) => q.lessonId === cur.id && q.status === "error" && OWN.includes(q.type)) ?? null);
@@ -123,9 +123,18 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
       }
       if (lesson.sourceType === "document") { await enqueueVerify(cleanTerms(lesson.verifyTerms)); return; } // startet direkt wie bei einer normalen Lektion; der Task sucht frei mit Fachbegriffen (Entscheid Guy, 14.12.2026, kein Bestätigungskasten mehr)
       if (whole.needs()) { whole.open(); return; } // eigene Abschnitte oder Lektion für Kinder: zuerst bestätigen, dann sichern (whole-research.js; Kinder: 13.12.2026)
-      await enqueueLesson(!quick && canSkipRewrite(lesson)); // belegte Lektion: zuerst prüfen, ob sich etwas geändert hat (4.12.2026)
+      const full = quick || renewRewrites(lesson), saved = full && (await keepFormer()); // K6: vor einer Neufassung die heutige Fassung sichern
+      try { await enqueueLesson(!full); } catch (e) { if (saved) await store.dropFormer(cur.id).catch(() => {}); throw e; } // belegt: zuerst prüfen (4.12.2026)
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
+  // Prüfung PR 287, K6: Neufassung einer recherchierten Lektion (z. B. «Aktualisieren» nach neuer Quellen-Regel) überschreibt sonst den alten Text.
+  // Gesichert wie bei «Ganze Lektion gründlich recherchieren» (former); eine Sicherung, deren Neufassung noch nicht entschieden ist, bleibt (Original).
+  async function keepFormer() {
+    if (lesson.status !== "researched" || lesson.sourceType !== "research" || !store?.ready) return false;
+    const [f, l] = await Promise.all([store.getFormer(cur.id), store.getLesson(cur.id)]);
+    if (!l || (f && rewroteSince(validateLesson(l).lesson, l.editedAt, f))) return false;
+    await store.saveFormer(cur.id); return true;
+  }
   // ifChanged: der Task prüft zuerst die Quellen und schreibt nur neu, wenn sich etwas geändert hat.
   // keep: eigene Abschnitte behalten und mitrecherchieren (nach dem Bestätigen). Ist ein Abschnitt nicht belegt oder nur einfach gestützt, schreibt der Task in jedem Fall neu.
   async function enqueueLesson(ifChanged, keep = false) {
@@ -144,8 +153,10 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
     if (whole.needs()) { same.hidden = true; whole.open({ rewrite: true }); return; } // eigene Abschnitte: bestätigen und sichern wie beim Knopf, ohne Änderungsprüfung (Prüfung 9.12.2026, H1/H2)
     if (pendingFor(cur.id)) { sameMsg.textContent = "Für diese Lektion wartet schon ein Auftrag."; return; } // Prüfer, Befund 7
     queuing = true;
+    let saved = false;
+    try { saved = await keepFormer(); } catch (e) { say(messageOf(e)); queuing = false; return; } // K6: zuerst sichern, sonst kein Auftrag
     try { await enqueueLesson(false); same.hidden = true; button.focus?.({ preventScroll: true }); } // der Fokus bleibt beim Knopf, der jetzt den Stand zeigt
-    catch (e) { say(messageOf(e)); } finally { queuing = false; }
+    catch (e) { if (saved) await store.dropFormer(cur.id).catch(() => {}); say(messageOf(e)); } finally { queuing = false; }
   });
   const offerRewrite = (text) => { update(); /* zuerst: eigene Bilder oder Abzweigungen verbergen den Knopf (Prüfer, Befund 4) */ if (quick || button.hidden) return; sameMsg.textContent = text; same.hidden = false; };
   // Prüfung einer eigenen Unterlage mit den bestätigten Begriffen: Auftrag anlegen und sofort starten wie bei «check».

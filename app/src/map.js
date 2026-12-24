@@ -1,6 +1,7 @@
 // Wissenslandkarte: Lektionen als Netz. Gespeicherte Positionen haben Vorrang.
 import { isResearched, isVerifiedDoc } from "./schema.js";
 import { stepCount, seenSteps } from "./step-count.js";
+import { checkMark, researchedText } from "./cross-live.js";
 export const MAP = { w: 960, h: 560, minH: 320, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
 const NS = "http://www.w3.org/2000/svg";
 // Die Karte wächst nach rechts und unten mit; nur der linke und obere Rand ist fest.
@@ -162,7 +163,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   for (const l of pendingNodes) place(l.id, 20, 20);
   // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
   const seenOf = (l) => ({ steps: stepCount(l), seen: seenSteps(l, progress[l.id]?.seen) }); // gezählt wie in der Lektion (step-count.js, Prüfung 8)
-  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) || isVerifiedDoc(l) ? "researched" : "quick", own: l.sourceType === "document", verified: isVerifiedDoc(l), old: Array.isArray(l.outdated) ? Math.min(12, l.outdated.filter((x) => x?.hidden !== true).length) : 0, /* ausgeblendete zählen nicht (wie Schrittliste und Spickzettel) */ /* geprüfte Unterlage: gelber Rahmen, «N veraltet» (3.12.2026) */ web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
+  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { check: checkMark(l), checkText: researchedText(l), id: l.id, title: String(l.title ?? ""), status: isResearched(l) || isVerifiedDoc(l) ? "researched" : "quick", own: l.sourceType === "document", verified: isVerifiedDoc(l), old: Array.isArray(l.outdated) ? Math.min(12, l.outdated.filter((x) => x?.hidden !== true).length) : 0, /* ausgeblendete zählen nicht (wie Schrittliste und Spickzettel) */ /* geprüfte Unterlage: gelber Rahmen, «N veraltet» (3.12.2026) */ web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
@@ -206,7 +207,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
   for (const node of layout.nodes) {
     const fd = fade?.get?.(node.id); // «Verblassende Kreide»: Stufe 1 und 2 blasser, dazu ein Text (nie nur die Helligkeit)
     const g = mk("g", { class: `node ${node.status}${node.own ? " own" : ""}${fd?.level ? ` fade-${fd.level}` : ""}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
-    g.setAttribute("aria-label", node.verified ? `${node.title} – eigene Unterlage – recherchiert${node.old ? `, ${node.old} veraltet` : ""}` : `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
+    g.setAttribute("aria-label", node.verified ? `${node.title} – eigene Unterlage – recherchiert${node.old ? `, ${node.old} veraltet` : ""}` : `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? node.checkText.replace("R", "r") : "Schnellversion"}`);
     if (fd?.level) g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${fd.label}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
     if (node.progress > 0) { // schmaler Balken unten im Punkt: so viel ist schon gesehen
@@ -234,6 +235,12 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
         const t = mk("g", { class: "old-mark", transform: `translate(14 ${MAP.nodeH + 1})`, "aria-hidden": "true" }), label = `${node.old} veraltet`;
         t.appendChild(mk("rect", { width: 10 + label.length * 6.2, height: 15, rx: 7 })); const tx = mk("text", { x: 5, y: 11, style: "font-size: 11px" }); /* fest: die Design-Regel für Kartentitel gilt hier nicht */ tx.textContent = label; t.appendChild(tx); g.appendChild(t);
       }
+    }
+    if (node.check) { // Aussagen ohne Gegenprüfung: Schild unter dem Punkt links (Entscheid Guy, 24.12.2026)
+      const m = mk("g", { class: "check-mark", transform: `translate(4 ${MAP.nodeH + 1})`, "aria-hidden": "true" });
+      const w = 14 + node.check.length * 5.6; m.appendChild(mk("rect", { width: w, height: 15, rx: 7 }));
+      const tx = mk("text", { x: w / 2, y: 11, "text-anchor": "middle", style: "font-size: 11px" });
+      tx.textContent = node.check; m.appendChild(tx); g.appendChild(m);
     }
     if (fd?.level) { // unter dem Punkt rechts: «Verblasst» / «Fast weg»
       const fm = mk("g", { class: "fade-mark", transform: `translate(${MAP.nodeW - 4} ${MAP.nodeH + 12})`, "aria-hidden": "true" });

@@ -1,3 +1,4 @@
+import { DOUBT_TEXT } from "./refuted.js";
 // Wiederholen nach Abstand (Modus «Lernen»): nur fällige Karten, nach dem Umdrehen «Gewusst» oder «Nochmals».
 // due: Indizes der fälligen Karten; onRate(index, known, unsaved) speichert die Bewertung und ruft unsaved(), wenn das Speichern fehlschlug; after: Text für danach (z. B. nächster Termin).
 // onShow(i): die Karte mit Index i steht jetzt vorn (z. B. um ihre Lektion anzuzeigen).
@@ -8,6 +9,9 @@ const SPOKE = new WeakSet();
 const UNSAVED = "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig."; // derselbe Wortlaut wie in der Runde (round.js)
 // Eine Kartenseite ist { text, language } oder (ältere und rohe Lektionen) ein blosser Text – beides gilt (Prüfung 5: die gemischte Wiederholung zeigte sonst leere Karten).
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
+// Karte, die eine nicht belegte Aussage betreffen kann (refuted.js, Prüfung PR 287, W7): Hinweis an der Karte statt zu raten
+const doubtOf = (doc) => { const p = doc.createElement("p"); p.className = "card-doubt meta"; p.setAttribute("role", "note");
+  p.textContent = DOUBT_TEXT; p.hidden = true; return p; };
 const langOf = (s) => (s && typeof s === "object" && s.language) || "de";
 export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {}, whenKnown = null, speak, hush = () => {}, after = "",
   onDone = () => {}, onShow = () => {}, onLeft = () => {}, extra = null, frontOf = null } = {}) {
@@ -64,6 +68,7 @@ export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {
   const top = mk("div", "card-top"); top.append(sideLabel, vChip);
   const foot = mk("div", "card-foot");
   const box = mk("div", "flashcard"); box.append(top, card, foot);
+  const doubt = doubtOf(doc); box.appendChild(doubt);
   const extraBox = mk("div", "card-extra"); box.appendChild(extraBox); // z. B. das Merkbild (Lernideen Paket 2), nur auf der Antwortseite
   const drawBars = () => {
     [...bars.children].forEach((b, k) => { const m = marks.get(order[k]); b.className = order[k] === queue[0] ? "now" : m ?? ""; });
@@ -81,6 +86,7 @@ export function renderReview(el, cards, { grades = 2, due = [], onRate = () => {
     drawBars();
     if (doc.activeElement === card) live.say(back, side()); // nur wenn der Fokus schon auf der Karte liegt: sonst liest das Vorleseprogramm die Karte beim Fokuswechsel ohnehin (Nachprüfung 16)
     onShow(queue[0]);
+    doubt.hidden = list[queue[0]]?.doubt !== true;
     extraBox.replaceChildren(); let more = null; try { more = back && extra ? extra(queue[0]) : null; } catch { /* ein Zusatz darf die Karte nie blockieren */ } if (more) extraBox.appendChild(more);
     known.hidden = again.hidden = !back; if (hard) hard.hidden = easy.hidden = !back;
     reveal.hidden = back;
@@ -189,6 +195,7 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   const sideLabel = mkEl("span", "card-side");
   const top = mkEl("div", "card-top"); top.appendChild(sideLabel);
   const box = mkEl("div", "flashcard"); box.append(top, card);
+  const doubt = doubtOf(doc); box.appendChild(doubt);
   const bars = mkEl("div", "card-bars"); bars.setAttribute("aria-hidden", "true");
   for (let k = 0; k < list.length; k++) bars.appendChild(mkEl("i"));
   density(bars, list.length);
@@ -202,6 +209,7 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + textOf(side()));
     sideLabel.textContent = back ? "Antwort" : "Frage"; box.classList.toggle("back", back);
     count.textContent = `Karte ${i + 1} von ${list.length}`;
+    doubt.hidden = list[i]?.doubt !== true;
     seenSet.add(i); [...bars.children].forEach((b, k) => { b.className = k === i ? "now" : seenSet.has(k) ? "seen" : ""; });
     prevBtn.setAttribute("aria-disabled", i === 0 ? "true" : "false"); nextBtn.setAttribute("aria-disabled", i >= list.length - 1 ? "true" : "false"); // an den Enden gesperrt, der Fokus bleibt (Punkt 7a)
     if (shown) live.say(back, side(), count.textContent); shown = true; // beim ersten Zeigen nichts ansagen

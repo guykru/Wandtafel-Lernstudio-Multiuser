@@ -29,7 +29,10 @@ test("Schwestertitel desselben Verlags zählen als ein Herausgeber", () => {
 });
 
 test("Ämter derselben Verwaltung zählen als ein Herausgeber", () => {
-  assert.equal(n("https://www.bag.admin.ch/a", "https://www.fedlex.admin.ch/b"), 1, "admin.ch");
+  assert.equal(n("https://www.bag.admin.ch/a", "https://www.fedlex.admin.ch/b"), 1, "admin.ch (alte Regel)");
+  const both = [{ url: "https://www.bag.admin.ch/a" }, { url: "https://www.fedlex.admin.ch/b" }];
+  assert.equal(independentCount(both, { offices: true }), 2, "neue Regel: Ämter unter admin.ch zählen einzeln (Entscheid Guy, 23.12.2026)");
+  assert.equal(n("https://www.bag.admin.ch/a", "https://bag.admin.ch/b"), 1, "dasselbe Amt");
   assert.equal(n("https://ec.europa.eu/a", "https://eur-lex.europa.eu/b"), 1, "europa.eu");
   assert.equal(n("https://www.ons.gov.uk/a", "https://www.gov.uk/b"), 1, "gov.uk");
   assert.equal(n("https://www.bmf.gv.at/a", "https://www.sozialministerium.gv.at/b"), 1, "gv.at");

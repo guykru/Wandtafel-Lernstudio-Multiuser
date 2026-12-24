@@ -85,7 +85,7 @@ test("Politik und Zeitgeschehen erkannt: der Auftrag trägt contested", async ()
 
 test("Task-Text: keine Ausnahme mehr für eine Primärquelle, Agenturen erkennen, origin, Politik streng", () => {
   assert.doesNotMatch(prompt, /Ausnahme: die Primärquelle/);
-  assert.match(prompt, /Jede einzelne Quelle zählt nur als eine/);
+  assert.match(prompt, /Unabhängig: verschiedene Herausgeber und Autoren|verschiedene Herausgeber und Autoren/);
   assert.match(prompt, /"origin"/);
   for (const w of ["Reuters", "Keystone-SDA", "dpa", "AFP"]) assert.ok(prompt.includes(w), w);
   assert.match(prompt, /Steht im Eintrag "contested": true/);
