@@ -27,7 +27,7 @@ const setCookies = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(
 
 const PLATFORM_KEY = "sk-ant-the-operators-key";
 
-async function setup(t, { podReady = true, costs = null, podHandler = null, sharedAi = null, complete = null } = {}) {
+async function setup(t, { podReady = true, costs = null, podHandler = null, sharedAi = null, complete = null, aiUploadIdleMs } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "wt-gw-"));
   const servers = [], closers = [];
   t.after(async () => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } for (const c of closers) c(); await rm(dir, { recursive: true, force: true }); });
@@ -99,7 +99,7 @@ async function setup(t, { podReady = true, costs = null, podHandler = null, shar
   servers.push(g4, ...(g6 ? [g6] : []));
   const portalHost = `127.0.0.1:${port}`, appHost = `localhost:${port}`;
   const oidc = createOidc({ tenantId: TENANT, clientId: CLIENT, redirectUri: `http://${portalHost}/auth/callback`, assertion: async () => "sa-token", authority });
-  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, sharedAi: shared, version: "htest-atest", now: () => clock,
+  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, sharedAi: shared, aiUploadIdleMs, version: "htest-atest", now: () => clock,
     broker: createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), podPort: userServer.address().port });
   return { gw, pod, blob, portal: `http://${portalHost}`, app: `http://${appHost}`, idp, ai, kubeState, provisioner, blobs, vault, id, tts, users, userPort: userServer.address().port, tick: (ms) => { clock += ms; }, getPodToken: () => podToken };
 }
@@ -549,4 +549,23 @@ test("AI calls: announced but unsent uploads block nobody", async (t) => {
   await new Promise((r) => setTimeout(r, 100));
   assert.equal((await ask(s, ac)).done, true);
   for (const r of open) r.destroy();
+});
+
+test("AI calls: a stalled upload ends and gives its place back; large ones together stay within the memory cap", async (t) => {
+  let hold = true; const waiting = [];
+  const s = await setup(t, { sharedAi: {}, aiUploadIdleMs: 200, complete: async (req) => { if (hold && req.images.length) await new Promise((r) => waiting.push(r)); return answer()(req); } });
+  const { ac } = await guest(s);
+  const stalled = [1, 2, 3, 4].map(() => { const r = http.request(s.app + "/api/sample", { method: "POST", headers: { cookie: ac, "x-wt": "1", "content-type": "application/json", "content-length": 5_000_000 } }); r.on("error", () => {}); r.write("{"); return r; });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal((await fetch(s.app + "/api/sample", J(ac, "POST", { prompt: "x" }))).status, 429, "four calls are in progress");
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal((await ask(s, ac)).done, true, "the stalled ones are gone");
+  for (const r of stalled) r.destroy();
+  const big = { prompt: "x", modelTier: "quick", images: [{ mediaType: "image/png", data: "A".repeat(25_000_000) }] };
+  const calls = [1, 2, 3].map(() => fetch(s.app + "/api/sample", J(ac, "POST", big)).then(async (r) => { const status = r.status; if (status === 200) await r.text(); return status; }, () => "cut"));
+  await new Promise((r) => { const i = setInterval(() => { if (waiting.length >= 2) { clearInterval(i); r(); } }, 20); });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(waiting.length, 2, "two large calls of one person at a time");
+  hold = false; for (const go of waiting) go();
+  assert.equal((await Promise.all(calls)).filter((x) => x === 200).length, 2);
 });
