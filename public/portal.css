@@ -170,7 +170,7 @@ code { background: #17211c; padding: 2px 6px; border-radius: 5px; font-size: 15p
 .own-note.bad { border-left-color: var(--bad); color: var(--chalk); }
 .own-note.off { display: none; }
 .saved { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; max-width: 560px; }
-.saved li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .14); }
+.saved li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .14); }
 .saved li .name { flex: 1; }
 .saved li .name small { color: var(--muted); margin-left: 6px; }
 .tier { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: center; margin-bottom: 10px; max-width: 640px; }

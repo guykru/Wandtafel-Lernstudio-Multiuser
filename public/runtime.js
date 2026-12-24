@@ -27,6 +27,7 @@
     platform_day_limit: ["Dein Tageslimit für die KI der Plattform ist erreicht. Um Mitternacht (UTC) geht es weiter, oder du verbindest einen eigenen Anbieter.", "You have reached your daily limit of the platform AI. It continues at midnight (UTC), or connect a provider of your own."],
     platform_paused: ["Das Monatsbudget der KI ist aufgebraucht. Mit einem eigenen Anbieter kannst du weiterlernen.", "The AI budget for this month is used up. You can keep learning with a provider of your own."],
     platform_unavailable: ["Die KI der Plattform ist gerade nicht verfügbar. Versuche es später noch einmal.", "The platform AI is not available right now. Please try again later."],
+    own_access: ["Der Zugang zur KI wurde abgelehnt oder ist nicht fertig eingerichtet. Prüfe ihn im Portal.", "Access to the AI was refused or is not fully set up. Check it in the portal."],
     own_key_refused: ["Dein Anbieter hat deinen Schlüssel abgelehnt. Ersetze ihn im Portal.", "Your provider refused your key. Replace it in the portal."],
   };
   function notice(id) {
@@ -38,8 +39,10 @@
     const span = document.createElement("span"); span.textContent = NOTICES[id][en ? 1 : 0]; span.style.flex = "1 1 240px"; bar.append(span);
     if (PORTAL) { const a = document.createElement("a"); a.href = PORTAL + "/"; a.textContent = en ? "Open the portal" : "Portal öffnen"; a.style.color = "#fff"; bar.append(a); }
     const x = document.createElement("button"); x.type = "button"; x.textContent = en ? "Close" : "Schliessen"; x.style.cssText = "font:inherit;color:#fff;background:transparent;border:1px solid #fff;border-radius:6px;padding:4px 10px;cursor:pointer";
-    x.addEventListener("click", () => bar.remove()); bar.append(x);
-    document.body.append(bar);
+    const before = document.activeElement;
+    const close = () => { const inside = bar.contains(document.activeElement); bar.remove(); if (inside) before?.focus?.(); };
+    x.addEventListener("click", close); bar.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); }); bar.append(x);
+    document.body.prepend(bar); // first in the tab order, as it is at the top
   }
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -171,7 +174,7 @@
         let m; try { m = JSON.parse(line); } catch { continue; }
         if (typeof m.d === "string") { text += m.d; if (opts.onText) try { opts.onText({ text }); } catch { /* caller */ } }
         else if (m.done) { if (typeof m.text === "string" && m.text !== text) { text = m.text; if (opts.onText) try { opts.onText({ text }); } catch { /* caller */ } } end = { text, truncated: !!m.truncated }; }
-        else if (m.error) { if (m.error.notice) notice(m.error.notice); throw err(m.error.code || "failed", m.error.message || ""); }
+        else if (m.error) { try { notice(m.error.notice ?? (m.error.code === "not_granted" ? "own_access" : "")); } catch { /* the hint must not hide the error itself */ } throw err(m.error.code || "failed", m.error.message || ""); }
       }
       if (done) break;
     }

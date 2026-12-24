@@ -158,7 +158,7 @@ Der Betrieb stellt seinen Anthropic-Schlüssel allen zur Verfügung, ohne dass i
 **Einrichten**
 
 1. In der Anthropic Console einen eigenen Workspace nur für die Wandtafel anlegen, dort ein **Monatslimit** setzen und einen API-Schlüssel erstellen. Ein Claude-Abo (Pro, Max) darf nicht für andere verwendet werden.
-2. `.\deploy\ai-key.ps1` ausführen und den Schlüssel verdeckt eingeben. Nie in eine Datei, einen Chat oder ein Issue schreiben.
+2. `.\deploy\ai-key.ps1` ausführen und den Schlüssel verdeckt eingeben. Nie in eine Datei, einen Chat oder ein Issue schreiben. Nötig ist *Contributor* oder *Owner* auf der Ressourcengruppe der Plattform.
 3. In `deploy/environment.json` `sharedAi` setzen: `enabled: true`, `dayLimitUsd` (je Person und Tag), `monthLimitUsd` (für alle). Das Monatslimit tiefer als das Limit bei Anthropic wählen.
 4. `.\deploy\deploy.ps1`. Die Verwaltung zeigt danach Verbrauch und Limits.
 

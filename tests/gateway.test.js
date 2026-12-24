@@ -455,7 +455,7 @@ test("own keys: the call runs in the gateway, the key never reaches the containe
 
 test("own key wins; a refused own key is reported and never replaced by the operator's; switching back is a choice", async (t) => {
   let refuse = false;
-  const s = await setup(t, { sharedAi: {}, complete: (req) => { if (refuse && req.auth.apiKey !== PLATFORM_KEY) throw new BrokerError("not_granted", "invalid x-api-key"); return answer()(req); } });
+  const s = await setup(t, { sharedAi: {}, complete: (req) => { if (refuse && req.auth.apiKey !== PLATFORM_KEY) throw new BrokerError("not_granted", "invalid x-api-key", 401); return answer()(req); } });
   const { pc, ac } = await ready(s);
   await ask(s, ac);
   assert.equal(s.ai.calls.at(-1).auth.apiKey, "sk-ant-secret-value");
@@ -473,6 +473,8 @@ test("own key wins; a refused own key is reported and never replaced by the oper
   assert.equal(st.connected.anthropic, true, "the own key stays saved");
   assert.equal((await ask(s, ac)).done, true);
   assert.equal(s.ai.calls.at(-1).auth.apiKey, PLATFORM_KEY);
+  st = await (await fetch(s.portal + "/api/portal/connect", J(pc, "POST", { provider: "anthropic" }))).json();
+  assert.deepEqual([st.provider, st.models.default, st.keyRejected], ["anthropic", "claude-test", false], "the model choice comes back too");
 });
 
 test("platform AI: daily limit per person, a new day, and deleting the account does not reset it", async (t) => {
@@ -507,4 +509,44 @@ test("AI calls: oversized requests and requests without a length are refused bef
   const send = (headers) => new Promise((resolve, reject) => { const r = http.request(s.app + "/api/sample", { method: "POST", headers: { cookie: ac, "x-wt": "1", "content-type": "application/json", ...headers } }, (res) => { res.resume(); resolve(res.statusCode); r.destroy(); }); r.on("error", reject); r.flushHeaders(); });
   assert.equal(await send({ "content-length": 40 * 1024 * 1024 }), 413);
   assert.equal(await send({ "transfer-encoding": "chunked" }), 411);
+});
+
+test("own keys: no method on the AI paths hands the key to the container", async (t) => {
+  const s = await setup(t);
+  const { ac } = await ready(s);
+  await fetch(s.app + "/api/db/collection?path=lessons", J(ac));
+  for (const p of ["/api/sample", "/api/sample/limits"]) for (const m of ["GET", "PUT", "PATCH", "DELETE", "HEAD", "POST"]) await (await fetch(s.app + p, J(ac, m, ["GET", "HEAD"].includes(m) ? undefined : { prompt: "x" }))).text();
+  assert.ok(!s.pod.calls.some((c) => c.headers["x-wt-credential"] || c.url.startsWith("/api/sample")));
+});
+
+test("AI access: a missing model, provider or platform key is not called a refused key", async (t) => {
+  const s = await setup(t, { sharedAi: {}, complete: answer() });
+  const { pc, ac } = await ready(s);
+  const u = await s.users.get(s.id);
+  await s.users.save({ ...u, models: {} });
+  let { error } = await ask(s, ac);
+  assert.deepEqual([error.code, error.notice], ["not_granted", undefined]);
+  await s.users.save({ ...u, provider: null, models: {} });
+  s.vault.delete("wt-platform-anthropic"); s.users.sweepCredentials(); await s.users.deleteCredential("platform", "anthropic");
+  ({ error } = await ask(s, ac));
+  assert.deepEqual([error.code, error.notice], ["failed", "platform_unavailable"]);
+  assert.equal((await (await fetch(s.portal + "/api/portal/state", J(pc))).json()).keyRejected, false);
+});
+
+test("credentials: a slow read cannot bring back a deleted key", async () => {
+  let release; const vault = new Map([["wt-a-anthropic", "OLD"]]);
+  const users = createUsers({ blob: {}, vault: { get: async (n) => { const v = vault.get(n) ?? null; if (release === undefined) await new Promise((r) => { release = r; }); return v; }, delete: async (n) => { vault.delete(n); } } });
+  const slow = users.getCredential("a", "anthropic");
+  await new Promise((r) => setTimeout(r, 5));
+  await users.deleteCredential("a", "anthropic"); release(); await slow;
+  assert.equal(await users.getCredential("a", "anthropic"), null);
+});
+
+test("AI calls: announced but unsent uploads block nobody", async (t) => {
+  const s = await setup(t, { sharedAi: {}, complete: answer() });
+  const { ac } = await guest(s);
+  const open = [1, 2, 3].map(() => { const r = http.request(s.app + "/api/sample", { method: "POST", headers: { cookie: ac, "x-wt": "1", "content-type": "application/json", "content-length": 27 * 1024 * 1024 } }); r.on("error", () => {}); r.write("{"); return r; });
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal((await ask(s, ac)).done, true);
+  for (const r of open) r.destroy();
 });

@@ -16,15 +16,46 @@ test("shared AI: charges real usage, survives a restart", async () => {
   near((await make({ blob }).totals()).monthUsd, 0.204);
 });
 
-test("shared AI: parallel calls cannot slip past the limit together", async () => {
+const LONG = { prompt: "x", modelTier: "complex" }; // reserves 0.64
+
+test("shared AI: parallel calls cannot slip past the limit together, small ones still fit beside a long one", async () => {
   let release; const gate = new Promise((r) => { release = r; });
-  const s = make({ dayLimit: 0.5 });
+  const s = make({ dayLimit: 1 });
+  await s.run("a", LONG, undefined, used(95_000, 0)); // 0.38 spent
   const slow = (o) => gate.then(() => used(10, 10)(o));
-  const first = s.run("a", { prompt: "x", modelTier: "complex" }, undefined, slow); // reserves 0.64
+  const first = s.run("a", LONG, undefined, slow);
   await new Promise((r) => setTimeout(r, 10));
-  await assert.rejects(s.run("a", { prompt: "x" }, undefined, slow), (e) => e.code === "rate_limited" && !e.notice, "busy, not used up");
-  release(); await first;
   assert.equal(await s.run("a", { prompt: "x" }, undefined, used(10, 10)), "ok");
+  await assert.rejects(s.run("a", LONG, undefined, slow), (e) => e.code === "rate_limited" && !e.notice, "busy, not used up");
+  release(); await first;
+  assert.equal(await s.run("a", LONG, undefined, used(10, 10)), "ok");
+});
+
+test("shared AI: dense text reserves enough that two large calls do not run at once near the limit", async () => {
+  const s = make({ dayLimit: 1 }), never = new Promise(() => {});
+  s.run("a", { prompt: "1".repeat(250_000), modelTier: "complex" }, undefined, () => never);
+  await new Promise((r) => setTimeout(r, 10));
+  await assert.rejects(s.run("a", { prompt: "1".repeat(250_000), modelTier: "complex" }, undefined, () => never), { code: "rate_limited" });
+});
+
+test("shared AI: a normal stop settles calls, a crash counts them in full", async () => {
+  const blob = memory(), stop = new AbortController(), s = make({ blob });
+  const p = s.run("a", LONG, stop.signal, ({ signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(new BrokerError("failed", "aborted")))));
+  p.catch(() => {});
+  await new Promise((r) => setTimeout(r, 10));
+  const crashed = { m: new Map(structuredClone([...blob.m])), get: async (k) => crashed.m.get(k), put: async () => {} };
+  assert.ok((await make({ blob: crashed }).usage("a")).today > 0.6);
+  stop.abort(); await s.idle();
+  assert.ok((await make({ blob }).usage("a")).today < 0.01);
+});
+
+test("shared AI: a call over midnight counts on the new day; a clock that jumps back clears nothing", async () => {
+  let clock = Date.parse("2026-12-24T23:59:00Z");
+  const s = make({ now: () => clock });
+  await s.run("a", LONG, undefined, async (o) => { clock += 120_000; return used(1000, 10_000)(o); });
+  near((await s.usage("a")).today, 0.204);
+  clock -= 3 * 3600_000;
+  near((await s.usage("a")).today, 0.204);
 });
 
 test("shared AI: the platform's monthly limit stops everybody until the next month", async () => {

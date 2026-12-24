@@ -74,6 +74,8 @@ let closing = false;
 const shutdown = async () => {
   if (closing) return; closing = true;
   server.close(); server.closeAllConnections?.();
+  // The closed connections abort the AI calls: write down what they cost before leaving.
+  await Promise.race([sharedAi?.idle(), new Promise((r) => setTimeout(r, 8000))]);
   await gw.flushUsage().catch(() => {});
   await broker.stop?.();
   process.exit(0);

@@ -214,7 +214,7 @@ flowchart LR
 | Daten | Ort | Gelöscht durch |
 |---|---|---|
 | Profil (Name, Mail, Anbieter, Modelle, Container-Token, Nutzung je Monat) | Blob `wandtafel/users/<id>.json` | «Meine Daten löschen» |
-| KI-Schlüssel | Key Vault, Geheimnis `wt-<id>-<anbieter>` (Soft Delete 7 Tage) | «Meine Daten löschen», «Trennen» |
+| KI-Schlüssel | Key Vault, Geheimnis `wt-<id>-<anbieter>` (Soft Delete 7 Tage) | «Meine Daten löschen», «Löschen» beim Anbieter |
 | Lektionen, Einstellungen | `store.db` (SQLite) auf der Disk der Person | «Meine Daten löschen» |
 | Bilder | `assets/` auf der Disk der Person | «Meine Daten löschen» oder einzeln in der Wandtafel |
 | Stimmen-Cache | Gateway, `/cache/tts` (flüchtig) | Neustart des Gateways |

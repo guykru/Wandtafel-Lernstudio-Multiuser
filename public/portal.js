@@ -375,6 +375,7 @@ function stepStates() {
 
 function renderSetup() {
   const states = stepStates(), done = setupDone();
+  if (S.provider === "platform") ui.open.delete("models"); // nothing to choose there
   const current = done ? null : states.provider === "current" ? "provider" : "models";
   if (current !== ui.current) { ui.open = new Set(current ? [current] : []); ui.current = current; }
   $("#setup-title").textContent = done ? t("setup.done.title") : t("setup.title");
@@ -423,10 +424,10 @@ function renderSetup() {
     const off = h("button", { type: "button", class: "btn ghost small", text: t("delete.key") });
     const swap = h("button", { type: "button", class: "btn ghost small", text: t("replace") });
     swap.onclick = () => { selectProvider(p); $(".pane.on input[name=secret]")?.focus(); };
-    off.onclick = async () => { try { render(await api("POST", "/api/portal/disconnect", { provider: p })); say($("#connect-msg"), t("connect.disconnected", { name: NAMES[p] }), "ok"); } catch (e) { fail(e, $("#connect-msg")); } };
+    off.onclick = async () => { try { render(await api("POST", "/api/portal/disconnect", { provider: p })); say($("#connect-msg"), t("connect.disconnected", { name: NAMES[p] }), "ok"); keepFocus(); } catch (e) { fail(e, $("#connect-msg")); } };
     const use = S.provider !== p ? h("button", { type: "button", class: "btn small", text: t("use") }) : null;
     if (use) use.onclick = () => connect(p, {});
-    list.append(h("li", {}, h("span", { class: "name" }, NAMES[p], h("small", { text: S.provider === p ? t("badge.active") : t("badge.saved") })), use, swap, off));
+    list.append(h("li", {}, h("span", { class: "name" }, NAMES[p], h("small", { text: S.keyRejected && S.provider === p ? t("badge.rejected") : S.provider === p ? t("badge.active") : t("badge.saved") })), use, swap, off));
   }
 
   // Step 2: models
@@ -438,7 +439,7 @@ function renderSetup() {
   for (const m of S.available ?? []) dl.append(h("option", { value: m.id, label: m.name + (m.vision ? " · 🖼" : "") }));
   const f = $("#models"), sug = suggest(S.provider, S.available);
   for (const x of TIERS) f[x].value = S.models?.[x] || sug[x] || "";
-  for (const el of f.elements) el.disabled = !S.provider;
+  for (const el of f.elements) el.disabled = !S.provider || fixed;
 
   // Step 3: voices
   $("#sum-voice").textContent = S.speech?.enabled ? t("sum.voice.on") : t("sum.voice.off");
@@ -472,13 +473,17 @@ async function connect(provider, extra) {
     ui.provider = provider;
     render(s);
     say(msg, s.available?.length ? t("connect.ok.models", { name: NAMES[provider], n: s.available.length }) : t("connect.ok", { name: NAMES[provider] }), "ok");
+    keepFocus();
     if (!s.models?.default) $("#step-models").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) { fail(e, msg); }
 }
 
+// After an action whose button is gone or rebuilt: the focus stays in the step, on the chosen provider.
+function keepFocus() { if (!document.activeElement || document.activeElement === document.body) $(".provider[aria-checked=true]")?.focus(); }
+
 async function usePlatformAi() {
   const msg = $("#connect-msg");
-  try { ui.provider = "platform"; render(await api("POST", "/api/portal/platform-ai", {})); say(msg, t("platform.active"), "ok"); } catch (e) { fail(e, msg); }
+  try { ui.provider = "platform"; render(await api("POST", "/api/portal/platform-ai", {})); say(msg, t("platform.active"), "ok"); keepFocus(); } catch (e) { fail(e, msg); }
 }
 
 // ---------------- Admin ----------------
@@ -683,7 +688,7 @@ function wire() {
     if (document.hidden || !S) return;
     try {
       const s = await api("GET", "/api/portal/state");
-      const key = (x) => JSON.stringify([x.provider, x.models, x.connected, x.admin]);
+      const key = (x) => JSON.stringify([x.provider, x.models, x.connected, x.admin, x.keyRejected, x.platformAi]);
       if (key(s) !== key(S)) render(s);
       else { S = s; renderHello(); renderStatus(); }
     } catch (e) { if (e instanceof SignedOut) fail(e); }

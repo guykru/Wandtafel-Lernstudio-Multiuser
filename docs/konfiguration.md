@@ -118,7 +118,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 | `WT_BUDGET_AMOUNT` | – | Monatsbudget, angezeigt mit der Hochrechnung |
 | `WT_SHARED_AI` | aus | `1`: KI der Plattform auf Kosten des Betriebs; Schlüssel im Key Vault (`wt-platform-anthropic`), siehe [betrieb.md](betrieb.md#ki-der-plattform) |
 | `WT_SHARED_AI_DAY_LIMIT`, `WT_SHARED_AI_MONTH_LIMIT` | – | US-Dollar je Person und Tag, für alle je Monat (UTC); Pflicht, wenn eingeschaltet |
-| `WT_SHARED_AI_QUICK`, `…_DEFAULT`, `…_COMPLEX` | `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` | Modelle; nur solche mit bekanntem Preis (`PRICES` in `lib/gateway/shared-ai.js`), sonst startet das Gateway nicht |
+| `WT_SHARED_AI_QUICK`, `…_DEFAULT`, `…_COMPLEX` | `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` | Modelle; nur solche mit bekanntem Preis (`PRICES` in `lib/gateway/shared-ai.js`), sonst startet das Gateway nicht. `deploy.ps1` setzt sie nicht: bei Bedarf in `deploy/k8s/wandtafel.yaml` ergänzen |
 | `WT_ADMIN_ROLE` | `Wandtafel.Admin` | App-Rolle, die die Verwaltung öffnet |
 | `PORT` | `8443` | Port |
 | `ANTHROPIC_BASE_URL` | `https://api.anthropic.com` | für die Prüfung beim Verbinden und die KI-Aufrufe |
