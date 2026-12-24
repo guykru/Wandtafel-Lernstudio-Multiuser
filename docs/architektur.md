@@ -128,7 +128,7 @@ Das Portal (`public/portal.*`) ist für Personen ohne technisches Vorwissen geda
 |---|---|---|
 | Anmeldung | ohne Sitzung (nur Plattform) | kurze Erklärung, «Mit Microsoft anmelden», drei Schritte bis zur eigenen Wandtafel |
 | Meine Wandtafel | alle | Begrüssung, Status der eigenen Umgebung mit der passenden Hauptaktion, Einrichtung in drei Schritten (Anbieter, Modelle, Stimmen), die danach zu «Einstellungen» zusammenklappt, «Deine Daten verwalten» |
-| Verwaltung | App-Rolle `Wandtafel.Admin` | Warnungen, Kennzahlen, Auslastung, Kosten, Personen, Gateway |
+| Verwaltung | App-Rolle `Wandtafel.Admin` | Anfragen neuer Personen, Warnungen, Kennzahlen, Auslastung, Kosten, Personen, Gateway |
 
 Status der Umgebung (aus `/api/portal/environment`: Pod und Disk der Person, Speicherbelegung aus dem Container):
 
@@ -140,6 +140,8 @@ Status der Umgebung (aus `/api/portal/environment`: Pod und Disk der Person, Spe
 | Ruht | Disk vorhanden, kein Container | «Wandtafel öffnen» (Start in etwa 10 s) |
 | Startet / Hält an | Container im Übergang; das Portal fragt alle 3 s nach | «Wandtafel öffnen» |
 | Läuft | Container bereit, mit Speicherbelegung | «Wandtafel öffnen» |
+
+Neue Personen können sich [selbst registrieren](betrieb.md#registrierung) (`/auth/signup`, `/auth/account`, eigener externer Mandant). Bis ein Admin sie über `/api/admin/access` freigibt, zeigt ihnen das Portal nur den Stand ihrer Anfrage.
 
 Die Verwaltung (`/api/admin/overview`, `/api/admin/costs`) zeigt:
 
@@ -233,7 +235,7 @@ flowchart LR
 | Services | 10.245.0.0/16 | nur im Cluster |
 
 - **Ausgehend nur über den Hub.** Die Route-Tabelle `wt-aks-to-hub` schickt `0.0.0.0/0` an die Firewall. AKS nutzt `outboundType: userDefinedRouting` und hat keine öffentliche IP.
-- **Firewall-Regeln** (Regelsammlungsgruppe `Wandtafel-AKS`, Quelle nur das Knoten-Subnetz): Clients → Load Balancer 443; NTP; FQDN-Tag `AzureKubernetesService` und Kernhosts; Registry und ihr Blob-Host; Defender und Azure Monitor; Speech; `api.anthropic.com`; `*.githubcopilot.com`, `api.github.com`, `github.com`; Foundry-Domänen.
+- **Firewall-Regeln** (Regelsammlungsgruppe `Wandtafel-AKS`, Quelle nur das Knoten-Subnetz): Clients → Load Balancer 443; NTP; FQDN-Tag `AzureKubernetesService` und Kernhosts; Registry und ihr Blob-Host; Defender und Azure Monitor; Speech; mit Registrierung der Host des externen Mandanten (`<name>.ciamlogin.com`); `api.anthropic.com`; `*.githubcopilot.com`, `api.github.com`, `github.com`; Foundry-Domänen.
 - **Netzwerkregeln vor Anwendungsregeln.** Azure Firewall wertet Netzwerkregeln zuerst aus. Breite Erlaubnisregeln des Hubs dürfen den Spoke-Bereich deshalb nicht enthalten, sonst wirkt die FQDN-Liste nicht.
 - **Kein Service Endpoint.** Storage und Key Vault sind nur über Private Endpoints erreichbar; ihr öffentlicher Zugang ist aus.
 - **Der API-Server** liegt mit einer internen Adresse im Subnetz `apiserver`. Knoten und Gateway brauchen dafür keine Firewall-Regel. Der öffentliche Endpunkt bleibt für `kubectl` vom PC aus (Entra-Anmeldung und Azure RBAC).

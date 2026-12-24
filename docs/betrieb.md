@@ -40,7 +40,7 @@ Auf einer VM im Client-Netz (zum Beispiel über Bastion) `https://portal.<zone>/
 
 ## Personen freischalten
 
-Nur Mitglieder der Gruppe «Wandtafel Pilot» können sich anmelden (Zuweisung erforderlich).
+Mit einem Konto aus dem Mandanten der Plattform können sich nur Mitglieder der Gruppe «Wandtafel Pilot» anmelden (Zuweisung erforderlich). Selbst erstellte Konten: siehe [Registrierung](#registrierung).
 
 ```powershell
 # Mitglied des Tenants
@@ -58,6 +58,29 @@ Entfernen: `az ad group member remove --group "Wandtafel Pilot" --member-id <id>
 
 **Erster Besuch einer Person:** Nach der Anmeldung zeigt das Portal «Deine Wandtafel ist noch nicht eingerichtet» und führt durch zwei Schritte: KI-Anbieter verbinden, Modelle wählen. Danach steht dort «Alles bereit für den ersten Start»; «Umgebung anlegen und öffnen» startet die eigene Umgebung (beim ersten Mal etwa 20 Sekunden). Bei späteren Besuchen zeigt das Portal, ob die Umgebung ruht oder läuft.
 
+## Registrierung
+
+Neue Personen können ihr Konto selbst erstellen. Zugang bekommen sie erst, wenn ein Admin sie freigibt. Vorher startet kein Container, und weder die KI der Plattform noch ein eigener Schlüssel lässt sich verwenden. Standard: aus.
+
+**Einmal einrichten**
+
+1. Im [Entra Admin Center](https://entra.microsoft.com) einen **externen Mandanten** (External) anlegen. Er ist vom Mandanten der Plattform getrennt.
+2. App-Registrierung anlegen lassen: `.\deploy\signup.ps1 -TenantId <id> -HostName <name>.ciamlogin.com`
+3. Im externen Mandanten unter «External Identities › User flows» einen Ablauf «Sign up and sign in» erstellen ([Anleitung von Microsoft](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-user-flow-sign-up-sign-in-customers)): E-Mail mit Passwort oder Einmalcode, dazu das Attribut «Display Name». Danach die App «Wandtafel Registrierung» [dem Ablauf hinzufügen](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-user-flow-add-application).
+4. `.\deploy\infra.ps1 deploy` (die Firewall lässt neu genau diesen Host zu, `<name>.ciamlogin.com`; auch dann ausführen, wenn er sich ändert).
+5. In `deploy/environment.json` `signUp.enabled` auf `true` setzen und `.\deploy\deploy.ps1` ausführen.
+6. **Mit einer Testperson prüfen:** im Portal «Konto erstellen», registrieren, danach als Admin unter «Anfragen» nachsehen. Fehlt die E-Mail-Adresse, in der Unternehmensanwendung «Wandtafel Registrierung» unter «Single sign-on › Attributes & Claims» den Anspruch `email` mit der Quelle `user.mail` ergänzen.
+
+«Konto erstellen» bittet Microsoft, direkt die Registrierung zu zeigen (`prompt=create`). Das ist im externen Mandanten nicht zugesichert: Erscheint die Anmeldung, führt dort «No account? Create one» weiter.
+
+Personen ausserhalb des privaten Netzes erreichen das Portal erst mit einem öffentlichen Zugang ([azure-deployment.md](azure-deployment.md#später-öffentlich-machen)).
+
+**Freigeben, ablehnen, sperren:** Portal › «Verwaltung» › «Anfragen». Die Zahl neben «Verwaltung» zeigt offene Anfragen; eine Mail verschickt die Plattform nicht. «Zugang sperren» bei einer Person beendet ihre laufende Wandtafel sofort, die Daten bleiben. «Doch freigeben» macht es rückgängig. Die Liste ändert sich nicht von selbst, solange sie Personen zeigt: Neues meldet «Die Liste hat sich geändert». Hat inzwischen ein anderer Admin entschieden, gilt dessen Entscheid, und das Portal sagt es.
+
+**Admins** melden sich immer über «Team: mit Microsoft anmelden» an. Selbst erstellte Konten können nie Admin werden.
+
+**Konto löschen:** «Konto löschen» im Portal entfernt alles auf der Plattform. War die Person gesperrt, bleibt nur ihre Kennung mit dem Entscheid (ohne Namen, E-Mail und Daten), damit eine neue Anmeldung die Sperre nicht aufhebt; sie erscheint dann wieder unter «Abgelehnt oder gesperrt». Die Anmeldung mit E-Mail liegt im externen Mandanten und wird dort gelöscht (Benutzer).
+
 ## Verwaltung (Admin-Ansicht)
 
 Personen mit der App-Rolle `Wandtafel.Admin` sehen im Portal oben den Bereich «Verwaltung»: Warnungen, Personen, Auslastung, Kosten und den Zustand des Gateways (siehe [architektur.md](architektur.md#portal)). Die Ansicht aktualisiert sich alle 30 Sekunden; «Aktualisieren» holt auch die Kosten neu.
@@ -70,7 +93,7 @@ Die Rolle bekommt, wer `entra.ps1` ausführt. Weitere Personen:
 
 `-Admins` nimmt Object-IDs, Benutzerprinzipalnamen und Mailadressen; eingeladene Gäste findet das Skript über die Adresse, mit der sie eingeladen wurden.
 
-Oder im Entra Admin Center unter «Unternehmensanwendungen › Wandtafel Platform (pilot) › Benutzer und Gruppen» eine Person oder Gruppe der Rolle «Wandtafel Admin» zuweisen. Die Rolle gilt ab der nächsten Anmeldung; die Person meldet sich also einmal ab und wieder an. Die Verwaltung zeigt nur Daten an und ändert nichts.
+Oder im Entra Admin Center unter «Unternehmensanwendungen › Wandtafel Platform (pilot) › Benutzer und Gruppen» eine Person oder Gruppe der Rolle «Wandtafel Admin» zuweisen. Die Rolle gilt ab der nächsten Anmeldung; die Person meldet sich also einmal ab und wieder an. Ändern lässt sich in der Verwaltung nur der Zugang von Personen ([Registrierung](#registrierung)).
 
 | Anzeige | Woher |
 |---|---|

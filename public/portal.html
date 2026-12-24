@@ -18,7 +18,7 @@
   </a>
   <nav class="tabs" id="nav" aria-label="Bereiche" hidden>
     <button type="button" data-view="home" data-t="nav.home">Meine Wandtafel</button>
-    <button type="button" data-view="admin" data-t="nav.admin">Verwaltung</button>
+    <button type="button" data-view="admin"><span data-t="nav.admin">Verwaltung</span><span class="count" id="nav-count" hidden></span></button>
   </nav>
   <span class="grow"></span>
   <button type="button" class="lang" id="lang" aria-label="Language">EN</button>
@@ -38,12 +38,16 @@
       <svg class="signin-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="9" fill="#8a5a33"/><rect x="6" y="6" width="52" height="46" rx="4" fill="#2f4636"/><path d="M15 34c6-12 12-12 17-3s11 9 17-5" fill="none" stroke="#f3f1ea" stroke-width="4" stroke-linecap="round"/><rect x="12" y="55" width="40" height="4" rx="2" fill="#5c3b20"/><rect x="40" y="52" width="9" height="4" rx="1.5" fill="#f3f1ea"/></svg>
       <h1 data-t="signin.title">Willkommen bei der Wandtafel</h1>
       <p class="lead" data-t="signin.lead">Lerne jedes Thema an einer animierten Wandtafel: Sie zeichnet, erklärt, liest vor und fragt nach – mit der KI deiner Wahl.</p>
+      <div class="signin-own" id="signin-own" hidden>
+        <a class="btn primary big" href="/auth/account" data-t="signin.own">Anmelden</a>
+        <a class="btn ghost big" href="/auth/signup" data-t="signin.create">Neu hier? Konto erstellen</a>
+      </div>
       <a class="btn primary big" href="/auth/login" id="signin-button">
         <svg class="ms" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
         <span data-t="signin.button">Mit Microsoft anmelden</span>
       </a>
       <p class="msg" id="signin-msg" role="status"></p>
-      <p class="fine" data-t="signin.access">Der Zugang ist für Personen im Pilotprogramm freigeschaltet. Fehlt dir der Zugang, wende dich an die Person, die dich eingeladen hat.</p>
+      <p class="fine" id="signin-access" data-t="signin.access">Der Zugang ist für Personen im Pilotprogramm freigeschaltet. Fehlt dir der Zugang, wende dich an die Person, die dich eingeladen hat.</p>
     </div>
     <ol class="journey" aria-label="So funktioniert es">
       <li><span class="j-n">1</span><div><strong data-t="journey.1.t">Anmelden</strong><span data-t="journey.1.d">mit deinem Microsoft-Konto oder als eingeladener Gast</span></div></li>
@@ -57,10 +61,40 @@
     </ul>
   </section>
 
+  <!-- Registered, not approved (yet) -->
+  <section class="view wait" id="v-wait" hidden>
+    <div class="hello">
+      <h1 id="wait-hello"></h1>
+      <p class="sub" id="wait-sub"></p>
+    </div>
+    <article class="status single" id="wait-status">
+      <div class="status-main">
+        <div aria-live="polite">
+          <span class="pill" id="wait-pill"></span>
+          <h2 id="wait-title" tabindex="-1"></h2>
+          <p id="wait-text"></p>
+        </div>
+        <form id="wait-form" autocomplete="off">
+          <label><span data-t="wait.note">Nachricht (freiwillig), zum Beispiel wer dich eingeladen hat</span><textarea name="note" id="wait-note" maxlength="500" rows="3"></textarea></label>
+          <button type="submit" class="btn" data-t="wait.send">Nachricht senden</button>
+        </form>
+        <div class="actions">
+          <button type="button" class="btn ghost" id="wait-check" data-t="wait.check">Status prüfen</button>
+          <span class="msg" id="wait-msg" role="status"></span>
+        </div>
+      </div>
+    </article>
+    <details class="danger">
+      <summary data-t="wait.delete.title">Konto auf dieser Plattform löschen</summary>
+      <p id="wait-delete-text">Löscht deine Anfrage und alles, was die Plattform über dich gespeichert hat. Das lässt sich nicht rückgängig machen. Deine Anmeldung mit E-Mail bleibt bestehen; meldest du dich wieder an, beginnt eine neue Anfrage.</p>
+      <button type="button" class="btn danger" id="wait-delete" data-t="wait.delete">Konto löschen</button>
+    </details>
+  </section>
+
   <!-- Signed in -->
   <section class="view home" id="v-home" hidden>
     <div class="hello">
-      <h1 id="hello"></h1>
+      <h1 id="hello" tabindex="-1"></h1>
       <p id="hello-sub" class="sub"></p>
     </div>
 
@@ -226,6 +260,13 @@
       </div>
       <button type="button" class="btn ghost" id="a-refresh" data-t="admin.refresh">Aktualisieren</button>
     </div>
+    <article class="card" id="a-requests-card" hidden>
+      <h2 id="a-requests-title" tabindex="-1"><span data-t="req.title">Anfragen</span><span class="count" id="a-requests-count" hidden></span></h2>
+      <p class="msg" id="a-requests-msg" role="status"></p>
+      <ul class="requests" id="a-requests"></ul>
+      <details class="declined" id="a-declined" hidden><summary id="a-declined-title"></summary><ul class="requests" id="a-declined-list"></ul></details>
+      <p class="requests-new" id="a-requests-new" role="status" hidden><span data-t="req.changed">Die Liste hat sich geändert.</span> <button type="button" class="btn small" id="a-requests-show" data-t="req.show">Liste aktualisieren</button></p>
+    </article>
     <div class="health" id="a-health" aria-live="polite"></div>
     <div class="tiles" id="a-tiles"></div>
     <div class="grid2">

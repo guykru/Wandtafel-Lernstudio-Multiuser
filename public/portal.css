@@ -68,7 +68,8 @@ label > span { display: block; font-size: 13px; color: var(--muted); margin-bott
 label.check { display: flex; gap: 10px; align-items: center; }
 label.check > span { margin: 0; font-size: 14px; color: var(--chalk); }
 input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: #17211c; color: var(--chalk); font: inherit; }
-input:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(242, 201, 76, .25); }
+textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: #17211c; color: var(--chalk); font: inherit; resize: vertical; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(242, 201, 76, .25); }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .msg { font-size: 14px; color: var(--muted); }
 .msg:empty { display: none; }
@@ -93,6 +94,7 @@ code { background: #17211c; padding: 2px 6px; border-radius: 5px; font-size: 15p
 .signin-logo { width: 64px; height: 64px; margin-bottom: 14px; }
 .signin-card h1 { font-size: 30px; }
 .lead { color: var(--muted); font-size: 16.5px; margin: 12px auto 26px; max-width: 440px; }
+.signin-own { display: grid; gap: 12px; max-width: 290px; margin: 0 auto 16px; }
 .signin-card .fine { margin: 22px 0 0; }
 .signin-card .msg { display: block; margin-top: 14px; }
 .journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; max-width: 860px; }
@@ -106,6 +108,8 @@ code { background: #17211c; padding: 2px 6px; border-radius: 5px; font-size: 15p
 /* ---------- Home ---------- */
 .hello { margin-bottom: 20px; }
 .status { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--faint); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.status.single { grid-template-columns: 1fr; }
+#wait-form { margin-bottom: 14px; }
 .status[data-tone=ok] { border-left-color: var(--ok); }
 .status[data-tone=warn] { border-left-color: var(--warn); }
 .status[data-tone=bad] { border-left-color: var(--bad); }
@@ -224,12 +228,27 @@ table.people { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .people .person strong { display: block; }
 .people small { color: var(--muted); display: block; }
 .people .num { text-align: right; white-space: nowrap; }
+.people .block { margin-top: 6px; white-space: nowrap; }
 .dot-on { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-left: 6px; vertical-align: middle; }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; margin: 0; }
 .kv div { display: grid; }
 .kv dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
 .kv dd { margin: 0; font-weight: 600; word-break: break-word; }
 .empty-state { color: var(--muted); font-size: 14px; }
+
+.count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 700 12px/1 var(--font); }
+#a-requests-card { margin-bottom: 18px; }
+.requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 16px; border-radius: 12px; background: rgba(0, 0, 0, .14); }
+.requests .who { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.requests .who strong { display: block; }
+.requests .who small { color: var(--muted); display: block; }
+.requests .who p { margin: 6px 0 0; white-space: pre-line; }
+.requests .row { gap: 8px; }
+.requests-new { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; }
+[tabindex="-1"]:focus { outline: none; }
+.declined { margin-top: 14px; }
+.declined summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 820px) {

@@ -52,6 +52,9 @@ param dnsZone string = 'wandtafel.internal'
 @description('Blob host the container registry redirects image layers to. infra.ps1 finds it once the registry exists; until then image pulls from the registry are blocked by the firewall.')
 param acrDataHost string = ''
 
+@description('Sign-in host of the external tenant for people who register themselves (<name>.ciamlogin.com, from signup.ps1). Empty: not allowed through the firewall.')
+param signUpHost string = ''
+
 @description('Log Analytics workspace of Defender for Containers, so a redeploy keeps its sensor on. Empty: left to the Defender policy.')
 param defenderWorkspaceId string = ''
 
@@ -100,6 +103,7 @@ var hubParameters = {
   clientPrefixes: clients.prefixes
   acrLoginServer: '${names.acr}${environment().suffixes.acrLoginServer}'
   acrDataHost: acrDataHost
+  signUpHost: signUpHost
   speechHost: '${names.speech}.cognitiveservices.azure.com'
 }
 
@@ -115,6 +119,7 @@ module hubSide 'modules/hub.bicep' = {
     clientPrefixes: hubParameters.clientPrefixes
     acrLoginServer: hubParameters.acrLoginServer
     acrDataHost: hubParameters.acrDataHost
+    signUpHost: hubParameters.signUpHost
     speechHost: hubParameters.speechHost
   }
 }

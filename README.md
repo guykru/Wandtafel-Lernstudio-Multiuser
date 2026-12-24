@@ -1,6 +1,6 @@
 # Wandtafel-Plattform
 
-Die Plattform betreibt Guys **Wandtafel Lernstudio** ausserhalb von claude.ai, als gehosteten Dienst für mehrere Personen. Jede Person meldet sich mit Microsoft Entra ID an, wählt ihren KI-Anbieter selbst (Anthropic, GitHub Copilot oder Microsoft Foundry) und bekommt einen eigenen, VM-isolierten Container mit eigener Disk.
+Die Plattform betreibt Guys **Wandtafel Lernstudio** ausserhalb von claude.ai, als gehosteten Dienst für mehrere Personen. Jede Person meldet sich mit Microsoft Entra ID an (oder registriert sich selbst und wartet auf die [Freigabe](docs/betrieb.md#registrierung)), wählt ihren KI-Anbieter selbst (Anthropic, GitHub Copilot oder Microsoft Foundry) und bekommt einen eigenen, VM-isolierten Container mit eigener Disk.
 
 Die Wandtafel bleibt eine statische Web-App. Die Plattform stellt ihr dieselbe Schnittstelle bereit, die sie in claude.ai vorfindet (`window.claude`): Datenbank, KI-Aufrufe, Bilder, Downloads und natürliche Stimmen.
 

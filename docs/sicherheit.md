@@ -6,13 +6,13 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 
 | Schicht | Massnahmen |
 |---|---|
-| Zugang | Nur Entra ID; Zuweisung erforderlich (Gruppe «Wandtafel Pilot»); Admin-Zustimmung nur für `openid profile email` |
+| Zugang | Nur Entra ID; Zuweisung erforderlich (Gruppe «Wandtafel Pilot»); Admin-Zustimmung nur für `openid profile email`; optional selbst erstellte Konten aus einem eigenen externen Mandanten, erst nach Freigabe durch einen Admin |
 | Netz | Nur intern erreichbar (interner Load Balancer, private DNS-Zone); kein öffentlicher Ausgang ausser über die Hub-Firewall mit FQDN-Liste; NSGs mit Deny-Regel: an die Knoten nur Clients (Port 443), Cluster-interner Verkehr (Knoten, Pods, API-Server-Subnetz) und die Proben des Load Balancers, an die Private Endpoints nur HTTPS aus dem Cluster (`privateEndpointNetworkPolicies` an); Key Vault und Storage nur über Private Endpoints, öffentlicher Zugang aus |
 | Cluster | Entra-Anmeldung mit Azure RBAC, lokale Konten aus; Audit-Log (`kube-audit-admin`); Pod Security Standard `restricted` in beiden Namespaces; NetworkPolicies (Cilium); ValidatingAdmissionPolicies für `wandtafel-users`: Pods nur als Kata-VM, mit dem Image der eigenen Registry im Modus `user`, ohne Service-Account-Token, mit genau einem Container und nur der eigenen Disk; Disks nur `managed-csi`, höchstens 8 GiB, mit dem Namen `wt-u-<id>-data` |
 | Container je Person | eigene VM (Kata), eigene Disk, Nutzer 10001, Root-Dateisystem nur lesbar, alle Capabilities entfernt, Seccomp `RuntimeDefault`, kein Service-Account-Token, CPU-, Speicher- und Disk-Grenzen; nur vom Gateway erreichbar, nie zu privaten Adressen oder zum Metadatendienst |
 | Gateway | Rechte im Cluster nur für Pods und PVCs in `wandtafel-users` (kein `exec`, keine Secrets) sowie lesend für Quota, Knoten und Messwerte (kein Node-Proxy); Azure-Zugriff über Workload Identity mit genau vier Rollen |
 | Anwendung | getrennte Hostnamen, strenge Cookies, CSRF-Schutz, Host-Prüfung, strenge CSP, Einmal-Tickets, Grenzen je Person |
-| Verwaltung | nur mit App-Rolle `Wandtafel.Admin` (aus dem ID-Token, an die Portal-Sitzung gebunden); nur lesend; enthält keine Schlüssel und keine Container-Tokens |
+| Verwaltung | nur mit App-Rolle `Wandtafel.Admin` (aus dem ID-Token, an die Portal-Sitzung gebunden); ändert nur den Zugang von Personen; enthält keine Schlüssel und keine Container-Tokens |
 
 ## Geheimnisse
 
@@ -37,6 +37,15 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 - Die App bekommt ihre Sitzung über ein Ticket, das einmal und nur 60 Sekunden gilt. Es gilt nur, wenn das Portal den Link öffnet (`Sec-Fetch-Site: same-site`, `Sec-Fetch-Mode: navigate`); ein weitergegebener, getippter oder gespeicherter Link öffnet keine Sitzung. So kann niemand eine andere Person in seine eigene Wandtafel schicken. Das Portal-Cookie öffnet die App-API nicht.
 - Sitzungen gelten 12 Stunden. «Abmelden» beendet alle Sitzungen der Person, auch in der App.
 - Die Admin-Rolle wird beim Anmelden aus dem Claim `roles` gelesen und gilt für diese Portal-Sitzung. Eine App-Sitzung öffnet die Verwaltung nie, und der App-Host kennt ihre Pfade nicht.
+
+### Selbst erstellte Konten
+
+- Sie liegen in einem eigenen Mandanten (Entra External ID). Aussteller, Zielgruppe und Tenant werden für jeden Mandanten getrennt geprüft; eine Anmeldung, die in einem beginnt, lässt sich nicht im anderen abschliessen. Rollen aus dem externen Mandanten zählen nie.
+- Ein neues Konto hat den Zustand `pending`. Das Gateway prüft den Zustand bei jeder Anfrage an Portal und App, nicht nur beim Anmelden. Ohne Freigabe gibt es nur die Anfrage selbst, Abmelden und das Löschen des Kontos.
+- Ablehnen oder Sperren beendet App-Sitzungen, offene Tickets und den Container sofort. Ein KI-Aufruf, der schon läuft, kann noch zu Ende gehen.
+- Den Zustand ändert nur die Verwaltung; ein gleichzeitiges Speichern im Portal überschreibt ihn nicht. Zwei Admins überschreiben sich nicht: Jeder Entscheid nennt den Zustand, den die Person vor dem Bildschirm sah; hat er sich geändert, lehnt das Gateway ab. Wer sein Konto löscht und sich neu anmeldet, stellt eine neue Anfrage; war der Zugang gesperrt, bleibt er gesperrt (dafür bleibt die Kennung mit dem Entscheid gespeichert, ohne Namen, E-Mail und Daten).
+- Angefangene Anmeldungen sind begrenzt (10 000 im Speicher, die ältesten fallen weg): Massenhaftes Aufrufen füllt den Speicher nicht, kann aber andere Anmeldungen abbrechen. Dagegen hilft die Ratenbegrenzung der WAF.
+- Name und Nachricht einer Anfrage kommen von fremden Personen: höchstens 200 und 500 Zeichen, angezeigt nur als Text. Vor der Freigabe auf die E-Mail-Adresse schauen, nicht auf den Namen.
 
 ## Web
 
@@ -70,9 +79,10 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 |---|---|
 | Selbstsigniertes Zertifikat | genügt im privaten Pilot; für einen öffentlichen Zugang ein vertrauenswürdiges Zertifikat oder TLS am Frontend |
 | Sitzungen im Speicher eines einzelnen Gateways | Neustart meldet alle ab; für mehrere Gateways bräuchte es einen gemeinsamen Speicher |
-| Entfernen aus der Gruppe wirkt erst beim nächsten Anmelden | Sitzungen gelten bis 12 Stunden; sofort nur durch Neustart des Gateways. Gleiches gilt für das Entziehen der Admin-Rolle |
+| Entfernen aus der Gruppe wirkt erst beim nächsten Anmelden | Sitzungen gelten bis 12 Stunden; sofort mit «Zugang sperren» in der Verwaltung. Gleiches gilt für das Entziehen der Admin-Rolle |
 | Öffentlicher Endpunkt des API-Servers | geschützt durch Entra und Azure RBAC; zusätzlich möglich: autorisierte IP-Bereiche oder privater Cluster |
 | Speech über den öffentlichen Endpunkt | ohne Schlüssel, nur über die Firewall erreichbar; ein Private Endpoint wäre möglich |
+| Viele falsche Registrierungen | kosten keinen Container und keine KI, füllen aber die Liste der Anfragen; WAF mit Ratenbegrenzung davor |
 | Keine Ratenbegrenzung für die Anmeldung | Entra begrenzt selbst; für einen öffentlichen Zugang WAF davor |
 | Container-Token als Umgebungsvariable im Pod | sichtbar für alle, die Pods in `wandtafel-users` lesen dürfen (Betrieb, Gateway), und im Audit-Log (`wt-law`, Anfrage beim Anlegen des Pods); besser wäre ein Secret je Pod |
 | GitHub-App-Tokens (`ghu_`) | laufen nach 8 Stunden ab, ohne Erneuerung |
