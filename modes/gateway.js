@@ -10,7 +10,7 @@ import { createTts } from "../lib/tts.js";
 import { createSpeech } from "../lib/speech.js";
 import { workloadIdentity, keyVault, blobJson, costManagement } from "../lib/gateway/azure.js";
 import { kubeClient, createProvisioner } from "../lib/gateway/kube.js";
-import { createOidc } from "../lib/gateway/oidc.js";
+import { createOidc, externalIssuers } from "../lib/gateway/oidc.js";
 import { createUsers } from "../lib/gateway/users.js";
 import { createGateway } from "../lib/gateway/gateway.js";
 import { createCosts } from "../lib/gateway/costs.js";
@@ -27,6 +27,11 @@ const scopeToken = (scope) => ({ refresh } = {}) => wi.token(miClientId, scope, 
 
 const portalHost = env("WT_PORTAL_HOST"), appHost = env("WT_APP_HOST");
 const oidc = createOidc({ tenantId, clientId: env("WT_APP_CLIENT_ID"), redirectUri: `https://${portalHost}/auth/callback`, assertion: wi.assertion });
+// Accounts people create themselves (Entra External ID; off without these variables). An admin approves each one.
+const signUpTenant = process.env.WT_SIGNUP_TENANT_ID || null, signUpHost = signUpTenant ? env("WT_SIGNUP_HOST") : null;
+if (signUpTenant && !/^[a-z0-9-]+\.ciamlogin\.com$/.test(signUpHost)) throw new Error("WT_SIGNUP_HOST must be <name>.ciamlogin.com");
+if (signUpTenant === tenantId) throw new Error("WT_SIGNUP_TENANT_ID must be a tenant of its own");
+const signUp = signUpTenant ? createOidc({ tenantId: signUpTenant, clientId: env("WT_SIGNUP_CLIENT_ID"), redirectUri: `https://${portalHost}/auth/account/callback`, assertion: wi.assertion, authority: `https://${signUpHost}`, issuers: externalIssuers(signUpTenant) }) : null;
 const blob = blobJson({ account: env("WT_STORAGE_ACCOUNT"), container: env("WT_BLOB_CONTAINER", "wandtafel"), token: scopeToken("https://storage.azure.com/.default") });
 const users = createUsers({
   blob,
@@ -53,7 +58,7 @@ const sharedAi = process.env.WT_SHARED_AI === "1" ? createSharedAi({
 const costScopes = (process.env.WT_COST_SCOPES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const costs = costScopes.length ? createCosts({ client: costManagement({ token: scopeToken("https://management.azure.com/.default") }), scopes: costScopes, budget: Number(process.env.WT_BUDGET_AMOUNT) || null }) : null;
 
-const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, users, provisioner, broker, speech, sharedAi,
+const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, signUp, users, provisioner, broker, speech, sharedAi,
   costs, version: process.env.WT_VERSION ?? null, idleMinutes, adminRole: process.env.WT_ADMIN_ROLE ?? "Wandtafel.Admin", log });
 
 const tlsDir = env("WT_TLS_DIR", "/tls");

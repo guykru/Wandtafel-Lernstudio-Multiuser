@@ -227,6 +227,6 @@ Der Code setzt kein privates Netz voraus. Für einen öffentlichen Zugang:
 2. `https://<portal-host>/auth/callback` als Redirect-URI eintragen: `entra.ps1 -PortalHost …`.
 3. Ein vertrauenswürdiges Zertifikat in das Secret `gateway-tls` legen, oder TLS vor dem Gateway beenden.
 4. Den internen Load Balancer veröffentlichen: Front Door mit Private Link und WAF, Application Gateway, oder eine DNAT-Regel auf der Hub-Firewall. Das Gateway prüft den `Host`-Header; das Frontend muss den ursprünglichen Hostnamen weitergeben.
-5. Externe Identitäten zulassen: Gäste genügen für den Anfang, später Entra External ID.
-6. Mit der [KI der Plattform](betrieb.md#ki-der-plattform) kostet jedes Konto den Betrieb Geld: Das Tageslimit gilt je Konto. Den Zugang deshalb nur eingeladenen oder geprüften Personen geben, keine freie Selbstanmeldung. WAF mit Ratenbegrenzung davor, Monatslimit bei Anthropic gesetzt.
+5. Externe Identitäten zulassen: eingeladene Gäste, oder [selbst registrieren mit Freigabe](betrieb.md#registrierung) (Entra External ID).
+6. Mit der [KI der Plattform](betrieb.md#ki-der-plattform) kostet jedes Konto den Betrieb Geld: Das Tageslimit gilt je Konto. Den Zugang deshalb nur eingeladenen oder geprüften Personen geben, keine Selbstanmeldung ohne Freigabe. WAF mit Ratenbegrenzung davor, Monatslimit bei Anthropic gesetzt.
 7. Nutzen Minderjährige die Plattform, gelten zusätzliche Pflichten von Anthropic; vorher prüfen.

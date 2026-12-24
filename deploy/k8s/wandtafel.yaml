@@ -149,6 +149,9 @@ spec:
             - { name: WT_SHARED_AI, value: "${SHARED_AI}" }
             - { name: WT_SHARED_AI_DAY_LIMIT, value: "${SHARED_AI_DAY_LIMIT}" }
             - { name: WT_SHARED_AI_MONTH_LIMIT, value: "${SHARED_AI_MONTH_LIMIT}" }
+            - { name: WT_SIGNUP_TENANT_ID, value: "${SIGNUP_TENANT_ID}" }
+            - { name: WT_SIGNUP_HOST, value: "${SIGNUP_HOST}" }
+            - { name: WT_SIGNUP_CLIENT_ID, value: "${SIGNUP_CLIENT_ID}" }
           resources:
             requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 256Mi }
             limits: { cpu: "1", memory: 1Gi, ephemeral-storage: 4Gi }

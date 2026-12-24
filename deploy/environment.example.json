@@ -23,5 +23,6 @@
     },
     "budgetAmount": 100
   },
-  "sharedAi": { "enabled": false, "dayLimitUsd": 1, "monthLimitUsd": 50 }
+  "sharedAi": { "enabled": false, "dayLimitUsd": 1, "monthLimitUsd": 50 },
+  "signUp": { "enabled": false, "tenantId": "", "host": "", "appId": "" }
 }

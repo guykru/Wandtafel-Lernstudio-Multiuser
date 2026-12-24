@@ -12,7 +12,7 @@ import { createBroker } from "../lib/broker/index.js";
 import { BrokerError } from "../lib/broker/common.js";
 import { createUserServer, HEADER_TOKEN } from "../lib/user-server.js";
 import { createProvisioner } from "../lib/gateway/kube.js";
-import { createOidc } from "../lib/gateway/oidc.js";
+import { createOidc, externalIssuers } from "../lib/gateway/oidc.js";
 import { createUsers, userIdOf } from "../lib/gateway/users.js";
 import { createGateway } from "../lib/gateway/gateway.js";
 import { createSharedAi, PLATFORM_ID } from "../lib/gateway/shared-ai.js";
@@ -21,13 +21,14 @@ import { VOICES } from "../lib/tts.js";
 import { ROOT, APP_DIR } from "./harness.js";
 
 const TENANT = "11111111-2222-3333-4444-555555555555", CLIENT = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+const PUBLIC = "99999999-2222-3333-4444-555555555555", PUBLIC_CLIENT = "99999999-bbbb-cccc-dddd-eeeeeeeeeeee"; // accounts people create themselves
 const listen = (handler, host = "127.0.0.1", port = 0) => new Promise((resolve, reject) => { const s = http.createServer(handler); s.once("error", reject); s.listen(port, host, () => resolve(s)); });
 const jwt = (claims) => `${Buffer.from('{"alg":"none"}').toString("base64url")}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const setCookies = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => !c.endsWith("="));
 
 const PLATFORM_KEY = "sk-ant-the-operators-key";
 
-async function setup(t, { podReady = true, costs = null, podHandler = null, sharedAi = null, complete = null, aiUploadIdleMs } = {}) {
+async function setup(t, { podReady = true, costs = null, podHandler = null, sharedAi = null, complete = null, aiUploadIdleMs, signUp = false } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "wt-gw-"));
   const servers = [], closers = [];
   t.after(async () => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } for (const c of closers) c(); await rm(dir, { recursive: true, force: true }); });
@@ -38,7 +39,7 @@ async function setup(t, { podReady = true, costs = null, podHandler = null, shar
     let body = ""; for await (const c of req) body += c;
     const p = new URLSearchParams(body); idp.calls.push(Object.fromEntries(p));
     res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify({ id_token: jwt({ iss: `http://127.0.0.1:${idpServer.address().port}/${TENANT}/v2.0`, aud: CLIENT, tid: TENANT, oid: "oid-anna", name: "Anna Muster", email: "anna@example.com", nonce: idp.nonce, exp: Math.floor(Date.now() / 1000) + 3600, ...idp.claims }) }));
+    res.end(JSON.stringify({ id_token: jwt({ iss: `http://127.0.0.1:${idpServer.address().port}/${TENANT}/v2.0`, aud: CLIENT, tid: TENANT, ...(req.url.startsWith(`/${PUBLIC}/`) ? { iss: `https://${PUBLIC}.ciamlogin.com/${PUBLIC}/v2.0`, aud: PUBLIC_CLIENT, tid: PUBLIC } : {}), oid: "oid-anna", name: "Anna Muster", email: "anna@example.com", nonce: idp.nonce, exp: Math.floor(Date.now() / 1000) + 3600, ...idp.claims }) }));
   });
   servers.push(idpServer);
   const authority = `http://127.0.0.1:${idpServer.address().port}`;
@@ -99,7 +100,8 @@ async function setup(t, { podReady = true, costs = null, podHandler = null, shar
   servers.push(g4, ...(g6 ? [g6] : []));
   const portalHost = `127.0.0.1:${port}`, appHost = `localhost:${port}`;
   const oidc = createOidc({ tenantId: TENANT, clientId: CLIENT, redirectUri: `http://${portalHost}/auth/callback`, assertion: async () => "sa-token", authority });
-  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, sharedAi: shared, aiUploadIdleMs, version: "htest-atest", now: () => clock,
+  const own = signUp ? createOidc({ tenantId: PUBLIC, clientId: PUBLIC_CLIENT, redirectUri: `http://${portalHost}/auth/account/callback`, assertion: async () => "sa-token", authority, issuers: externalIssuers(PUBLIC) }) : null;
+  gw = createGateway({ signUp: own, portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, sharedAi: shared, aiUploadIdleMs, version: "htest-atest", now: () => clock,
     broker: createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), podPort: userServer.address().port });
   return { gw, pod, blob, portal: `http://${portalHost}`, app: `http://${appHost}`, idp, ai, kubeState, provisioner, blobs, vault, id, tts, users, userPort: userServer.address().port, tick: (ms) => { clock += ms; }, getPodToken: () => podToken };
 }
@@ -568,4 +570,120 @@ test("AI calls: a stalled upload ends and gives its place back; large ones toget
   assert.equal(waiting.length, 2, "two large calls of one person at a time");
   hold = false; for (const go of waiting) go();
   assert.equal((await Promise.all(calls)).filter((x) => x === 200).length, 2);
+});
+
+// ---------------- Accounts people create themselves ----------------
+async function register(s, { oid = "oid-lea", name = "Lea Muster", email = "lea@example.org", claims = {}, path: p = "/auth/signup" } = {}) {
+  const r1 = await fetch(s.portal + p, { redirect: "manual" });
+  const to = new URL(r1.headers.get("location"));
+  s.idp.nonce = to.searchParams.get("nonce"); s.idp.claims = { oid, name, email, ...claims };
+  const r2 = await fetch(`${s.portal}/auth/account/callback?code=abc&state=${to.searchParams.get("state")}`, { redirect: "manual", headers: { cookie: setCookies(r1).join("; ") } });
+  s.idp.claims = {};
+  return { to, status: r2.status, cookie: setCookies(r2).filter((c) => c.startsWith("wt_portal=")).join("; "), id: userIdOf(claims.tid ?? PUBLIC, oid) };
+}
+async function adminIn(s) { s.idp.claims = { roles: ["Wandtafel.Admin"] }; const c = await signIn(s); s.idp.claims = {}; return c; }
+const decide = (s, cookie, id, access) => fetch(s.portal + "/api/admin/access", J(cookie, "POST", { id, access }));
+const stateOf = async (s, cookie) => (await fetch(s.portal + "/api/portal/state", J(cookie))).json();
+const openApp = async (s, cookie) => { const { url } = await (await fetch(s.portal + "/api/portal/launch", J(cookie, "POST", {}))).json(); return (await openLink(url)).cookie; };
+
+test("own accounts: registering waits for an admin; until then no container, no AI and no keys", async (t) => {
+  const s = await setup(t, { signUp: true, sharedAi: { dayLimit: 1, monthLimit: 50 } });
+  const lea = await register(s);
+  assert.equal(lea.status, 200);
+  assert.ok(lea.to.pathname.startsWith(`/${PUBLIC}/`)); assert.equal(lea.to.searchParams.get("prompt"), "create");
+  const st = await stateOf(s, lea.cookie);
+  assert.deepEqual(st, { user: "lea@example.org", userName: "Lea Muster", access: "pending", note: "", signUp: true, signOut: "/auth/logout" });
+  for (const [p, m] of [["launch", "POST"], ["connect", "POST"], ["platform-ai", "POST"], ["disconnect", "POST"], ["profile", "PUT"]]) assert.equal((await fetch(`${s.portal}/api/portal/${p}`, J(lea.cookie, m, { provider: "anthropic", secret: "sk-ant-x" }))).status, 403, p);
+  assert.equal((await fetch(s.portal + "/api/portal/environment", J(lea.cookie))).status, 403);
+  assert.equal(s.kubeState.created.length, 0); assert.equal(s.ai.calls.length, 0); assert.equal(s.vault.size, 1, "only the operator's key");
+  assert.equal((await (await fetch(s.portal + "/api/portal/request", J(lea.cookie, "POST", { note: "  Ich kenne Albrecht. " + "x".repeat(900) }))).json()).note.length, 500);
+
+  const boss = await adminIn(s);
+  assert.equal((await stateOf(s, boss)).requests, 1);
+  const o = await (await fetch(s.portal + "/api/admin/overview", J(boss))).json();
+  assert.equal(o.requests.length, 1); assert.equal(o.requests[0].email, "lea@example.org"); assert.match(o.requests[0].note, /^Ich kenne Albrecht/);
+  assert.ok(!o.people.some((p) => p.id === lea.id)); assert.doesNotMatch(JSON.stringify(o), /podToken/);
+  const after = await (await decide(s, boss, lea.id, "approved")).json();
+  assert.equal(after.requests.length, 0); assert.ok(after.people.some((p) => p.id === lea.id));
+
+  assert.equal((await stateOf(s, lea.cookie)).provider, "platform", "approved without signing in again");
+  const ac = await openApp(s, lea.cookie);
+  assert.equal((await ask(s, ac)).error, undefined); assert.equal(s.ai.calls.length, 1);
+  assert.equal((await stateOf(s, (await register(s, { path: "/auth/account" })).cookie)).access, undefined, "a later sign-in keeps the approval");
+});
+
+test("own accounts: declining ends app sessions, open links and the container at once, and signing in again changes nothing", async (t) => {
+  const s = await setup(t, { signUp: true, sharedAi: { dayLimit: 1, monthLimit: 50 } });
+  const lea = await register(s), boss = await adminIn(s);
+  await decide(s, boss, lea.id, "approved");
+  const ac = await openApp(s, lea.cookie);
+  const { url } = await (await fetch(s.portal + "/api/portal/launch", J(lea.cookie, "POST", {}))).json();
+  assert.equal(s.kubeState.pods.size, 1);
+  assert.equal((await decide(s, boss, lea.id, "declined")).status, 200);
+  assert.equal(s.kubeState.pods.size, 0); assert.equal(s.kubeState.pvcs.size, 1, "the data stays");
+  assert.equal((await fetch(s.app + "/api/session", J(ac))).status, 401);
+  assert.equal((await fetch(s.app + "/api/sample", J(ac, "POST", { prompt: "x" }))).status, 401);
+  assert.match((await openLink(url)).location, /expired=1/);
+  assert.equal((await stateOf(s, lea.cookie)).access, "declined");
+  assert.equal((await stateOf(s, (await register(s)).cookie)).access, "declined");
+  await fetch(s.portal + "/api/portal/request", J(lea.cookie, "POST", { note: "bitte" }));
+  assert.equal((await s.users.get(lea.id)).accessNote, undefined);
+  assert.equal(s.kubeState.pods.size, 0);
+  // Deleting the account and registering again is a new request, not a way in.
+  assert.equal((await fetch(s.portal + "/api/portal/account", J(lea.cookie, "DELETE"))).status, 200);
+  assert.equal((await stateOf(s, (await register(s)).cookie)).access, "pending");
+});
+
+test("own accounts: the app checks the decision on every request, not only the session", async (t) => {
+  const s = await setup(t, { signUp: true, sharedAi: { dayLimit: 1, monthLimit: 50 } });
+  const lea = await register(s), boss = await adminIn(s);
+  await decide(s, boss, lea.id, "approved");
+  const ac = await openApp(s, lea.cookie);
+  await s.users.setAccess(lea.id, "declined"); // the session is still there
+  assert.equal((await fetch(s.app + "/api/sample", J(ac, "POST", { prompt: "x" }))).status, 401);
+  assert.equal((await fetch(s.app + "/", { redirect: "manual", headers: { cookie: ac } })).status, 302);
+});
+
+test("own accounts: never admins, only admins decide, nobody about themselves", async (t) => {
+  const s = await setup(t, { signUp: true });
+  const lea = await register(s, { claims: { roles: ["Wandtafel.Admin"] } }), boss = await adminIn(s);
+  assert.equal((await decide(s, lea.cookie, lea.id, "approved")).status, 403);
+  assert.equal((await fetch(s.portal + "/api/admin/access", { method: "POST", headers: { cookie: boss, "content-type": "application/json" }, body: JSON.stringify({ id: lea.id, access: "approved" }) })).status, 403, "cross-site form");
+  assert.equal((await decide(s, boss, s.id, "declined")).status, 400);
+  assert.equal((await decide(s, boss, lea.id, "admin")).status, 400);
+  assert.equal((await decide(s, boss, "../x", "approved")).status, 400);
+  assert.equal((await decide(s, boss, "0".repeat(32), "approved")).status, 404);
+  assert.equal((await s.users.get(lea.id)).access, "pending");
+  await decide(s, boss, lea.id, "approved");
+  assert.equal((await stateOf(s, lea.cookie)).admin, false);
+  assert.equal((await fetch(s.portal + "/api/admin/overview", J(lea.cookie))).status, 403);
+  await s.users.setAccess(s.id, "declined"); // another admin blocked this one: the open session is no longer an admin's
+  assert.equal((await fetch(s.portal + "/api/admin/overview", J(boss))).status, 403);
+});
+
+test("own accounts: both tenants stay apart, and without the setting nothing changes", async (t) => {
+  const s = await setup(t, { signUp: true });
+  for (const claims of [{ tid: TENANT }, { iss: `https://${TENANT}.ciamlogin.com/${TENANT}/v2.0` }, { aud: CLIENT }]) assert.equal((await register(s, { claims })).status, 401, JSON.stringify(claims));
+  assert.equal((await register(s, { claims: { iss: `https://login.microsoftonline.com/${PUBLIC}/v2.0` } })).status, 200);
+  // A sign-in started in one tenant cannot be finished in the other.
+  const r1 = await fetch(s.portal + "/auth/signup", { redirect: "manual" });
+  assert.equal((await fetch(`${s.portal}/auth/callback?code=abc&state=${new URL(r1.headers.get("location")).searchParams.get("state")}`, { headers: { cookie: setCookies(r1).join("; ") } })).status, 401);
+  assert.equal((await (await fetch(s.portal + "/api/portal/state", J(""))).json()).error.signUp, true);
+  const out = await fetch(s.portal + "/auth/logout", { redirect: "manual", headers: { cookie: (await register(s)).cookie } });
+  assert.match(out.headers.get("location"), new RegExp(`/${PUBLIC}/oauth2/v2.0/logout`));
+
+  const off = await setup(t);
+  for (const p of ["/auth/signup", "/auth/account", "/auth/account/callback"]) assert.equal((await fetch(off.portal + p, { redirect: "manual" })).status, 404, p);
+  assert.equal((await (await fetch(off.portal + "/api/portal/state", J(""))).json()).error.signUp, false);
+  assert.equal((await stateOf(off, await signIn(off))).access, undefined);
+});
+
+test("own accounts: a portal change that began earlier cannot undo the admin's decision", async (t) => {
+  const s = await setup(t, { signUp: true });
+  const lea = await register(s);
+  await s.users.setAccess(lea.id, "approved");
+  const old = await s.users.get(lea.id);
+  await s.users.setAccess(lea.id, "declined");
+  await s.users.save({ ...old, models: { default: "m" } });
+  assert.equal((await s.users.get(lea.id)).access, "declined");
 });

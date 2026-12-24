@@ -17,6 +17,7 @@ $env:WT_ENVIRONMENT = "$PWD\deploy\environment.test.json"; .\deploy\infra.ps1 wh
 | `parameters` | ja | Parameter für `main.bicep` (siehe unten); `location` setzt das Skript selbst |
 | `entra` | nein | `appId`, `appObjectId`, `groupId` der App-Registrierung und der Gruppe «Wandtafel Pilot». `entra.ps1` trägt sie beim ersten Lauf ein; danach verwenden `entra.ps1` und `deploy.ps1` nur noch diese IDs. |
 | `sharedAi` | nein | KI der Plattform auf Kosten des Betriebs: `enabled`, `dayLimitUsd` (je Person und Tag), `monthLimitUsd` (für alle). Fehlt der Abschnitt, ist sie aus. Den Schlüssel speichert `ai-key.ps1`, er gehört nicht in diese Datei. |
+| `signUp` | nein | Selbst registrieren mit Freigabe: `enabled`, dazu `tenantId`, `host` (`<name>.ciamlogin.com`) und `appId` des externen Mandanten; diese drei trägt `signup.ps1` ein. Fehlt der Abschnitt, ist die Registrierung aus. |
 
 Die Skripte ergänzen drei Parameter selbst: `adminObjectId` (angemeldete Person), `acrDataHost` (Blob-Host der Registry) und `defenderWorkspaceId` (gefunden, falls nicht unter `parameters` gesetzt).
 
@@ -61,6 +62,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 |---|---|---|
 | `infra.ps1` | `login`, `whatif`, `deploy`, `start`, `stop`, `status` | Azure-Anmeldung mit MFA und Infrastruktur |
 | `entra.ps1` | `-PortalHost` (Standard `portal.<zone>`), `-ServiceAccount` (Standard `system:serviceaccount:wandtafel:gateway`), `-Admins` (UPNs, Mailadressen oder Object-IDs) | Gruppe, App-Registrierung mit App-Rollen, Federated Credential, Service Principal, Zustimmung, Admin-Rolle für die ausführende Person und `-Admins` |
+| `signup.ps1` | `-TenantId`, `-HostName` (Pflicht), `-PortalHost`, `-ServiceAccount` | App-Registrierung im externen Mandanten für die Registrierung, siehe [betrieb.md](betrieb.md#registrierung) |
 | `deploy.ps1` | `-PortalHost`, `-AppHost` (Standard `portal.<zone>`, `app.<zone>`), `-AppDir` (Standard `app`), `-IdleMinutes` (30), `-MaxUsers` (8), `-SkipBuild`, `-NewCertificate` | Image bauen, Kubernetes-Objekte anwenden, TLS |
 | `tunnel.ps1` | `-NoBrowser`, `-LocalPort` (443) | Tunnel zum Gateway und Edge-Fenster |
 | `common.ps1` | – | wird von allen eingebunden: Umgebung laden, eigenes CLI-Profil, `Get-PlatformOutputs`, `Connect-PlatformCluster` |
@@ -119,6 +121,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 | `WT_SHARED_AI` | aus | `1`: KI der Plattform auf Kosten des Betriebs; Schlüssel im Key Vault (`wt-platform-anthropic`), siehe [betrieb.md](betrieb.md#ki-der-plattform) |
 | `WT_SHARED_AI_DAY_LIMIT`, `WT_SHARED_AI_MONTH_LIMIT` | – | US-Dollar je Person und Tag, für alle je Monat (UTC); Pflicht, wenn eingeschaltet |
 | `WT_SHARED_AI_QUICK`, `…_DEFAULT`, `…_COMPLEX` | `claude-haiku-5-5`, `claude-sonnet-5-6`, `claude-opus-5-6` | Modelle; nur solche mit bekanntem Preis (`PRICES` in `lib/gateway/shared-ai.js`), sonst startet das Gateway nicht. `deploy.ps1` setzt sie nicht: bei Bedarf in `deploy/k8s/wandtafel.yaml` ergänzen |
+| `WT_SIGNUP_TENANT_ID`, `WT_SIGNUP_HOST`, `WT_SIGNUP_CLIENT_ID` | aus | externer Mandant für selbst erstellte Konten; leer: keine Registrierung |
 | `WT_ADMIN_ROLE` | `Wandtafel.Admin` | App-Rolle, die die Verwaltung öffnet |
 | `PORT` | `8443` | Port |
 | `ANTHROPIC_BASE_URL` | `https://api.anthropic.com` | für die Prüfung beim Verbinden und die KI-Aufrufe |

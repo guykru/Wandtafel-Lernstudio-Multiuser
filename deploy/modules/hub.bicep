@@ -144,6 +144,14 @@ var clusterRules = [
       }
       {
         ruleType: 'ApplicationRule'
+        name: 'entra-external-id'
+        description: 'Sign-in of people who registered themselves (deploy/signup.ps1)'
+        sourceAddresses: [ nodeSubnet ]
+        protocols: https
+        targetFqdns: [ '*.ciamlogin.com' ]
+      }
+      {
+        ruleType: 'ApplicationRule'
         name: 'ai-anthropic'
         sourceAddresses: [ nodeSubnet ]
         protocols: https

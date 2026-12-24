@@ -46,6 +46,14 @@ if ($Environment.sharedAi.enabled -eq $true) {
   }
 }
 
+# Accounts people create themselves (Entra External ID): set up with .\deploy\signup.ps1.
+$signUp = $Environment.signUp
+if ($signUp.enabled -eq $true) {
+  foreach ($k in 'tenantId', 'host', 'appId') { if (-not $signUp.$k) { throw "$EnvironmentFile`: signUp.$k is missing. Run .\deploy\signup.ps1." } }
+  if ($signUp.host -cnotmatch '^[a-z0-9-]+\.ciamlogin\.com$') { throw "$EnvironmentFile`: signUp.host must be <name>.ciamlogin.com." }
+  if ($signUp.tenantId -eq $Environment.tenantId) { throw "$EnvironmentFile`: signUp.tenantId must be a tenant of its own, not the platform's." }
+}
+
 if (-not $SkipBuild) {
   # Build context: this repo + the Wandtafel files the platform serves (outside OneDrive).
   $ctx = Join-Path $BuildDir 'ctx'
@@ -76,6 +84,9 @@ $vars = @{
   SHARED_AI = $(if ($Environment.sharedAi.enabled -eq $true) { '1' } else { '0' })
   SHARED_AI_DAY_LIMIT = "$($Environment.sharedAi.dayLimitUsd)"
   SHARED_AI_MONTH_LIMIT = "$($Environment.sharedAi.monthLimitUsd)"
+  SIGNUP_TENANT_ID = $(if ($signUp.enabled -eq $true) { $signUp.tenantId } else { '' })
+  SIGNUP_HOST = $(if ($signUp.enabled -eq $true) { $signUp.host } else { '' })
+  SIGNUP_CLIENT_ID = $(if ($signUp.enabled -eq $true) { $signUp.appId } else { '' })
 }
 $yaml = Get-Content -Raw (Join-Path $PSScriptRoot 'k8s\wandtafel.yaml')
 foreach ($k in $vars.Keys) { $yaml = $yaml.Replace('${' + $k + '}', $vars[$k]) }
