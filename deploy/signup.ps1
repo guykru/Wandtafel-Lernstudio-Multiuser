@@ -11,6 +11,7 @@ param(
   [string]$ServiceAccount = 'system:serviceaccount:wandtafel:gateway'
 )
 $ErrorActionPreference = 'Stop'
+$TenantId = $TenantId.ToLowerInvariant() # the tokens name it in lower case
 . (Join-Path $PSScriptRoot 'common.ps1')
 if ($TenantId -eq $Environment.tenantId) { throw 'The external tenant must be a tenant of its own, not the platform''s.' }
 $graph = 'https://graph.microsoft.com/v1.0'
@@ -43,8 +44,9 @@ try {
   $name = 'Wandtafel Registrierung'
   $appBody = @{
     displayName = $name
+    # redirectUris: where people return after signing in and after signing out
     signInAudience = 'AzureADMyOrg'
-    web = @{ redirectUris = @("https://$PortalHost/auth/account/callback"); implicitGrantSettings = @{ enableIdTokenIssuance = $false; enableAccessTokenIssuance = $false } }
+    web = @{ redirectUris = @("https://$PortalHost/auth/account/callback", "https://$PortalHost/"); implicitGrantSettings = @{ enableIdTokenIssuance = $false; enableAccessTokenIssuance = $false } }
     requiredResourceAccess = @(@{ resourceAppId = '00000003-0000-0000-c000-000000000000'; resourceAccess = @(
       @{ id = '37f7f235-527c-4136-accd-4a02d197296e'; type = 'Scope' },  # openid
       @{ id = '14dad69e-099b-42c9-810b-d002981feec1'; type = 'Scope' },  # profile

@@ -582,7 +582,8 @@ async function register(s, { oid = "oid-lea", name = "Lea Muster", email = "lea@
   return { to, status: r2.status, cookie: setCookies(r2).filter((c) => c.startsWith("wt_portal=")).join("; "), id: userIdOf(claims.tid ?? PUBLIC, oid) };
 }
 async function adminIn(s) { s.idp.claims = { roles: ["Wandtafel.Admin"] }; const c = await signIn(s); s.idp.claims = {}; return c; }
-const decide = (s, cookie, id, access) => fetch(s.portal + "/api/admin/access", J(cookie, "POST", { id, access }));
+// `from`: what the admin saw; without it, the current state.
+const decide = async (s, cookie, id, access, from) => fetch(s.portal + "/api/admin/access", J(cookie, "POST", { id, access, from: from ?? (await s.users.get(String(id)))?.access ?? "approved" }));
 const stateOf = async (s, cookie) => (await fetch(s.portal + "/api/portal/state", J(cookie))).json();
 const openApp = async (s, cookie) => { const { url } = await (await fetch(s.portal + "/api/portal/launch", J(cookie, "POST", {}))).json(); return (await openLink(url)).cookie; };
 
@@ -592,7 +593,7 @@ test("own accounts: registering waits for an admin; until then no container, no 
   assert.equal(lea.status, 200);
   assert.ok(lea.to.pathname.startsWith(`/${PUBLIC}/`)); assert.equal(lea.to.searchParams.get("prompt"), "create");
   const st = await stateOf(s, lea.cookie);
-  assert.deepEqual(st, { user: "lea@example.org", userName: "Lea Muster", access: "pending", note: "", signUp: true, signOut: "/auth/logout" });
+  assert.deepEqual(st, { user: "lea@example.org", userName: "Lea Muster", access: "pending", note: "", signOut: "/auth/logout" });
   for (const [p, m] of [["launch", "POST"], ["connect", "POST"], ["platform-ai", "POST"], ["disconnect", "POST"], ["profile", "PUT"]]) assert.equal((await fetch(`${s.portal}/api/portal/${p}`, J(lea.cookie, m, { provider: "anthropic", secret: "sk-ant-x" }))).status, 403, p);
   assert.equal((await fetch(s.portal + "/api/portal/environment", J(lea.cookie))).status, 403);
   assert.equal(s.kubeState.created.length, 0); assert.equal(s.ai.calls.length, 0); assert.equal(s.vault.size, 1, "only the operator's key");
@@ -629,9 +630,14 @@ test("own accounts: declining ends app sessions, open links and the container at
   await fetch(s.portal + "/api/portal/request", J(lea.cookie, "POST", { note: "bitte" }));
   assert.equal((await s.users.get(lea.id)).accessNote, undefined);
   assert.equal(s.kubeState.pods.size, 0);
-  // Deleting the account and registering again is a new request, not a way in.
+  // Deleting the account does not lift the block; only the decision remains, without name, email or key.
   assert.equal((await fetch(s.portal + "/api/portal/account", J(lea.cookie, "DELETE"))).status, 200);
-  assert.equal((await stateOf(s, (await register(s)).cookie)).access, "pending");
+  assert.deepEqual(s.blobs.get(`users/${lea.id}.json`), { id: lea.id, access: "declined" });
+  assert.deepEqual((await (await fetch(s.portal + "/api/admin/overview", J(boss))).json()).declined, []);
+  const again = await register(s);
+  assert.equal((await stateOf(s, again.cookie)).access, "declined");
+  assert.equal((await decide(s, boss, lea.id, "approved")).status, 200);
+  assert.equal((await ask(s, await openApp(s, again.cookie))).error, undefined, "a full account again");
 });
 
 test("own accounts: the app checks the decision on every request, not only the session", async (t) => {
@@ -648,10 +654,12 @@ test("own accounts: never admins, only admins decide, nobody about themselves", 
   const s = await setup(t, { signUp: true });
   const lea = await register(s, { claims: { roles: ["Wandtafel.Admin"] } }), boss = await adminIn(s);
   assert.equal((await decide(s, lea.cookie, lea.id, "approved")).status, 403);
-  assert.equal((await fetch(s.portal + "/api/admin/access", { method: "POST", headers: { cookie: boss, "content-type": "application/json" }, body: JSON.stringify({ id: lea.id, access: "approved" }) })).status, 403, "cross-site form");
+  assert.equal((await fetch(s.portal + "/api/admin/access", { method: "POST", headers: { cookie: boss, "content-type": "application/json" }, body: JSON.stringify({ id: lea.id, from: "pending", access: "approved" }) })).status, 403, "cross-site form");
   assert.equal((await decide(s, boss, s.id, "declined")).status, 400);
   assert.equal((await decide(s, boss, lea.id, "admin")).status, 400);
   assert.equal((await decide(s, boss, "../x", "approved")).status, 400);
+  assert.equal((await decide(s, boss, [s.id], "declined")).status, 400, "not around the check for oneself");
+  assert.equal((await fetch(s.portal + "/api/admin/access", J(boss, "POST", { id: lea.id, access: "approved" }))).status, 400, "without the state the admin saw");
   assert.equal((await decide(s, boss, "0".repeat(32), "approved")).status, 404);
   assert.equal((await s.users.get(lea.id)).access, "pending");
   await decide(s, boss, lea.id, "approved");
@@ -668,13 +676,14 @@ test("own accounts: both tenants stay apart, and without the setting nothing cha
   // A sign-in started in one tenant cannot be finished in the other.
   const r1 = await fetch(s.portal + "/auth/signup", { redirect: "manual" });
   assert.equal((await fetch(`${s.portal}/auth/callback?code=abc&state=${new URL(r1.headers.get("location")).searchParams.get("state")}`, { headers: { cookie: setCookies(r1).join("; ") } })).status, 401);
-  assert.equal((await (await fetch(s.portal + "/api/portal/state", J(""))).json()).error.signUp, true);
+  assert.match(await (await fetch(s.portal + "/")).text(), /<body class="booting" data-sign-up>/);
+  assert.equal(new URL((await register(s, { path: "/auth/account" })).to).searchParams.get("prompt"), null, "only registering asks for a new account");
   const out = await fetch(s.portal + "/auth/logout", { redirect: "manual", headers: { cookie: (await register(s)).cookie } });
   assert.match(out.headers.get("location"), new RegExp(`/${PUBLIC}/oauth2/v2.0/logout`));
 
   const off = await setup(t);
   for (const p of ["/auth/signup", "/auth/account", "/auth/account/callback"]) assert.equal((await fetch(off.portal + p, { redirect: "manual" })).status, 404, p);
-  assert.equal((await (await fetch(off.portal + "/api/portal/state", J(""))).json()).error.signUp, false);
+  assert.match(await (await fetch(off.portal + "/")).text(), /<body class="booting">/);
   assert.equal((await stateOf(off, await signIn(off))).access, undefined);
 });
 
@@ -686,4 +695,69 @@ test("own accounts: a portal change that began earlier cannot undo the admin's d
   await s.users.setAccess(lea.id, "declined");
   await s.users.save({ ...old, models: { default: "m" } });
   assert.equal((await s.users.get(lea.id)).access, "declined");
+});
+
+test("own accounts: an admin's click on an outdated list changes nothing", async (t) => {
+  const s = await setup(t, { signUp: true });
+  const lea = await register(s), boss = await adminIn(s);
+  await s.users.setAccess(lea.id, "declined"); // by another admin
+  const r = await decide(s, boss, lea.id, "approved", "pending");
+  assert.equal(r.status, 409); assert.equal((await r.json()).error.code, "conflict");
+  assert.equal((await s.users.get(lea.id)).access, "declined");
+});
+
+test("own accounts: someone of the platform's own tenant cannot lift a block by deleting the account", async (t) => {
+  const s = await setup(t, { signUp: true });
+  const anna = await signIn(s);
+  await s.users.setAccess(s.id, "declined");
+  assert.equal((await fetch(s.portal + "/api/portal/account", J(anna, "DELETE"))).status, 200);
+  assert.equal((await stateOf(s, await signIn(s))).access, "declined");
+});
+
+test("own accounts: what the admin sees of blocked people, missing names and the totals", async (t) => {
+  const s = await setup(t, { signUp: true, sharedAi: { dayLimit: 1, monthLimit: 50 } });
+  const lea = await register(s), noa = await register(s, { oid: "oid-noa", name: "unknown", claims: { email: undefined } }), boss = await adminIn(s);
+  await decide(s, boss, lea.id, "approved");
+  await ask(s, await openApp(s, lea.cookie));
+  assert.equal((await stateOf(s, lea.cookie)).requests, 0, "the number of requests is for admins");
+  await s.users.addUsage(lea.id, new Date().toISOString().slice(0, 7), { minutes: 7 }, null);
+  const o = await (await decide(s, boss, lea.id, "declined")).json();
+  assert.equal(o.requests[0].id, noa.id); assert.equal(o.requests[0].name, ""); assert.equal(o.requests[0].email, "");
+  assert.equal(o.declined[0].id, lea.id); assert.ok(o.declined[0].disk > 0);
+  assert.deepEqual(o.people.map((p) => [p.id, p.self]), [[s.id, true]]);
+  assert.equal(o.totals.people, 1); assert.equal(o.totals.signedIn, 1);
+  assert.ok(o.totals.minutes >= 7, "a blocked person's usage stays in the totals");
+});
+
+test("own accounts: a request still running while the person is blocked leaves no container behind", async (t) => {
+  const s = await setup(t, { signUp: true, sharedAi: { dayLimit: 1, monthLimit: 50 } });
+  const lea = await register(s), boss = await adminIn(s);
+  await decide(s, boss, lea.id, "approved");
+  let block = null; const ensure = s.provisioner.ensure;
+  s.provisioner.ensure = async (...a) => { await block?.(); return ensure(...a); };
+  block = async () => { block = null; await decide(s, boss, lea.id, "declined"); };
+  assert.equal((await fetch(s.portal + "/api/portal/launch", J(lea.cookie, "POST", {}))).status, 403);
+  assert.equal(s.kubeState.pods.size, 0);
+});
+
+test("users: a slow first read does not bring back an older decision", async () => {
+  const rec = { id: "a".repeat(32), podToken: "t", access: "approved" }; let release, reads = 0;
+  const users = createUsers({ blob: { get: async () => { if (!reads++) await new Promise((r) => { release = r; }); return { ...rec }; }, put: async () => {}, delete: async () => {}, list: async () => [] }, vault: {} });
+  const slow = users.get(rec.id);
+  await new Promise((r) => setImmediate(r));
+  await users.setAccess(rec.id, "declined");
+  release();
+  assert.equal((await slow).access, "declined");
+  assert.equal((await users.get(rec.id)).access, "declined");
+});
+
+test("sign-in: started sign-ins are capped, the oldest go first, and a long return path is dropped", async () => {
+  let nonce = "";
+  const part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
+  const token = () => `${part({ alg: "none" })}.${part({ iss: `https://login.microsoftonline.com/${TENANT}/v2.0`, aud: CLIENT, tid: TENANT, oid: "o", nonce, exp: Date.now() / 1000 + 600 })}.x`;
+  const o = createOidc({ tenantId: TENANT, clientId: CLIENT, redirectUri: "http://x/cb", assertion: async () => "a", maxPending: 3, fetchImpl: async () => Response.json({ id_token: token() }) });
+  const finish = ({ state, url }) => { nonce = new URL(url).searchParams.get("nonce"); return o.finish({ code: "c", state }, state); };
+  const started = ["/1", "/2", "/3", `/${"a".repeat(600)}`, "/5"].map((returnTo) => o.start({ returnTo }));
+  await assert.rejects(finish(started[0]), /expired/); await assert.rejects(finish(started[1]), /expired/);
+  assert.deepEqual([(await finish(started[2])).returnTo, (await finish(started[3])).returnTo, (await finish(started[4])).returnTo], ["/3", "/", "/5"]);
 });

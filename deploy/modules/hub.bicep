@@ -13,6 +13,8 @@ param acrLoginServer string
 @description('Blob host the registry redirects image layers to; empty until known.')
 param acrDataHost string
 param speechHost string
+@description('Sign-in host of the external tenant for self-registration; empty: no rule.')
+param signUpHost string = ''
 
 resource hubVnet 'Microsoft.Network/virtualNetworks@2024-05-01' existing = {
   name: hub.vnetName
@@ -53,6 +55,17 @@ var accessRules = empty(clientPrefixes) ? [] : [
         destinationPorts: [ '443' ]
       }
     ]
+  }
+]
+
+// Sign-in of people who registered themselves (deploy/signup.ps1): only the host of that one tenant.
+var signUpRules = empty(signUpHost) ? [] : [
+  {
+    ruleType: 'ApplicationRule'
+    name: 'entra-external-id'
+    sourceAddresses: [ nodeSubnet ]
+    protocols: https
+    targetFqdns: [ signUpHost ]
   }
 ]
 
@@ -134,21 +147,13 @@ var clusterRules = [
     name: 'wandtafel-services'
     priority: 300
     action: { type: 'Allow' }
-    rules: [
+    rules: concat(signUpRules, [
       {
         ruleType: 'ApplicationRule'
         name: 'azure-speech'
         sourceAddresses: [ nodeSubnet ]
         protocols: https
         targetFqdns: [ speechHost ]
-      }
-      {
-        ruleType: 'ApplicationRule'
-        name: 'entra-external-id'
-        description: 'Sign-in of people who registered themselves (deploy/signup.ps1)'
-        sourceAddresses: [ nodeSubnet ]
-        protocols: https
-        targetFqdns: [ '*.ciamlogin.com' ]
       }
       {
         ruleType: 'ApplicationRule'
@@ -171,7 +176,7 @@ var clusterRules = [
         protocols: https
         targetFqdns: [ '*.openai.azure.com', '*.services.ai.azure.com', '*.cognitiveservices.azure.com' ]
       }
-    ]
+    ])
   }
 ]
 

@@ -28,9 +28,9 @@ const scopeToken = (scope) => ({ refresh } = {}) => wi.token(miClientId, scope, 
 const portalHost = env("WT_PORTAL_HOST"), appHost = env("WT_APP_HOST");
 const oidc = createOidc({ tenantId, clientId: env("WT_APP_CLIENT_ID"), redirectUri: `https://${portalHost}/auth/callback`, assertion: wi.assertion });
 // Accounts people create themselves (Entra External ID; off without these variables). An admin approves each one.
-const signUpTenant = process.env.WT_SIGNUP_TENANT_ID || null, signUpHost = signUpTenant ? env("WT_SIGNUP_HOST") : null;
+const signUpTenant = process.env.WT_SIGNUP_TENANT_ID?.toLowerCase() || null, signUpHost = signUpTenant ? env("WT_SIGNUP_HOST") : null;
 if (signUpTenant && !/^[a-z0-9-]+\.ciamlogin\.com$/.test(signUpHost)) throw new Error("WT_SIGNUP_HOST must be <name>.ciamlogin.com");
-if (signUpTenant === tenantId) throw new Error("WT_SIGNUP_TENANT_ID must be a tenant of its own");
+if (signUpTenant === tenantId.toLowerCase()) throw new Error("WT_SIGNUP_TENANT_ID must be a tenant of its own");
 const signUp = signUpTenant ? createOidc({ tenantId: signUpTenant, clientId: env("WT_SIGNUP_CLIENT_ID"), redirectUri: `https://${portalHost}/auth/account/callback`, assertion: wi.assertion, authority: `https://${signUpHost}`, issuers: externalIssuers(signUpTenant) }) : null;
 const blob = blobJson({ account: env("WT_STORAGE_ACCOUNT"), container: env("WT_BLOB_CONTAINER", "wandtafel"), token: scopeToken("https://storage.azure.com/.default") });
 const users = createUsers({

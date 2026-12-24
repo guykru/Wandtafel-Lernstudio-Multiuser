@@ -66,7 +66,7 @@ function Get-DeploymentArguments([string]$acrDataHost) {
   }
   @('--subscription', $Platform.Subscription, '--name', $Platform.Deployment, '--location', $Platform.Location,
     '--template-file', $template, '--parameters', "@$(Write-ParameterFile)",
-    '--parameters', "adminObjectId=$me", "acrDataHost=$acrDataHost", "defenderWorkspaceId=$defender")
+    '--parameters', "adminObjectId=$me", "acrDataHost=$acrDataHost", "defenderWorkspaceId=$defender", "signUpHost=$($Environment.signUp.host)")
 }
 
 # Only the hub module (firewall rules), with the parameters main.bicep used plus the registry's blob host.

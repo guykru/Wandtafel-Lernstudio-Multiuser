@@ -245,6 +245,8 @@ table.people { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .requests .who small { color: var(--muted); display: block; }
 .requests .who p { margin: 6px 0 0; white-space: pre-line; }
 .requests .row { gap: 8px; }
+.requests-new { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; }
+[tabindex="-1"]:focus { outline: none; }
 .declined { margin-top: 14px; }
 .declined summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
 

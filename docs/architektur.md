@@ -235,7 +235,7 @@ flowchart LR
 | Services | 10.245.0.0/16 | nur im Cluster |
 
 - **Ausgehend nur über den Hub.** Die Route-Tabelle `wt-aks-to-hub` schickt `0.0.0.0/0` an die Firewall. AKS nutzt `outboundType: userDefinedRouting` und hat keine öffentliche IP.
-- **Firewall-Regeln** (Regelsammlungsgruppe `Wandtafel-AKS`, Quelle nur das Knoten-Subnetz): Clients → Load Balancer 443; NTP; FQDN-Tag `AzureKubernetesService` und Kernhosts; Registry und ihr Blob-Host; Defender und Azure Monitor; Speech; `*.ciamlogin.com` (Registrierung); `api.anthropic.com`; `*.githubcopilot.com`, `api.github.com`, `github.com`; Foundry-Domänen.
+- **Firewall-Regeln** (Regelsammlungsgruppe `Wandtafel-AKS`, Quelle nur das Knoten-Subnetz): Clients → Load Balancer 443; NTP; FQDN-Tag `AzureKubernetesService` und Kernhosts; Registry und ihr Blob-Host; Defender und Azure Monitor; Speech; mit Registrierung der Host des externen Mandanten (`<name>.ciamlogin.com`); `api.anthropic.com`; `*.githubcopilot.com`, `api.github.com`, `github.com`; Foundry-Domänen.
 - **Netzwerkregeln vor Anwendungsregeln.** Azure Firewall wertet Netzwerkregeln zuerst aus. Breite Erlaubnisregeln des Hubs dürfen den Spoke-Bereich deshalb nicht enthalten, sonst wirkt die FQDN-Liste nicht.
 - **Kein Service Endpoint.** Storage und Key Vault sind nur über Private Endpoints erreichbar; ihr öffentlicher Zugang ist aus.
 - **Der API-Server** liegt mit einer internen Adresse im Subnetz `apiserver`. Knoten und Gateway brauchen dafür keine Firewall-Regel. Der öffentliche Endpunkt bleibt für `kubectl` vom PC aus (Entra-Anmeldung und Azure RBAC).

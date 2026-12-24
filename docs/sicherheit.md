@@ -43,7 +43,8 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 - Sie liegen in einem eigenen Mandanten (Entra External ID). Aussteller, Zielgruppe und Tenant werden für jeden Mandanten getrennt geprüft; eine Anmeldung, die in einem beginnt, lässt sich nicht im anderen abschliessen. Rollen aus dem externen Mandanten zählen nie.
 - Ein neues Konto hat den Zustand `pending`. Das Gateway prüft den Zustand bei jeder Anfrage an Portal und App, nicht nur beim Anmelden. Ohne Freigabe gibt es nur die Anfrage selbst, Abmelden und das Löschen des Kontos.
 - Ablehnen oder Sperren beendet App-Sitzungen, offene Tickets und den Container sofort. Ein KI-Aufruf, der schon läuft, kann noch zu Ende gehen.
-- Den Zustand ändert nur die Verwaltung; ein gleichzeitiges Speichern im Portal überschreibt ihn nicht. Wer sein Konto löscht und sich neu anmeldet, stellt eine neue Anfrage.
+- Den Zustand ändert nur die Verwaltung; ein gleichzeitiges Speichern im Portal überschreibt ihn nicht. Zwei Admins überschreiben sich nicht: Jeder Entscheid nennt den Zustand, den die Person vor dem Bildschirm sah; hat er sich geändert, lehnt das Gateway ab. Wer sein Konto löscht und sich neu anmeldet, stellt eine neue Anfrage; war der Zugang gesperrt, bleibt er gesperrt (dafür bleibt die Kennung mit dem Entscheid gespeichert, ohne Namen, E-Mail und Daten).
+- Angefangene Anmeldungen sind begrenzt (10 000 im Speicher, die ältesten fallen weg): Massenhaftes Aufrufen füllt den Speicher nicht, kann aber andere Anmeldungen abbrechen. Dagegen hilft die Ratenbegrenzung der WAF.
 - Name und Nachricht einer Anfrage kommen von fremden Personen: höchstens 200 und 500 Zeichen, angezeigt nur als Text. Vor der Freigabe auf die E-Mail-Adresse schauen, nicht auf den Namen.
 
 ## Web

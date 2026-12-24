@@ -71,7 +71,7 @@
       <div class="status-main">
         <div aria-live="polite">
           <span class="pill" id="wait-pill"></span>
-          <h2 id="wait-title"></h2>
+          <h2 id="wait-title" tabindex="-1"></h2>
           <p id="wait-text"></p>
         </div>
         <form id="wait-form" autocomplete="off">
@@ -86,7 +86,7 @@
     </article>
     <details class="danger">
       <summary data-t="wait.delete.title">Konto auf dieser Plattform löschen</summary>
-      <p data-t="wait.delete.text">Löscht deine Anfrage und alles, was die Plattform über dich gespeichert hat. Das lässt sich nicht rückgängig machen. Deine Anmeldung mit E-Mail bleibt bestehen; meldest du dich wieder an, beginnt eine neue Anfrage.</p>
+      <p id="wait-delete-text">Löscht deine Anfrage und alles, was die Plattform über dich gespeichert hat. Das lässt sich nicht rückgängig machen. Deine Anmeldung mit E-Mail bleibt bestehen; meldest du dich wieder an, beginnt eine neue Anfrage.</p>
       <button type="button" class="btn danger" id="wait-delete" data-t="wait.delete">Konto löschen</button>
     </details>
   </section>
@@ -94,7 +94,7 @@
   <!-- Signed in -->
   <section class="view home" id="v-home" hidden>
     <div class="hello">
-      <h1 id="hello"></h1>
+      <h1 id="hello" tabindex="-1"></h1>
       <p id="hello-sub" class="sub"></p>
     </div>
 
@@ -264,6 +264,7 @@
       <h2 id="a-requests-title" tabindex="-1"><span data-t="req.title">Anfragen</span><span class="count" id="a-requests-count" hidden></span></h2>
       <p class="msg" id="a-requests-msg" role="status"></p>
       <ul class="requests" id="a-requests"></ul>
+      <p class="requests-new" id="a-requests-new" role="status" hidden><span data-t="req.changed">Die Liste hat sich geändert.</span> <button type="button" class="btn small" id="a-requests-show" data-t="req.show">Liste aktualisieren</button></p>
       <details class="declined" id="a-declined" hidden><summary id="a-declined-title"></summary><ul class="requests" id="a-declined-list"></ul></details>
     </article>
     <div class="health" id="a-health" aria-live="polite"></div>

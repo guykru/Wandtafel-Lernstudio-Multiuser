@@ -19,7 +19,7 @@ $env:WT_ENVIRONMENT = "$PWD\deploy\environment.test.json"; .\deploy\infra.ps1 wh
 | `sharedAi` | nein | KI der Plattform auf Kosten des Betriebs: `enabled`, `dayLimitUsd` (je Person und Tag), `monthLimitUsd` (für alle). Fehlt der Abschnitt, ist sie aus. Den Schlüssel speichert `ai-key.ps1`, er gehört nicht in diese Datei. |
 | `signUp` | nein | Selbst registrieren mit Freigabe: `enabled`, dazu `tenantId`, `host` (`<name>.ciamlogin.com`) und `appId` des externen Mandanten; diese drei trägt `signup.ps1` ein. Fehlt der Abschnitt, ist die Registrierung aus. |
 
-Die Skripte ergänzen drei Parameter selbst: `adminObjectId` (angemeldete Person), `acrDataHost` (Blob-Host der Registry) und `defenderWorkspaceId` (gefunden, falls nicht unter `parameters` gesetzt).
+Die Skripte ergänzen vier Parameter selbst: `adminObjectId` (angemeldete Person), `signUpHost` (`signUp.host`), `acrDataHost` (Blob-Host der Registry) und `defenderWorkspaceId` (gefunden, falls nicht unter `parameters` gesetzt).
 
 ## Parameter von main.bicep
 
@@ -35,6 +35,7 @@ Die Skripte ergänzen drei Parameter selbst: `adminObjectId` (angemeldete Person
 | `clients` | leer | `prefixes` (Adressbereiche der Clients, für Firewall und NSG), `vnetIds` (VNets, die die Plattform-Namen auflösen), `routeTableIds` (Route-Tabellen der Client-Subnetze, bekommen eine Route zum Spoke) |
 | `dnsZone` | `wandtafel.internal` | private Zone; Hostnamen `portal.<zone>` und `app.<zone>` |
 | `acrDataHost` | (Skript) | Blob-Host der Registry für die Firewall |
+| `signUpHost` | (Skript) | Host des externen Mandanten für die Firewall; leer: keine Regel |
 | `defenderWorkspaceId` | (Skript) | Arbeitsbereich von Defender for Containers; leer: der Richtlinie überlassen |
 | `budgetAmount` | `100` | Monatsbudget in der Währung der Subscription |
 | `budgetStartDate` | `2026-12-01` | Beginn des Budgets, erster Tag eines Monats |

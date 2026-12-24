@@ -91,11 +91,12 @@ const T = {
     "signin.own": "Anmelden", "signin.create": "Neu hier? Konto erstellen", "signin.team": "Team: mit Microsoft anmelden", "signin.access.own": "Ein Konto erstellst du mit deiner E-Mail-Adresse. Danach wird dein Zugang einmal von Hand freigegeben.",
     "journey.1.t.own": "Konto erstellen", "journey.1.d.own": "mit deiner E-Mail-Adresse", "journey.2.t.own": "Freigabe abwarten", "journey.2.d.own": "dein Zugang wird einmal geprüft",
     "wait.sub": "Dein Konto ist erstellt.", "wait.pending.pill": "Wartet auf Freigabe", "wait.pending.title": "Deine Anfrage ist angekommen", "wait.pending.text": "Sobald dein Zugang freigegeben ist, richtest du hier deine Wandtafel ein. Du musst nichts weiter tun, schau einfach später wieder vorbei.",
-    "wait.declined.pill": "Kein Zugang", "wait.declined.title": "Dein Zugang ist nicht freigegeben", "wait.declined.text": "Im Moment kannst du die Wandtafel nicht nutzen. Frage die Person, die dir von der Wandtafel erzählt hat.",
+    "wait.declined.pill": "Kein Zugang", "wait.declined.title": "Dein Zugang ist nicht freigegeben", "wait.declined.text": "Im Moment kannst du die Wandtafel nicht nutzen. Frage die Person, die dir von der Wandtafel erzählt hat.", "wait.declined.delete": "Löscht alles, was die Plattform über dich gespeichert hat. Das lässt sich nicht rückgängig machen. Nur eine Kennung ohne Namen und E-Mail bleibt, damit dein Zugang gesperrt bleibt.",
     "wait.note": "Nachricht (freiwillig), zum Beispiel wer dich eingeladen hat", "wait.send": "Nachricht senden", "wait.sent": "Gesendet.", "wait.check": "Status prüfen", "wait.same": "Noch keine Änderung.",
     "wait.delete.title": "Konto auf dieser Plattform löschen", "wait.delete": "Konto löschen", "wait.delete.text": "Löscht deine Anfrage und alles, was die Plattform über dich gespeichert hat. Das lässt sich nicht rückgängig machen. Deine Anmeldung mit E-Mail bleibt bestehen; meldest du dich wieder an, beginnt eine neue Anfrage.",
     "wait.delete.confirm": "Wirklich dein Konto und alles, was die Plattform über dich gespeichert hat, löschen?",
     "req.title": "Anfragen", "req.none": "Keine offenen Anfragen.", "req.approve": "Freigeben", "req.decline": "Ablehnen", "req.block": "Zugang sperren", "req.again": "Doch freigeben", "req.when": "registriert {when}", "req.declined": "Abgelehnt oder gesperrt ({n})", "req.open": "{n} offene Anfragen",
+    "req.open.one": "1 offene Anfrage", "req.changed": "Die Liste hat sich geändert.", "req.show": "Liste aktualisieren", "err.conflict": "Jemand anderes hat über diese Person schon entschieden. Die Liste ist jetzt aktuell.", "err.not_found": "Dieses Konto gibt es nicht mehr. Die Liste ist jetzt aktuell.", "err.generic": "Das hat nicht geklappt. Versuche es bitte später noch einmal.",
     "req.approved.msg": "{name} hat jetzt Zugang.", "req.declined.msg": "{name} hat keinen Zugang.", "req.block.confirm": "Zugang von {name} sperren? Eine laufende Wandtafel wird sofort beendet. Die Daten bleiben, du kannst die Person später wieder freigeben.",
     never: "noch nie", now: "gerade eben",
   },
@@ -181,11 +182,12 @@ const T = {
     "signin.own": "Sign in", "signin.create": "New here? Create an account", "signin.team": "Team: sign in with Microsoft", "signin.access.own": "You create an account with your email address. After that, your access is approved once by hand.",
     "journey.1.t.own": "Create an account", "journey.1.d.own": "with your email address", "journey.2.t.own": "Wait for approval", "journey.2.d.own": "your access is checked once",
     "wait.sub": "Your account has been created.", "wait.pending.pill": "Waiting for approval", "wait.pending.title": "Your request has arrived", "wait.pending.text": "As soon as your access is approved, you set up your Wandtafel here. There's nothing else to do, just come back later.",
-    "wait.declined.pill": "No access", "wait.declined.title": "Your access is not approved", "wait.declined.text": "You can't use Wandtafel at the moment. Ask the person who told you about it.",
+    "wait.declined.pill": "No access", "wait.declined.title": "Your access is not approved", "wait.declined.text": "You can't use Wandtafel at the moment. Ask the person who told you about it.", "wait.declined.delete": "Deletes everything the platform has stored about you. This can't be undone. Only an identifier without your name and email remains, so that your access stays blocked.",
     "wait.note": "Message (optional), for example who invited you", "wait.send": "Send message", "wait.sent": "Sent.", "wait.check": "Check status", "wait.same": "No change yet.",
     "wait.delete.title": "Delete the account on this platform", "wait.delete": "Delete account", "wait.delete.text": "Deletes your request and everything the platform has stored about you. This can't be undone. Your email sign-in remains; if you sign in again, a new request starts.",
     "wait.delete.confirm": "Delete your account and everything the platform has stored about you?",
     "req.title": "Requests", "req.none": "No open requests.", "req.approve": "Approve", "req.decline": "Decline", "req.block": "Block access", "req.again": "Approve after all", "req.when": "registered {when}", "req.declined": "Declined or blocked ({n})", "req.open": "{n} open requests",
+    "req.open.one": "1 open request", "req.changed": "The list has changed.", "req.show": "Update the list", "err.conflict": "Someone else has already decided about this person. The list is now up to date.", "err.not_found": "This account no longer exists. The list is now up to date.", "err.generic": "That didn't work. Please try again later.",
     "req.approved.msg": "{name} now has access.", "req.declined.msg": "{name} has no access.", "req.block.confirm": "Block access for {name}? A running Wandtafel ends at once. The data stays, and you can approve the person again later.",
     never: "never", now: "just now",
   },
@@ -263,17 +265,30 @@ const say = (el, text, kind = "") => { el.textContent = text; el.className = `ms
 
 // ---------------- API ----------------
 class SignedOut extends Error {}
-let signUp = false; // may people create an account themselves? (the server says so to signed-out visitors)
+const signUp = () => document.body.hasAttribute("data-sign-up"); // may people create an account themselves? (set by the gateway)
 async function api(method, url, json) {
-  const r = await fetch(url, { method, credentials: "same-origin", headers: { "x-wt": "1", ...(json ? { "content-type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined });
+  const broken = (status, code) => Object.assign(new Error(t(`err.${code}`)), { status, code });
+  let r;
+  try { r = await fetch(url, { method, credentials: "same-origin", headers: { "x-wt": "1", ...(json ? { "content-type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined }); }
+  catch { throw broken(0, "generic"); }
   let body = null; try { body = await r.json(); } catch { /* empty */ }
-  if (r.status === 401 && typeof body?.error?.signUp === "boolean") signUp = body.error.signUp;
   if (r.status === 401) throw new SignedOut(body?.error?.message ?? "signed out");
-  if (!r.ok) throw new Error(body?.error?.message || ({ not_granted: t("err.not_granted"), rate_limited: t("err.rate_limited"), failed: t("err.failed"), forbidden: t("err.forbidden") })[body?.error?.code] || `HTTP ${r.status}`);
+  if (!r.ok) {
+    const code = body?.error?.code;
+    if (["forbidden", "conflict", "not_found"].includes(code)) throw broken(r.status, code);
+    const known = ["not_granted", "rate_limited", "failed"].includes(code) ? code : "generic";
+    throw Object.assign(broken(r.status, known), body?.error?.message ? { message: body.error.message } : {});
+  }
   return body;
 }
-function fail(e, el) {
+async function fail(e, el) {
   if (e instanceof SignedOut) { showSignIn(t("signin.expired")); return; }
+  // Refused: the access may have changed meanwhile (blocked, no longer admin). Then the page shows the current state.
+  if (e.status === 403 && S) {
+    const before = JSON.stringify([S.access, S.admin]);
+    try { render(await api("GET", "/api/portal/state")); if (JSON.stringify([S.access, S.admin]) !== before) return; }
+    catch (x) { if (x instanceof SignedOut) return showSignIn(t("signin.expired")); }
+  }
   if (el) say(el, e.message, "bad");
 }
 
@@ -288,11 +303,11 @@ function showSignIn(message = "") {
   stopPolling(); stopAdmin();
   for (const v of $$(".view")) v.hidden = v.id !== "v-signin";
   $("#me").hidden = true; $("#nav").hidden = true;
-  $("#signin-own").hidden = !signUp;
-  $("#signin-button").className = signUp ? "btn ghost small" : "btn primary big";
-  $("#signin-button span").dataset.t = signUp ? "signin.team" : "signin.button";
-  $("#signin-access").dataset.t = signUp ? "signin.access.own" : "signin.access";
-  for (const n of [1, 2]) for (const k of ["t", "d"]) $(`[data-t^="journey.${n}.${k}"]`).dataset.t = `journey.${n}.${k}${signUp ? ".own" : ""}`;
+  $("#signin-own").hidden = !signUp();
+  $("#signin-button").className = signUp() ? "btn ghost small" : "btn primary big";
+  $("#signin-button span").dataset.t = signUp() ? "signin.team" : "signin.button";
+  $("#signin-access").dataset.t = signUp() ? "signin.access.own" : "signin.access";
+  for (const n of [1, 2]) for (const k of ["t", "d"]) $(`[data-t^="journey.${n}.${k}"]`).dataset.t = `journey.${n}.${k}${signUp() ? ".own" : ""}`;
   applyLang();
   say($("#signin-msg"), message, message ? "bad" : "");
   document.body.classList.remove("booting");
@@ -300,6 +315,7 @@ function showSignIn(message = "") {
 
 function show(view) {
   if (S?.access) view = "wait"; else if (view === "wait" || (view === "admin" && !S?.admin)) view = "home";
+  const moved = ui.view !== view && !document.body.classList.contains("booting");
   ui.view = view;
   $("#v-signin").hidden = true;
   $("#v-wait").hidden = view !== "wait";
@@ -308,11 +324,13 @@ function show(view) {
   for (const b of $$("#nav button")) { if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
   if (location.hash !== (view === "admin" ? "#admin" : "")) history.replaceState(null, "", view === "admin" ? "#admin" : location.pathname);
   if (view === "admin") startAdmin(); else stopAdmin();
+  // The view changed by itself (approved, blocked): what had the focus is gone.
+  const active = document.activeElement;
+  if (moved && (!active || active === document.body || !active.checkVisibility())) $(view === "wait" ? "#wait-title" : "#hello").focus();
 }
 
 function render(s) {
   S = s;
-  if (typeof s.signUp === "boolean") signUp = s.signUp;
   const name = s.userName || (s.user === "local" ? t("local.user") : s.user) || "";
   $("#me").hidden = false;
   $("#me-name").textContent = name;
@@ -321,14 +339,15 @@ function render(s) {
   $("#signout").hidden = !platform();
   $("#nav").hidden = !s.admin;
   showCount($("#nav-count"), s.requests);
-  if (s.access) { stopPolling(); renderWait(); if (ui.view !== "wait") show("wait"); return; }
-  if (ui.view === "wait") show("home");
+  if (s.access) { stopPolling(); renderWait(); if (ui.access !== s.access) say($("#wait-msg"), ""); ui.access = s.access; if (ui.view !== "wait") show("wait"); return; }
+  ui.access = null;
+  if (ui.view === "wait" || (ui.view === "admin" && !s.admin)) show("home");
   renderHello(); renderStatus(); renderSetup();
 }
 
 function showCount(el, n) {
   el.hidden = !n; el.textContent = n || "";
-  if (n) { el.setAttribute("role", "img"); el.setAttribute("aria-label", t("req.open", { n })); }
+  if (n) { el.setAttribute("role", "img"); el.setAttribute("aria-label", t(n === 1 ? "req.open.one" : "req.open", { n })); }
 }
 
 // ---------------- Waiting for approval ----------------
@@ -339,6 +358,7 @@ function renderWait() {
   $("#wait-status").dataset.tone = k === "pending" ? "accent" : "bad";
   $("#wait-pill").className = `pill ${k === "pending" ? "accent" : "bad"}`;
   for (const x of ["pill", "title", "text"]) $(`#wait-${x}`).textContent = t(`wait.${k}.${x}`);
+  $("#wait-delete-text").textContent = t(k === "pending" ? "wait.delete.text" : "wait.declined.delete");
   $("#wait-form").hidden = k !== "pending";
   if (!ui.noteEdited) $("#wait-note").value = S.note ?? "";
 }
@@ -552,56 +572,77 @@ async function usePlatformAi() {
 
 // ---------------- Admin ----------------
 function startAdmin() {
-  loadAdmin();
+  loadAdmin({ list: true });
   clearInterval(ui.adminTimer);
   ui.adminTimer = setInterval(() => { if (!document.hidden && ui.view === "admin") loadAdmin(); }, 30000);
 }
 function stopAdmin() { clearInterval(ui.adminTimer); ui.adminTimer = null; }
 
-async function loadAdmin({ refreshCosts = false } = {}) {
+async function loadAdmin({ refreshCosts = false, list = refreshCosts } = {}) {
+  const decided = ui.decided;
   try {
     const costsDue = refreshCosts || !ui.costs || Date.now() - ui.costsAt > 10 * 60 * 1000;
     const [o, c] = await Promise.all([
       api("GET", "/api/admin/overview"),
       costsDue ? api("GET", `/api/admin/costs${refreshCosts ? "?refresh=1" : ""}`).catch((e) => (e instanceof SignedOut ? Promise.reject(e) : { available: false, reason: "unavailable", message: e.message })) : ui.costs,
     ]);
-    ui.overview = o;
+    if (decided === ui.decided) ui.overview = o; // an answer from before the last decision is out of date
     if (costsDue) { ui.costs = c; ui.costsAt = Date.now(); }
+    if (list) showRequests();
     renderAdmin();
   } catch (e) {
-    if (e instanceof SignedOut) return fail(e);
+    if (e instanceof SignedOut || e.status === 403) return fail(e);
     $("#a-health").replaceChildren(h("div", { class: "item bad", text: e.message }));
   }
 }
 
+const nameOfPerson = (p) => p.name || p.email || p.id.slice(0, 8);
 function blockButton(p) {
-  const name = p.name || p.email || p.id.slice(0, 8), b = h("button", { type: "button", class: "btn ghost small block", "aria-label": `${t("req.block")}: ${name}`, text: t("req.block") });
-  b.onclick = () => { if (confirm(t("req.block.confirm", { name }))) decide(p, "declined"); };
+  const name = nameOfPerson(p), b = h("button", { type: "button", class: "btn ghost small block", "aria-label": `${t("req.block")}: ${name}`, text: t("req.block") });
+  b.onclick = () => { if (confirm(t("req.block.confirm", { name }))) decide(p, "approved", "declined"); };
   return b;
 }
-// Requests of people who registered: rebuilt only when they change, so the refresh every 30 s takes no focus away.
-async function decide(p, access) {
-  const name = p.name || p.email || p.id.slice(0, 8);
+// `from` is what the admin saw: the server refuses when another admin decided meanwhile.
+async function decide(p, from, access) {
+  if (ui.deciding) return;
+  ui.deciding = true;
+  const msg = $("#a-requests-msg");
   try {
-    ui.overview = await api("POST", "/api/admin/access", { id: p.id, access });
-    S.requests = ui.overview.requests.length;
-    renderAdmin();
-    say($("#a-requests-msg"), t(access === "approved" ? "req.approved.msg" : "req.declined.msg", { name }), "ok");
+    ui.overview = await api("POST", "/api/admin/access", { id: p.id, from, access });
+    ui.decided = (ui.decided ?? 0) + 1;
+    showRequests(); renderAdmin();
+    say(msg, t(access === "approved" ? "req.approved.msg" : "req.declined.msg", { name: nameOfPerson(p) }), "ok");
     $("#a-requests-title").focus();
-  } catch (e) { fail(e, $("#a-requests-msg")); }
+  } catch (e) {
+    if (["conflict", "not_found"].includes(e.code)) { await loadAdmin({ list: true }); $("#a-requests-title").focus(); }
+    await fail(e, msg);
+  } finally { ui.deciding = false; }
 }
+// The list on screen changes only when the admin acts. Requests that come in or go meanwhile are announced below it:
+// a list that moves by itself puts another person's button under the pointer.
 function renderRequests(o) {
   $("#a-requests-card").hidden = !o.signUp && !o.declined.length;
+  S.requests = o.requests.length;
   showCount($("#nav-count"), o.requests.length); showCount($("#a-requests-count"), o.requests.length);
-  const key = JSON.stringify([lang, o.requests, o.declined]);
-  if (key === ui.requestsKey) return;
-  ui.requestsKey = key;
-  const button = (p, label, access, cls) => { const b = h("button", { type: "button", class: `btn ${cls}`, "aria-label": `${t(label)}: ${p.name || p.email}`, text: t(label) }); b.onclick = () => { b.disabled = true; decide(p, access).finally(() => { b.disabled = false; }); }; return b; };
-  const row = (p, ...buttons) => h("li", {}, h("div", { class: "who" }, h("strong", { text: p.name || p.email }), h("small", { text: `${p.name ? `${p.email} · ` : ""}${t("req.when", { when: fmtDateTime(p.createdAt) })}` }), p.note ? h("p", { text: p.note }) : null), h("div", { class: "row" }, ...buttons));
-  $("#a-requests").replaceChildren(...(o.requests.length ? o.requests.map((p) => row(p, button(p, "req.approve", "approved", "primary"), button(p, "req.decline", "declined", "ghost"))) : [h("li", { class: "empty-state", text: t("req.none") })]));
+  if (!ui.shown || !(ui.shown.requests.length + ui.shown.declined.length)) return showRequests();
+  const key = (x) => JSON.stringify([x.requests, x.declined]);
+  $("#a-requests-new").hidden = key(o) === key(ui.shown);
+}
+function showRequests() {
+  const o = ui.shown = ui.overview;
+  $("#a-requests-new").hidden = true;
+  const button = (p, label, from, access, cls) => {
+    const b = h("button", { type: "button", class: `btn ${cls}`, "aria-label": `${t(label)}: ${nameOfPerson(p)}`, text: t(label) });
+    b.onclick = (ev) => { if (ev.detail <= 1) decide(p, from, access); }; // the second half of a double-click would hit the next person
+    return b;
+  };
+  const row = (p, ...buttons) => h("li", {}, h("div", { class: "who" }, h("strong", { text: nameOfPerson(p) }),
+    h("small", { text: [p.name && p.email, t("req.when", { when: fmtDateTime(p.createdAt) }), p.disk && t("disk.reserved", { size: fmtBytes(p.disk) })].filter(Boolean).join(" · ") }),
+    p.note ? h("p", { text: p.note }) : null), h("div", { class: "row" }, ...buttons));
+  $("#a-requests").replaceChildren(...(o.requests.length ? o.requests.map((p) => row(p, button(p, "req.approve", "pending", "approved", "primary"), button(p, "req.decline", "pending", "declined", "ghost"))) : [h("li", { class: "empty-state", text: t("req.none") })]));
   $("#a-declined").hidden = !o.declined.length;
   $("#a-declined-title").textContent = t("req.declined", { n: o.declined.length });
-  $("#a-declined-list").replaceChildren(...o.declined.map((p) => row(p, button(p, "req.again", "approved", "ghost"))));
+  $("#a-declined-list").replaceChildren(...o.declined.map((p) => row(p, button(p, "req.again", "declined", "approved", "ghost"))));
 }
 
 function renderAdmin() {
@@ -713,7 +754,8 @@ function wire() {
     lang = lang === "de" ? "en" : "de";
     try { localStorage.setItem("wt-lang", lang); } catch { /* storage off */ }
     applyLang();
-    if (S) { render(S); if (ui.view === "admin") renderAdmin(); }
+    say($("#wait-msg"), ""); say($("#a-requests-msg"), "");
+    if (S) { render(S); if (ui.view === "admin" && ui.overview) { showRequests(); renderAdmin(); } }
   };
   for (const b of $$("#nav button")) b.onclick = () => show(b.dataset.view);
   for (const b of $$(".provider")) b.onclick = () => selectProvider(b.dataset.p);
@@ -782,6 +824,7 @@ function wire() {
       if (S.access === "pending") say($("#wait-msg"), t("wait.sent"), "ok");
     } catch (e) { fail(e, $("#wait-msg")); }
   };
+  $("#a-requests-show").onclick = () => { showRequests(); $("#a-requests-title").focus(); };
   $("#a-refresh").onclick = () => loadAdmin({ refreshCosts: true });
   // Back from Wandtafel (or another tab): show the current status; the setup only when it changed elsewhere.
   document.addEventListener("visibilitychange", async () => {
