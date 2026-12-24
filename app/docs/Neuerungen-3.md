@@ -1835,3 +1835,45 @@ Mockups und Studien-Prüfung in den Projektdateien `ideen-bedienung/mockup/` und
 - Der Balken neben «12 von 39 Aussagen belegt» zeigt den Anteil je Stufe über alle Aussagen (vorher ein Strich je Schritt). Lektionen nach alter Regel bleiben bei einem Strich je Schritt.
 - Tests: `tests/gegenpruefung-teil.test.js`.
 - PR 293 veröffentlicht am 24.12.2026: Version 1798112267-85fa.
+
+## Recherche und Gegenprüfung ohne Rückfrage bei Umleitungen (24.12.2026)
+
+- **Anlass:** Guy will bei beiden Tasks nicht mehr gefragt werden. Die Dauerfreigabe stand schon in beiden Aufträgen. Im Lauf vom 24.12.2026, 12:45 UTC, fragte die Plattform trotzdem zweimal: Eine Seite leitete auf einen anderen Hostnamen um (`x.ai` → `grok.com`), und der Task rief das Ziel direkt ab.
+- **Neu in beiden Aufträgen:** Das Ziel einer Umleitung wird nur abgerufen, wenn die Websuche es als Treffer liefert. Sonst zählt die Seite nicht (Recherche «nicht erreichbar», Gegenprüfung «nicht geprüft»). Bei einem eigenen Link (type `url`) geht das Ziel nicht an die Websuche, weil es einen geheimen Freigabelink tragen kann; dort kann die Rückfrage weiter kommen.
+- Sperrlisten, Quellenregeln und die Regeln zur Vertraulichkeit sind unverändert. Einige Sätze im Recherche-Auftrag sind gekürzt, damit er unter 64 KiB bleibt.
+- **Grenze:** Ob die Plattform fragt, entscheidet sie selbst; ein Auftragstext kann es nicht ganz ausschliessen.
+- Dateien: `task/build-prompt.js`, `task/queue-prompt.md`, `task/build-crosscheck.js`, `task/crosscheck-prompt.md`; Tests `tests/task-umleitung.test.js`. Keine App-Datei geändert.
+
+## Zahlen der Gegenprüfung widersprechen sich nicht mehr (24.12.2026)
+
+- **Anlass:** Guy zur Lektion «Fusionskraftwerk» (40 Aussagen, 19 Quellen): «Machen diese Zahlen Sinn?» Nachgerechnet mit dem Code der App: 12 belegt, 21 eine Quelle, 7 nicht belegt stimmt. Die Zeile «33 von 39 bestätigt» stimmte nicht.
+- **Zeile der Gegenprüfung:** Sie zählt jede geprüfte Aussage («34 von 40»). Fehlt bei einer bestätigten Aussage der Satzteil «noch nicht erwiesen», bleibt sie «nicht belegt», und die Zeile nennt den Grund. Bisher fehlte sie in der Zählung.
+- **Schritte:** «Mit nicht belegter Aussage: Schritt …» statt «Ohne geprüfte Aussage» (die Aussagen waren geprüft). Schritte ganz ohne Aussage stehen getrennt unter «Ohne Aussage».
+- **Abzeichen:** «Recherchiert · 7 nicht belegt» ohne grünen Haken, solange eine Aussage nicht belegt ist; ebenso in Liste, Karte und geteilter Datei.
+- Die Regel für «belegt» ist unverändert. Bei übersetzten Lektionen rechnet der Kasten «Quellen» jetzt gleich wie die Aussagen am Schritt.
+- Tests: `tests/zahlen-ehrlich.test.js`. Im Browser mit der echten Lektion gemessen (fünf Designs bei 390, zwei bei 1280 Pixeln).
+
+## Gegenprüfung nutzt alle Quellen der Lektion (24.12.2026)
+
+- **Anlass:** In der Lektion «Fusionskraftwerk» waren mit 19 Quellen nur 12 von 40 Aussagen belegt. Die Gegenprüfung las je Aussage nur die zugeordneten Adressen; zweite Belege unter den übrigen Quellen blieben unbemerkt. Entscheid Guy per Karte: «Gegenprüfung nutzt alle Quellen».
+- **App:** Der Eintrag in `crosscheck` nennt in `sources` alle zählenden Quellen der Lektion (höchstens 25; ohne Sperrliste und ohne Quellen einer Prüfung). Nennt der Task eine davon mit eigener wörtlicher Stelle, trägt die App sie als weitere Belegstelle ein und ergänzt «stützt Schritt N».
+- **Schranken:** nur bei «bestätigt», nur Quellen aus dem Eintrag, die noch in der Lektion stehen, und nur ergänzend zu einer Adresse der Recherche; nie "firm"; kein Preprint; jede Zahl der Aussage muss in der Belegstelle stehen; fast derselbe Wortlaut wie eine andere Belegstelle zählt nicht; höchstens zwei weitere und zusammen drei Adressen je Aussage. Blieb die eigene Adresse ungelesen, folgt zuerst ein neuer Versuch. Die Regel für «belegt» in `src/claims.js` ist unverändert.
+- **Auftrag:** Jede gelesene Seite wird gegen alle Aussagen geprüft. Das Abruf-Werkzeug gibt nie die ganze Seite wörtlich zurück, nur kurze Stellen. Der erste Auftrag verlangte den vollen Text; im Lauf vom 24.12.2026 (16:17 UTC) blieben so 35 von 40 Aussagen «nicht erreichbar». Darum stellt der Auftrag jetzt offene Fragen nach Themen, ohne Zahl, Datum oder Ergebnis der Aussage zu verraten, und fragt höchstens einmal nach. Umschriebenes ist nie eine Belegstelle. Höchstens 30 Abrufe je Lektion samt Nachfragen (vorher 20 Seiten); eine weitere Lektion beginnt nur in den ersten 15 Minuten des Laufs.
+- **Abweichungen mit Rang (Regel Guy, 24.12.2026):** Nennt eine andere gelesene Quelle der Lektion etwas anderes, meldet der Task sie mit Wortlaut (`differs`); die App wägt ab (`src/crosscheck-rank.js`): Übersichtsarbeit oder Primärquelle vor zwei unabhängigen Quellen vor einer einzelnen; bei gleichem Rang zählt die Art (Behörde, Hersteller, Wissenschaft vor Fachblog). Eine schwächere ändert die Stufe nicht, steht aber an der Aussage. Eine gleich gute macht höchstens «eine Quelle», eine bessere «nicht belegt».
+- **Unabhängig geprüft** (Fable 5.2, 24.12.2026): nichts Kritisches, sechs wichtige Punkte, behoben mit Tests. Offen bleibt, was erst ein echter Lauf zeigt (Dauer, Kosten, Verhalten des Abruf-Werkzeugs).
+- **Grenze:** Schon geprüfte Lektionen bleiben, wie sie sind, bis sie neu geprüft werden. Live seit 24.12.2026 (Version 1798128965-0e65).
+- Tests: `tests/gegenpruefung-alle-quellen.test.js`.
+
+## «Nicht belegt» wird nicht mehr vorgelesen (24.12.2026)
+
+- **Anlass (Guy):** «Es soll in Sprache nicht gesagt werden, dass Quellen nicht belegt sind. Das ist zu viel. Man kann das nachlesen, wenn es notwendig ist.»
+- **Schritt mit nicht belegter Aussage:** Der Hinweis-Satz steht weiter unter dem Text, ist aber keine Sprechzeile mehr (Feld `warn`, nur für die Wiedergabe). Die App und die geteilte Datei lesen ihn nicht vor.
+- **Lektion ganz ohne vertrauenswürdige Quelle:** Der Recherche-Auftrag verlangt keinen gesprochenen Satz mehr dazu. Das Abzeichen «Nicht belegt: keine vertrauenswürdige Quelle gefunden» bleibt im Kopf der Lektion.
+- **Unverändert gesprochen:** «noch nicht erwiesen» bei neuen Studien (Regel vom 23.12.2026).
+- Dateien: `src/refuted.js`, `src/player.js`, `src/share.js`, `task/build-prompt.js`, `task/queue-prompt.md`; Tests `tests/player.test.js`, `tests/pruefung-pr287.test.js`.
+
+## Gegenprüfung: Wert einer einzelnen Anlage ist keine Abweichung (PR 301, 24.12.2026)
+
+- **Testlauf mit PR 300** (Fusions-Lektion, 40 Aussagen, 5 Minuten): belegt 12 → 16, eine Quelle 21 → 20, nicht belegt 7 → 3, eine noch in Prüfung. Stichprobe der neuen Belegstellen an 3 Quellen stimmt.
+- **Fehler dabei:** «Das Blanket muss etwa einen Meter dick sein» fiel auf «nicht belegt», weil eine Studie zu einem einzelnen Stellarator «über 1,3 m reserviert». Das ist kein Widerspruch.
+- **Neu im Auftrag:** Ein Wert nur für eine bestimmte Anlage, Studie oder Planung weicht von einer allgemeinen Angabe nicht ab, ausser er zeigt, dass sie falsch ist. App unverändert.

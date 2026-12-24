@@ -62,6 +62,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       p.lang = l.language || "de"; // immer: die Seite selbst kann in einer anderen Sprache sein
       textEl.appendChild(p);
     });
+    if (step.warn) { // nur zum Lesen, nach den Sprechzeilen: die Nummern der Zeilen bleiben
+      const p = doc.createElement("p"); p.className = "step-warn meta"; p.lang = step.warnLang || "de"; p.textContent = step.warn; textEl.appendChild(p);
+    }
     return had;
   }
   // Nach onStep: der Schritttitel steht dann schon (die Ansicht setzt den Fokus dorthin).

@@ -364,7 +364,7 @@ test("Gekürzte Lektion: das Abschneiden wird gemeldet (N-K3)", () => {
 });
 test("Task-Text: unbelegte Lektion, Fehlerfälle und check stehen eindeutig; Uhrzeit vor jedem Eintrag (N-W1, N-K6)", async () => {
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  assert.match(text, /der Inhalt nicht belegt ist\. Schreibe darin nur, was du sicher weisst\. Der Eintrag endet dann normal mit status "done"\. Drei Ausnahmen/);
+  assert.match(text, /erwähnt die fehlende Quelle in keiner Zeile \(die App zeigt es an\)\. Schreibe darin nur, was du sicher weisst\. Der Eintrag endet dann normal mit status "done"\. Drei Ausnahmen/);
   assert.match(text, /Findest du bei type "check" keine vertrauenswürdige Quelle/);
   assert.match(text, /zu Beginn und ein zweites Mal vor finishedAt/); // seit 4.12.2026: ein Auftrag pro Lauf
 });

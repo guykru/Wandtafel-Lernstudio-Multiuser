@@ -1,7 +1,7 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
 import { cleanClaims, cleanCrossCheck, cleanGrade, cleanAuthors, claimSummary, claimLevel, stepLevelOf } from "./claims.js";
-import { newRule, TRUST_RULE, MAX_CLAIMS, claimOpts } from "./claims.js";
+import { newRule, TRUST_RULE, MAX_CLAIMS, claimOpts, checkedOk } from "./claims.js";
 import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin, independentCount } from "./source-trust.js";
 export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
 export const GRID = { cols: 6, rows: 4 };
@@ -615,15 +615,19 @@ export const stepOpts = (base, st, translated = false) => ({ ...base, lines: tra
   more: st?.claimsMore === true, ...(translated ? { translated: true } : {}) });
 function claimCoverage(lesson, counted) {
   const ok = claimProofs(lesson), base = claimOpts(lesson), steps = arr(lesson.steps), sum = { ok: 0, one: 0, new: 0, wait: 0, open: 0 };
-  let weak = 0;
+  let weak = 0, noHint = 0, noHintWait = 0;
   const levels = counted.map((i) => { const c = arr(steps[i]?.claims), opts = stepOpts(base, steps[i], translatedClaims(lesson)), s = claimSummary(c, ok, opts);
     for (const k in sum) sum[k] += s[k];
-    weak += c.filter((x) => ["tooStrong", "crossFail"].includes(claimLevel(x, ok, opts).why)).length; // von der Gegenprüfung nicht bestätigt
+    for (const x of c) { const why = claimLevel(x, ok, opts).why, no = x.cross === "weak" || x.cross === "notfound";
+      if (["tooStrong", "crossFail", "outranked"].includes(why) || (why === "nohint" && no)) weak++; // von der Gegenprüfung nicht bestätigt
+      // Fehlt «noch nicht erwiesen» im Satz, bleibt die Stufe «nicht belegt»; das Urteil der Gegenprüfung zählt trotzdem mit (Meldung Guy, 24.12.2026)
+      else if (why === "nohint") { if (checkedOk(x, base.cross)) noHint++; else noHintWait++; } }
     return { i, n: c.length, level: stepLevelOf(c, ok, opts), wait: s.wait > 0 }; });
-  const open = levels.filter((x) => x.level === "open").map((x) => x.i), done = sum.ok + sum.one + sum.new;
+  const open = levels.filter((x) => x.level === "open").map((x) => x.i), done = sum.ok + sum.one + sum.new + noHint;
   // Zahlen der Gegenprüfung aus den Aussagen selbst gezählt, nicht aus den Angaben des Tasks (Prüfung PR 285, A2); «entfernt» kann nur der Task wissen
   const cc = base.cross ? lesson.crossCheck : null;
-  const cross = cc ? { at: cc.at, checked: done + weak, confirmed: done, weakened: weak, removed: cc.removed ?? 0, wait: sum.wait } : null;
+  const cross = cc ? { at: cc.at, checked: done + weak, confirmed: done, weakened: weak, removed: cc.removed ?? 0,
+    wait: sum.wait + noHintWait, ...(noHint ? { noHint } : {}) } : null;
   return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels, claims: sum, rule: TRUST_RULE, cross };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).

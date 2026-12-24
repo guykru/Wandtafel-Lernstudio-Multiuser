@@ -40,8 +40,8 @@ export const pausedText = (n) => (n === 1 ? "1 Karte ist pausiert: Sie enthält 
   : `${n} Karten sind pausiert: Sie enthalten Aussagen, die ihre Quellen laut Gegenprüfung nicht tragen.`);
 export const PAUSED_MORE = "Der Lernstand bleibt. Nach neuer Recherche ist alles wieder da.";
 
-// Gesprochene Erklärung: am Ende eines Schritts mit nicht belegter Aussage ein Satz, der das sagt (gezeigt und vorgelesen). Nur für die Wiedergabe;
-// die gespeicherte Lektion bleibt unverändert. Sprache der Lektion.
+// Unter der Erklärung eines Schritts mit nicht belegter Aussage steht ein Satz, der das sagt: nur zum Lesen, nie vorgelesen
+// (Entscheid Guy, 24.12.2026). Darum ein eigenes Feld (warn), keine Sprechzeile. Die gespeicherte Lektion bleibt unverändert. Sprache der Lektion.
 const WARN = { de: (n) => (n === 1 ? "Hinweis: Eine Aussage in diesem Schritt trägt ihre Quelle laut Gegenprüfung nicht."
   + " Sie ist unter «Aussagen» als nicht belegt markiert."
   : `Hinweis: ${n} Aussagen in diesem Schritt tragen ihre Quellen laut Gegenprüfung nicht. Sie sind unter «Aussagen» als nicht belegt markiert.`),
@@ -53,5 +53,5 @@ export function warnedLesson(lesson) {
   if (!bad.length) return lesson;
   const lang = lesson.language === "en" ? "en" : "de";
   return { ...lesson, steps: arr(lesson.steps).map((st, i) => { const n = bad.filter((b) => b.step === i).length;
-    return n && st && !st.image ? { ...st, lines: [...arr(st.lines), { text: WARN[lang](n), language: lang, warn: true }] } : st; }) };
+    return n && st && !st.image ? { ...st, warn: WARN[lang](n), warnLang: lang } : st; }) };
 }

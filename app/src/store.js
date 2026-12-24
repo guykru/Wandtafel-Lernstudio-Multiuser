@@ -13,7 +13,7 @@ import { cleanOutdated, cleanTerms, cleanNoClaim } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
 import { CROSS_ID } from "./crosscheck-run.js";
-import { crossItems, claimsPrint, applyResult } from "./crosscheck-apply.js"; import { withoutChecks } from "./claims.js";
+import { crossItems, crossSources, claimsPrint, applyResult } from "./crosscheck-apply.js"; import { withoutChecks } from "./claims.js";
 // Kennung eines Eintrags der Gegenprüfung: wie eine Lektion, nie ein Name aus dem Objekt-Bauplan (B9)
 const crossId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id);
 import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock, contestedTopic } from "./source-trust.js";
@@ -144,12 +144,14 @@ function unbadged(l, kind) {
     if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
     // Gegenprüfung (Prüfung PR 285, A2): Prüfdaten setzt nur der Gegenprüfungs-Task; bringt die Recherche sie selbst mit, fallen sie weg
     if (l.crossCheck != null) fix.crossCheck = null;
-    const mark = (c) => c && typeof c === "object" && ("checked" in c || "weakened" in c || "cross" in c || "crossAt" in c);
+    const mark = (c) => c && typeof c === "object" && ("checked" in c || "weakened" in c || "cross" in c || "crossAt" in c
+      || "differs" in c || "outranked" in c);
     if (l.claimsLang != null) fix.claimsLang = null; // Sprache der Aussagen gilt nur für eine übersetzte Fassung (W6)
     if (Array.isArray(l.steps) && l.steps.some((st) => Array.isArray(st?.claims) && st.claims.some(mark))) {
       fix.steps = l.steps.map((st) => (Array.isArray(st?.claims) && st.claims.some(mark)
         ? { ...st, claims: st.claims.map((c) => { if (!mark(c)) return c;
-          const { checked: _, weakened: __, cross: ___, crossAt: ____, ...rest } = c; return rest; }) } : st));
+          const { checked: _, weakened: __, cross: ___, crossAt: ____, differs: _____, outranked: ______, ...rest } = c;
+          return rest; }) } : st));
     }
     return Object.keys(fix).length ? fix : null;
   }
@@ -903,7 +905,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const raw = await one(`lessons/${id}`), items = raw ? crossItems(raw) : [];
       if (!items.length) return null;
       if (ifChanged && old && old.print === claimsPrint(raw)) return false;
-      const entry = { lessonId: id, status: "open", createdAt: now().toISOString(), asOf: raw.asOf ?? "", print: claimsPrint(raw), items, tries };
+      const entry = { lessonId: id, status: "open", createdAt: now().toISOString(), asOf: raw.asOf ?? "", print: claimsPrint(raw), items,
+        sources: crossSources(raw), tries };
       await db.doc(`crosscheck/${id}`).set(clone(entry));
       return true;
     },

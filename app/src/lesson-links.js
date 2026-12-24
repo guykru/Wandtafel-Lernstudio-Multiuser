@@ -26,6 +26,8 @@ export const levelWords = (state) => CLAIM_WORDS.map(([lv, w, cls]) => [lv, lv =
 const aus = (n) => (n === 1 ? "1 Aussage" : `${n} Aussagen`);
 // «13 von 14 Aussagen an der Quelle bestätigt. 1 Aussage entfernt, weil sie nicht in der genannten Quelle stand.»
 export const crossText = (cc, state = "on") => [`${cc.confirmed} von ${aus(cc.checked)} an der Quelle bestätigt.`, cc.weakened ? `${aus(cc.weakened)} nicht bestätigt (bei der Aussage vermerkt).` : "",
+  cc.noHint ? `${cc.noHint === 1 ? "1 bestätigte Aussage zählt" : `${cc.noHint} bestätigte Aussagen zählen`} als nicht belegt, `
+    + "weil «noch nicht erwiesen» im Satz fehlt." : "",
   cc.wait ? `${aus(cc.wait)} ${state === "on" ? "noch in Prüfung" : state === "gaveUp" ? "nach 3 Versuchen nicht geprüft" : "nicht geprüft"}.` : "",
   cc.removed ? `${aus(cc.removed)} entfernt, weil sie nicht in der genannten Quelle ${cc.removed === 1 ? "stand" : "standen"}.` : ""].filter(Boolean).join(" ");
 const LEVELS = [["ok", "belegt"], ["unsure", "unsicher"], ["open", "nicht belegt"]];
@@ -72,7 +74,8 @@ export function sourcesPart(h, sources, opts = {}) {
   };
   const rule = opts.lesson?.trust; // neue Vertrauenslogik (23.12.2026): Ampel je Aussage
   const covOf = { sources, steps: opts.steps, sourceType: opts.sourceType, contested: opts.contested === true,
-    ...(rule ? { trust: rule, asOf: opts.lesson.asOf, crossCheck: opts.lesson.crossCheck } : {}) }; // Prüfdatum gilt nur mit Gegenprüfung (A2)
+    ...(rule ? { trust: rule, asOf: opts.lesson.asOf, crossCheck: opts.lesson.crossCheck,
+      language: opts.lesson.language, claimsLang: opts.lesson.claimsLang } : {}) }; // Prüfdatum gilt nur mit Gegenprüfung (A2)
   const cov = opts.steps ? coverage(covOf) : null, label = opts.label ?? ((i) => String(i + 1));
   const supports = (s) => { if (!cov || !Array.isArray(s.supports) || !s.supports.length || !isProof(s) || s.blocked) return null; // gesperrte Quelle: kein Beleg (Prüfer, Befund 6)
     const nums = (proves(s, { sourceType: opts.sourceType }) ? s.supports : []).filter(Number.isInteger) /* Quellen einer Prüfung belegen bei einer Recherche keine Schritte */.filter((x) => x <= opts.steps.length).map((x) => label(x - 1)), words = s.supports.filter((x) => PART[x]).map((x) => PART[x]);
@@ -99,9 +102,11 @@ export function sourcesPart(h, sources, opts = {}) {
     levelWords(state).forEach(([lv, word, cls], k) => { if (k) sum.appendChild(h("span", { text: " · " }));
       sum.appendChild(dot(`trust-${cls}`)); sum.appendChild(h("span", { class: `lv-${cls}`, text: `${cov.claims[lv]} ${word}` })); });
     box.appendChild(sum);
-    for (const [lv, text] of [["unsure", "Noch nicht ganz belegt"], ["wait", state === "on" ? "In Prüfung" : "Nicht geprüft"], ["open", "Ohne geprüfte Aussage"]]) {
-      const of = cov.levels.filter((x) => (lv === "wait" ? x.wait : x.level === lv && !(lv === "unsure" && x.wait))), say = `${text}: Schritt ${of.map((x) => label(x.i)).join(", ")}`;
-      if (of.length) box.appendChild(h("p", { class: `src-level-list src-${lv}` }, dot(`trust-${lv}`), h("span", { text: say }))); }
+    for (const [lv, text] of [["unsure", "Noch nicht ganz belegt"], ["wait", state === "on" ? "In Prüfung" : "Nicht geprüft"], ["open", "Mit nicht belegter Aussage"],
+      ["none", "Ohne Aussage"]]) {
+      const of = cov.levels.filter((x) => (lv === "wait" ? x.wait : lv === "none" ? !x.n : lv === "open" ? x.n && x.level === lv
+        : x.level === lv && !(lv === "unsure" && x.wait))), cls = lv === "none" ? "open" : lv, say = `${text}: Schritt ${of.map((x) => label(x.i)).join(", ")}`;
+      if (of.length) box.appendChild(h("p", { class: `src-level-list src-${cls}` }, dot(`trust-${cls}`), h("span", { text: say }))); }
     const cc = cov.cross;
     if (cc) box.appendChild(h("p", { class: "src-crosscheck" }, h("b", { text: `Gegenprüfung ${fmtDate(cc.at)}:` }), h("span", { text: ` ${crossText(cc, state)}` })));
     return box; };
