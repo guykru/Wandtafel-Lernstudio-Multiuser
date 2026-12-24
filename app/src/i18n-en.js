@@ -279,10 +279,6 @@ export const EN = new Map([
 "Start with your first topic"
 ],
 [
-"Jede Lektion wird ein Punkt auf deiner Wandtafel. Von dort verzweigst du weiter.",
-"Every lesson becomes a point on your map. From there you branch out."
-],
-[
 "Wissenslandkarte",
 "Knowledge map"
 ],
@@ -1052,6 +1048,7 @@ export const EN = new Map([
 ["Recherchiert · Gegenprüfung läuft", "Researched · cross-check running"],
 ["Recherchiert · nicht gegengeprüft", "Researched · not cross-checked"],
 ["Prüfung läuft", "checking"], ["nicht geprüft", "not checked"],
+["Recherchiert · {n} von {m} geprüft", "Researched · {n} of {m} checked"],
 ["· Belegstelle aus der Recherche, von der Gegenprüfung nicht bestätigt", "· quote from the research, not confirmed by the cross-check"],
 ["Probleme und Praxis prüfen:", "Check issues and practice:"]
 ,
@@ -1674,6 +1671,16 @@ export const EN = new Map([
 ["Beide Antworten waren unbrauchbar. Nochmals versuchen.", "Both answers were unusable. Try again."], ["Gezählt.", "Counted."],
 ["A ist besser", "A is better"], ["B ist besser", "B is better"], ["Gleich gut", "Equally good"],
 ["Die Stufe siehst du erst in der Tabelle.", "You only see the level in the table."],
+// Fünfte Ideenrunde: Bedienung (24.12.2026)
+["Gib oben ein Thema ein. Oder beginne mit einem Beispiel:", "Enter a topic above. Or start with an example:"],
+["Wie entsteht ein Vulkan?", "How does a volcano form?"], ["Was macht ein Passkey?", "What does a passkey do?"],
+["Warum ist der Himmel blau?", "Why is the sky blue?"], ["Jetzt sichern", "Back up now"], ["Details", "Details"],
+["Lektionskopf auf dem Handy kürzen, sobald die Wiedergabe startet («Details» öffnet ihn wieder)",
+  "Shorten the lesson header on the phone once playback starts (“Details” opens it again)"],
+["Kompakt", "Compact"], ["Weich", "Soft"],
+["Auf dem Handy wird dieser Kopf kürzer, sobald die Wiedergabe startet; «Details» öffnet ihn wieder.",
+  "On the phone this header gets shorter once playback starts; “Details” opens it again."],
+["Erzählmodus", "Storytelling mode"],
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
@@ -1950,6 +1957,8 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 ],
 ["^(.+) – recherchiert · Gegenprüfung läuft$", "$1 – researched · cross-check in progress"],
 ["^(.+) – recherchiert · nicht gegengeprüft$", "$1 – researched · not cross-checked"],
+["^(.+) – recherchiert · (\\d+) von (\\d+) geprüft$", "$1 – researched · $2 of $3 checked"],
+["^Recherchiert · (\\d+) von (\\d+) geprüft$", "Researched · $1 of $2 checked"], ["^(\\d+)/(\\d+) geprüft$", "$1/$2 checked"],
 [
 "^(.+) – recherchiert$",
 "$1 – researched"
@@ -2166,12 +2175,15 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^(\\d+) von (\\d+) Aussagen? an der Quelle bestätigt\\.$", "$1 of $2 claims confirmed at the source."],
   ["^(\\d+) Aussagen? nicht bestätigt \\(bei der Aussage vermerkt\\)\\.$", "$1 claim(s) not confirmed (noted at the claim)."],
   ["^(\\d+) Aussagen? noch in Prüfung\\.$", "$1 claim(s) still being checked."],
+  ["^(\\d+) Aussagen? nicht geprüft\\.$", "$1 claim(s) not checked."], ["^(\\d+) nicht geprüft$", "$1 not checked"],
+  ["^(\\d+) Aussagen? nach 3 Versuchen nicht geprüft\\.$", "$1 claim(s) not checked after 3 attempts."],
+  ["^Nicht geprüft: Schritt (.+)$", "Not checked: step $1"],
   ["^(\\d+) Aussagen? entfernt, weil sie nicht in der genannten Quelle (?:stand|standen)\\.$",
     "$1 claim(s) removed because the cited source did not say so."],
   ["^· Wortlaut an der Seite gegengeprüft am (\\d{2})\\.(\\d{2})\\.(\\d{4})$", "· wording cross-checked on the page on $1/$2/$3"],
   ["^· nicht gegengeprüft$", "· not cross-checked"], ["^(\\d+) in Prüfung$", "$1 being checked"],
   ["^· Stand vom (\\d{2})\\.(\\d{2})\\.(\\d{4})$", "· as of $1/$2/$3"],
-  ["^(belegt|eine Quelle|noch nicht erwiesen|in Prüfung|nicht belegt):$", "$1:", [1]], // Stufe für Vorleseprogramme vor dem Punkt
+  ["^(belegt|eine Quelle|noch nicht erwiesen|in Prüfung|nicht geprüft|nicht belegt):$", "$1:", [1]], // Stufe für Vorleseprogramme vor dem Punkt
   ["^· Thema umstritten$", "· contested topic"],
   ["^Noch nicht ganz belegt: Schritt (.+)$", "Not fully supported yet: step $1"], ["^In Prüfung: Schritt (.+)$", "Being checked: step $1"],
   ["^(\\d+) Lektionen warten auf die Gegenprüfung\\.$", "$1 lessons are waiting for the cross-check."],
@@ -2181,6 +2193,8 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
     "The cross-check failed for $1 lessons; “Check now” tries again."],
   ["^noch 1 Paar$", "1 pair left"],
   ["^noch (\\d+) Paare$", "$1 pairs left"],
+  // Fünfte Ideenrunde: Bedienung (24.12.2026)
+  ["^Geändert \\(Standard: (.+)\\)$", "Changed (default: $1)", [1]], ["^Schritt (\\d+[a-z]?) von (\\d+)$", "Step $1 of $2"],
 ]).map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]);
 // Verblassende Kreide auf der Tafel (Prüfung 12, C-10): vorne einreihen, sonst fängt «aus Website – Schnellversion(.*)» die Stufe unübersetzt ab
 EN_PATTERNS.unshift(...[

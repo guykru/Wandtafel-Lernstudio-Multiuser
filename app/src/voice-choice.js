@@ -47,7 +47,7 @@ export function voiceChoice({ h, win, voice, s, state, probeButton, probeLine, s
     }
     try {
       if (offVoices) win.speechSynthesis.removeEventListener?.("voiceschanged", offVoices);
-      offVoices = () => fills.forEach((f) => f());
+      offVoices = () => { fills.forEach((f) => f()); system.de.form?.dispatchEvent(new win.Event("voiceslisted")); };
       win.speechSynthesis.addEventListener("voiceschanged", offVoices);
     } catch { /* Liste bleibt, wie sie ist */ }
   }

@@ -1,7 +1,7 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { profileInvite } from "./profile-quiz-view.js";
 import { renderMoments } from "./moments-view.js"; import { cardColumns } from "./card-columns.js";
-import { posterPart } from "./poster-view.js"; import { calendarDays } from "./days.js";
+import { posterPart } from "./poster-view.js";
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
@@ -21,8 +21,8 @@ import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js"; import { createDeleteHere } from "./map-delete.js";
 import { sourceChips } from "./source-chips.js";
-import { compactHead, newTopicRow } from "./compact-head.js";
-import { saveBackup, backupSentences } from "./backup.js";
+import { compactHead, newTopicRow, emptyHead, emptyBoard } from "./compact-head.js";
+import { saveBackup, backupSentences } from "./backup.js"; import { backupHint } from "./backup-hint.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
 import { routePart, routePaths } from "./route.js";
@@ -52,7 +52,7 @@ export function createMapView(ctx) {
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
     mapParts.tidyBtn.hidden = lessons.length === 0;
-    mapParts.mapTools.hidden = lessons.length === 0; if (!lessons.length) mapParts.openForm?.(true); // ohne Lektionen: die Eingabe ist offen, auch im kompakten Kopf
+    emptyHead(mapParts, lessons.length === 0);
     const done = lessons.filter((l) => isResearched(l) || isVerifiedDoc(l)).length;
     mapParts.legend.hidden = lessons.length === 0;
     mapParts.legendDone.textContent = `Recherchiert (${done})`;
@@ -181,8 +181,9 @@ export function createMapView(ctx) {
     });
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
       h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, length, go), more, msg); // optisch steht der Knopf auf breiten Fenstern ganz links (CSS order; Wunsch vom 29.11.2026), die Tabulator-Reihenfolge bleibt Feld, Länge, Knopf
-    const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
-      h("p", { text: "Jede Lektion wird ein Punkt auf deiner Wandtafel. Von dort verzweigst du weiter." }));
+    const empty = emptyBoard(h, (t) => {
+      if (!createFromInput.busy()) { topic.value = t; topic.dispatchEvent(new win.Event("input", { bubbles: true })); } // sonst nur die Meldung
+      createFromInput(); }, contentLanguage);
     const svg = keptSvg ??= doc.createElementNS(SVG_NS, "svg"), ids = (list) => list.map((x) => x.getAttribute?.("data-id") ?? x.id).sort().join("\n");
     for (const n of svg.querySelectorAll(".node")) n.classList.remove("show-trash", "hit", "dim"); // Stand der letzten Ansicht gilt nicht (Prüfung PR 283)
     if (svg.firstChild && ids([...svg.querySelectorAll(".node")]) !== ids(allLessons())) svg.replaceChildren(); else if (svg.firstChild) win.scrollTo?.(0, 0);
@@ -354,11 +355,7 @@ export function createMapView(ctx) {
     const { mapBtn, listBtn, sync: syncViews } = viewButtons(h, showView);
     // Erinnerung an die Sicherung: die Lektionen liegen sonst nur an einem Ort
     const BACKUP_DAYS = 14, DAY = 86400000;
-    const backupText = h("span", {});
-    const backupHint = h("div", { id: "backup-hint", class: "note", role: "status" }, h("p", {}, backupText, " ",
-      h("a", { href: "#profil", text: "Zu den Einstellungen" })),
-      h("div", { class: "controls" }, h("button", { type: "button", "data-act": "backup-later", text: "Später erinnern", onclick: () => { keepSetting({ backupSnooze: now().toISOString() }); refreshExtras(); } })));
-    backupHint.hidden = true;
+    const backup = backupHint(ctx, { later: () => { keepSetting({ backupSnooze: now().toISOString() }); refreshExtras(); } });
     // Fällige Karteikarten (nur im Modus Lernen)
     const dueBox = h("section", { id: "due", class: "note", "aria-label": "Fällige Karteikarten" });
     dueBox.hidden = true;
@@ -377,7 +374,7 @@ export function createMapView(ctx) {
     const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander; Prüfungsziel: goal-view.js
     const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: (saved) => { refreshExtras(); if (saved) msg.textContent = "Gespeichert: Vorwissen und Interessen stehen jetzt in den Einstellungen."; } }); // Fragebogen «Was du schon kannst»
-    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }), goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, plansBox, backupHint); todayBox.hidden = true;
+    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }); const goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, plansBox, backup.box); todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
       const at = doc.activeElement, home = at?.closest?.("#goal-box, #resume, #due, #plans, #errors-all, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
@@ -449,10 +446,7 @@ export function createMapView(ctx) {
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
       const last = Date.parse(state.settings.lastBackup || "");
       const backupDue = store.ready && settingsLoaded && lessons.length >= 3 && (!ref.length || now().getTime() - Math.max(...ref) > BACKUP_DAYS * DAY);
-      backupHint.hidden = !backupDue; invite.refresh();
-      if (backupDue) backupText.textContent = Number.isFinite(last)
-        ? `Deine letzte Sicherung ist ${calendarDays(last, now())} Tage her. Die Lektionen liegen sonst nur in dieser App.`
-        : "Du hast noch keine Sicherung gemacht. Die Lektionen liegen sonst nur in dieser App.";
+      backup.update(backupDue, last); invite.refresh();
     };
     const laterList = h("div", {});
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList, h("p", { class: "meta later-hint", text: "Ein Klick erstellt die Lektion; × nimmt sie von der Liste." }));

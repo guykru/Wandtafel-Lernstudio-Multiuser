@@ -2,6 +2,12 @@
 
 Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, veröffentlicht als Version 1797415070-faa7; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
 
+## Recherche-Task mit Opus 5.6 (PR 293, 24.12.2026; ersetzt PR 279)
+
+- Der Task «Wandtafel Warteschlange» läuft neu mit Opus 5.6 statt Opus 5.5 (Entscheid Guy). Der Task selbst ist seit dem 22.12.2026 umgestellt.
+- `src/task-schedule.js` schickt beim Umschalten des Zeitplans neu `claude-opus-5-6` mit. Bis zur Veröffentlichung setzt die laufende App den Task beim Umschalten auf Opus 5.5 zurück.
+- `CLAUDE.md`: Regel zu unabhängigen Prüfungen angepasst (3 Prüfer auf Fable 5.2, Start nur durch Guy; seit 24.12.2026 ohne Ausweichmodell).
+
 ## Vierte Ideenrunde: sieben neue Lernfunktionen (PR 270, 16.12.2026)
 
 Zusammengeführt als PR 271 (enthält PR 270 und die Behebung der Prüfung) und veröffentlicht am 16.12.2026, Version 1797423818-2838. Ideen-Seite und Mockup von Guy freigegeben («So bauen», 16.12.2026); Bilder der Umsetzung in den Projektdateien `mockups/ideen-4/umgesetzt/`. Gebaut mit Opus 5.5. Belege im Kopf von `src/ideen4.js`.
@@ -1793,3 +1799,39 @@ Nach Guys Entscheiden vom 23./24.12.2026 (Karten «Bauen, gezielte Gegenprüfung
 - Lektionen nach alter Regel, eigene Unterlagen und Websites bleiben unverändert.
 - Tests: `tests/gegenpruefung-offen.test.js`. Im Browser gemessen (fünf Designs, 1280 und 390). Bild: /mnt/project-files/mockups/gegenpruefung-haken/.
 - Veröffentlicht 24.12.2026: Version 1798111389-d549 (9 Dateien). Rückweg: Version 1798110730-3173.
+
+## PR 292: Leere Wandtafel, Feld für das erste Thema wieder da (24.12.2026)
+
+- **Fehler (seit PR 277):** Ohne Lektionen fehlte im kompakten Kopf (Standard) die Eingabe für ein neues Thema, auch über Cmd+K / Ctrl+K. Wer neu begann oder alle Lektionen gelöscht hatte, konnte keine Lektion erstellen.
+- **Ursache:** Die Eingabe steht seit PR 277 in der Werkzeugleiste, und diese wurde ohne Lektionen ganz verborgen. Der bisherige Test sah nur, dass das Formular selbst offen ist.
+- **Behebung:** Ohne Lektionen verschwinden nur die Werkzeuge der Tafel (`emptyHead` in src/compact-head.js). Tests: tests/leere-tafel.test.js.
+- Zusammengeführt (a2b0aed) und veröffentlicht am 24.12.2026, Version 1798112089-07cf (2 Dateien; Rückweg 1798111389-d549). Multiuser-Übertrag offen.
+
+## PR 294: Fünf Ideen für die Bedienung (24.12.2026)
+
+Mockups und Studien-Prüfung in den Projektdateien `ideen-bedienung/mockup/` und `pruefungen/ideen-bedienung/studien-pruefung.md`. Entscheide Guy 24.12.2026: Idee 2 (Satz bei der Tafel) und Idee 4 (Auftragsstand in der Kopfzeile) werden nicht gebaut.
+
+- **1 Leichter Start:** Die leere Wandtafel zeigt unter dem Hinweis drei Beispiele; ein Klick legt das Thema ins Feld und erstellt die Lektion (`emptyBoard` in src/compact-head.js).
+- **3 «Wo bin ich?» anfangs zu:** Die Karte ist zu, bis man sie öffnet; die Wahl bleibt auf dem Gerät gemerkt. Die Ortszeile im Kopf nennt zusätzlich den Schritt: «Thema · Lektion 3 von 7 · Schritt 1 von 3», ohne Ansage für Vorleseprogramme. Auf dem Handy steht sie nicht mehr in Grossbuchstaben, sonst bräuchte sie eine Zeile mehr.
+- **5 «Jetzt sichern» im Hinweis:** lädt die Sicherung auf der Wandtafel herunter und sagt, was drin ist (src/backup-hint.js). Gescheitert oder ohne Herunterladen: Meldung, nichts gilt als gesichert.
+- **6 Geänderte Einstellungen:** Strich links und «Geändert (Standard: …) Zurücksetzen» unter der Zeile (src/settings-changed.js, Liste `MARKS`). Nach dem Zurücksetzen steht der Fokus auf der Einstellung. Nicht markiert: Modus, Version, weitere Modi, Freitexte, Quellenlisten, Task-ID, Zeitplan und die natürliche Stimme je Sprache (kein fester Standard). Zugeklappte Blöcke zeigen nicht, dass darin etwas geändert ist. «Ruhige Darstellung» und «automatisch abspielen» werden am Standard der gewählten Version gemessen.
+- **7 Handy, kürzerer Kopf:** Beginnt die Wiedergabe (bis 600 px Breite), verschwinden «Inhalt · Quellen · In der Praxis» und die hinteren Angaben hinter «Details» (src/short-head.js). Einmal, bis eine andere Lektion geöffnet wird, ohne Übergang, kein Wechsel bei Pause. Es bleiben Titel, Stand, die Warnung «evtl. veraltet» und «N Stellen veraltet»; «aktuelle Probleme» stehen hinter «Details» (wie im Mockup). Ist etwas aus diesen Zeilen offen oder im Fokus, bleibt der Kopf. Abschaltbar: Einstellungen → Stimme und Wiedergabe (`shortHead`, Standard ein). Lektionen von der Wandtafel spielen sofort, dort ist der Kopf also gleich kurz.
+- **Gemessen** (Chromium, Beispieldaten, fünf Designs, 1280 und 390 px): Abspielknöpfe vor und nach dem Kürzen am selben Ort (718 px), Tafel 63 px höher und ganz sichtbar (mit Warnung nur 13 px; bringt es nichts, bleibt der Kopf ganz), nichts läuft seitlich über, Kontrast der neuen Texte mindestens 5,6 : 1.
+- **Unabhängige Prüfung** (drei Prüfer, Fable 5.2, 24.12.2026; 1 hoch, 4 mittel, 18 niedrig), behoben:
+  - «Details» war nach dem Öffnen rechts aus der Zeile geschoben und nicht mehr erreichbar; er steht jetzt neben dem Stand, die Zeile bricht um, auf Touch 44 px hoch.
+  - Verschwand beim Start der Rückblick «Letztes Mal …», sprangen die Abspielknöpfe um bis zu 172 px; jetzt 0 px, auch ohne Kürzen. Dafür bleibt zwischen Tafel und Leiste freier Platz bis zum nächsten Öffnen; im Vollbild fehlt er.
+  - Leere Tafel: «Heute» steht unter den Beispielen, die auf dem Handy sonst erst nach dem Scrollen zu sehen waren (nur Kopfbereich «Kompakt»).
+  - Sicherung läuft weiter, wenn man die Wandtafel verlässt: kein zweiter Lauf, der neue Hinweis meldet das Ende.
+  - Einstellungen: Hinweis gehört bei einer Auswahl zu allen Optionen; Standardwerte ohne Zusatz in Klammern; später geladene eingebaute Stimmen zählen mit; ohne lesbare Einstellungen keine Hinweise.
+  - Beispiele: Thema in der Sprache neuer Lektionen. Ortszeile zählt bei einer entstehenden Lektion die geplanten Schritte.
+- Zusammengeführt (0318282) und veröffentlicht am 24.12.2026, Version 1798115912-7b00 (14 Dateien; Rückweg 1798112267-85fa). Multiuser-Übertrag offen.
+- Tests: tests/ideen-5-bedienung.test.js. Ältere Tests zur Karte «Wo bin ich?» öffnen sie jetzt zuerst.
+
+## PR 295: Anzeige der Gegenprüfung sagt den wahren Stand (24.12.2026)
+
+- Meldung Guy (Lektion «Fusionskraftwerk»): 38 von 39 Aussagen geprüft, eine Quelle (PDF) nach drei Versuchen nicht lesbar. Das Abzeichen sagte trotzdem «nicht gegengeprüft», der Kasten «noch in Prüfung».
+- Abzeichen, Karte, Liste und geteilte Datei nennen jetzt die Zahl («Recherchiert · 38 von 39 geprüft»). «nicht gegengeprüft» steht nur noch, wenn keine Aussage ein Urteil hat.
+- «in Prüfung» steht nur, solange die Gegenprüfung läuft; sonst «nicht geprüft», nach dem Aufgeben «nach 3 Versuchen nicht geprüft».
+- Der Balken neben «12 von 39 Aussagen belegt» zeigt den Anteil je Stufe über alle Aussagen (vorher ein Strich je Schritt). Lektionen nach alter Regel bleiben bei einem Strich je Schritt.
+- Tests: `tests/gegenpruefung-teil.test.js`.
+- PR 293 veröffentlicht am 24.12.2026: Version 1798112267-85fa.

@@ -94,7 +94,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
     return true;
   };
   fresh();
-  let open = store(win, MINI) !== "closed", last = 0;
+  let open = store(win, MINI) === "open", last = 0; // anfangs zu (Idee 3, 24.12.2026); die Wahl bleibt gemerkt
   const button = h("button", { type: "button", class: "pill where-toggle", "data-act": "where", "aria-controls": "where-mini", text: "Wo bin ich?" });
   const el = h("div", { id: "where-mini", class: "where-mini", role: "group", "aria-label": "Wo bin ich?" },
     h("p", { class: "where-title", text: "Wo bin ich?" }),
@@ -109,6 +109,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   button.addEventListener("click", () => set(!open));
   el.querySelector(".where-close").addEventListener("click", () => set(false, true));
   el.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); set(false, true); } });
+  const stepAt = h("span", { class: "kick-step" }); let all = mainCount(lesson); // mit den geplanten Schritten, solange die Lektion entsteht
   const msg = h("p", { class: "where-msg", role: "status" });
   const pick = async (n) => { // steht der Kasten auch in dieser Lektion, bleibt man in ihr; die eigene Lektion wird nie neu geladen
     const t = targetOf(n, id, lesson); msg.textContent = "";
@@ -119,6 +120,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
     else if (await openLesson(t.lesson, { play: false, startAt: t.step, keep: true }) === false) gone();
   };
   const toPoster = () => { posterNext = root?.id ?? id; store(win, KEY, posterNext); win.location.hash = "#karte"; };
+  const step = (i, total) => { all = total; stepAt.textContent = `Schritt ${stepLabel(lesson, i)} von ${all}`; };
   const show = (i) => {
     last = i;
     if (fresh()) { button.hidden = !usable; el.hidden = !usable || !open; }
@@ -126,7 +128,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
     el.setAttribute("data-spot", miniSpot(lesson, i)); msg.textContent = "";
     const at = body.contains(doc.activeElement) ? doc.activeElement : null, had = at?.getAttribute("data-key") ?? at?.getAttribute("data-act");
     const keys = hereKeys(lesson, i), on = boardLabels(lesson, i), near = neighbours(poster, keys, NEAR_MAX);
-    const pos = members.length > 1 ? `Lektion ${members.findIndex((l) => l.id === id) + 1} von ${members.length} im Thema · Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}` : `Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}`;
+    const pos = members.length > 1 ? `Lektion ${members.findIndex((l) => l.id === id) + 1} von ${members.length} im Thema · Schritt ${stepLabel(lesson, i)} von ${all}` : `Schritt ${stepLabel(lesson, i)} von ${all}`;
     const hint = (n) => { const t = targetOf(n, id, lesson); return !t ? "" : t.lesson === undefined ? `Schritt ${stepLabel(lesson, t.step)}` : `Lektion «${titleOf.get(t.lesson) ?? ""}»`; };
     // fehlende Teile fallen weg: replaceChildren(null) schriebe den Text «null» in die Karte (Befund Guy, Prüfung 8)
     body.replaceChildren(...[
@@ -156,11 +158,13 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   button.setAttribute("aria-expanded", String(open)); button.hidden = !usable; el.hidden = !usable || !open;
   cur.whereRefresh = () => { if (el.isConnected) show(last); }; // der Abgleich meldet geänderte Lektionen (sync.js)
   // Oberzeile im Lektionskopf: «Thema · Lektion 3 von 7», nur in einem Thema mit mehreren Lektionen (Mockup «weitere Teile» 2)
+  // Dazu der Schritt (Idee 3): so weiss man auch bei zugeklappter Karte, wo man ist. Ohne Ansage: den Schritt sagt schon der Titel.
   const kicker = () => {
     const k = members.findIndex((l) => l.id === id), top = titleOf.get(root?.id ?? root);
-    return members.length > 1 && k >= 0 ? h("p", { class: "kick" }, top && (root?.id ?? root) !== id ? h("span", { translate: "no", text: `${top} · ` }) : null, h("span", { text: `Lektion ${k + 1} von ${members.length}` })) : null;
+    return members.length > 1 && k >= 0 ? h("p", { class: "kick" }, top && (root?.id ?? root) !== id ? h("span", { translate: "no", text: `${top} · ` }) : null, h("span", { text: `Lektion ${k + 1} von ${members.length}` }),
+      " · ", stepAt) : null;
   };
-  return { el, button, show, kicker };
+  return { el, button, show, step, kicker };
 }
 // Wohin ein Nachbar führt: {step} in dieser Lektion, {lesson, step} in einer anderen, null wenn nirgends (nie die eigene neu laden)
 export function targetOf(n, id, lesson) {
