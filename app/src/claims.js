@@ -64,6 +64,14 @@ export const cleanAuthors = (raw) => [...new Set((Array.isArray(raw) ? raw.slice
 // Urteil der Gegenprüfung an der Aussage (Prüfung PR 285, B2/B3): «weak» = die Seite trägt sie so nicht, «notfound» = Stelle fehlt oder widerspricht,
 // «unreachable» = Seite nicht gelesen (kein Urteil, neuer Versuch). Nur die App trägt es ein (crosscheck-apply.js).
 export const CROSS_MARKS = ["weak", "notfound", "unreachable"];
+// «Fehler melden» (Entscheid Guy, 24.12.2026): reported { at, kind } an der Aussage, gesetzt nur von der App (store.js). Das frühere Urteil bleibt
+// gespeichert, gilt aber nicht, bis neu geprüft ist. recheck: true = mitgeprüft, weil ihre Quelle in einer gemeldeten Aussage steht (Stufe bleibt).
+export const REPORT_KINDS = ["number", "outdated", "source", "other"];
+export const isStamp = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v) && Number.isFinite(Date.parse(v));
+// Gültige Meldung einer rohen Aussage oder null (Prüfung PR 303, S-4): Die Lektion kann ein Task geschrieben haben
+export const reportOf = (c) => { const r = isObj(c) ? c.reported : null;
+  return isObj(r) && isStamp(r.at) && REPORT_KINDS.includes(r.kind) ? { at: r.at, kind: r.kind } : null; };
+const cleanReported = (c) => { const r = reportOf(c); return r ? { reported: r } : {}; };
 // Quellen der Lektion, die laut Gegenprüfung etwas anderes sagen: nur Anzeige, die Folge steht schon in cross bzw. contradicted
 const cleanDiffers = (raw, urls) => { const list = (Array.isArray(raw) ? raw.slice(0, 5) : []).filter((x) => isObj(x) && urls.has(x.url))
   .map((x) => ({ url: x.url, quote: clean(x.quote, MAX_QUOTE) })); return list.length ? { differs: list } : {}; };
@@ -84,7 +92,9 @@ export function cleanClaims(raw, urls, max = MAX_CLAIMS) {
       ...(c.contradicted === true ? { contradicted: true } : {}),
       ...(CROSS_MARKS.includes(c.cross) ? { cross: c.cross } : {}),
       ...(realDay(c.crossAt) && ["weak", "notfound"].includes(c.cross) ? { crossAt: c.crossAt } : {}), // Datum des Neins (K4)
-      ...(c.outranked === true && c.cross === "weak" ? { outranked: true } : {}), ...cleanDiffers(c.differs, urls) });
+      ...(c.outranked === true && c.cross === "weak" ? { outranked: true } : {}), ...cleanDiffers(c.differs, urls),
+      ...cleanReported(c), ...(realDay(c.doubted) ? { doubted: c.doubted } : {}),
+      ...(c.recheck === true ? { recheck: true } : {}) });
     if (out.length >= max) break;
   }
   return out;
@@ -120,6 +130,7 @@ const hintPlace = (claim, lines) => { const w = words(claim), parts = lines.spli
 // lines: gesprochener Text des Schritts; ist er bekannt, muss der Hinweis «noch nicht erwiesen» dort stehen (A4).
 export function claimLevel(claim, sources, opts = {}) {
   const { contested = false, cross = null, lines = null } = opts;
+  if (reportOf(claim)) return { level: "open", why: reportWhy(opts.state) }; // gemeldet: zählt bis zur Neuprüfung nicht
   const byUrl = new Map((Array.isArray(sources) ? sources : []).filter(isObj).map((s) => [s.url, s]));
   const cited = (Array.isArray(claim?.cites) ? claim.cites : []).filter((x) => byUrl.has(x?.url));
   // ohne Belegstelle (mindestens ein kurzer Satz) zählt keine Quelle
@@ -147,16 +158,18 @@ export function claimLevel(claim, sources, opts = {}) {
   if (!checkedOk(claim, cross)) return { level: "wait", why: waitWhy(claim, opts.state) };
   return { level, why };
 }
+const reportWhy = (state) => ({ off: "reportedOff", failed: "noStart", gaveUp: "gaveUp" })[state] ?? "reported";
 // Warum «in Prüfung» (W5): ehrlicher Zustand der Gegenprüfung. state aus crossState: off, failed, gaveUp, on
 function waitWhy(claim, state) {
   if (state === "gaveUp") return "gaveUp";
   if (claim?.cross === "unreachable") return "unreachable";
   return state === "off" ? "noTask" : state === "failed" ? "noStart" : "unchecked";
 }
+// Eine Meldung bleibt: Sie stuft nur herab.
 // Prüffelder aus fremder Hand (Prüfung PR 287, W10): eine eingelesene Sicherung bringt kein «bestätigt» mit; die Gegenprüfung prüft neu.
 export const withoutChecks = (lesson) => (isObj(lesson) && Array.isArray(lesson.steps) ? (({ crossCheck: _, ...l }) => ({ ...l,
   steps: l.steps.map((st) => (isObj(st) && Array.isArray(st.claims) ? { ...st, claims: st.claims.map((c) => {
-    if (!isObj(c)) return c; const { checked: _a, cross: _b, crossAt: _c, weakened: _d, differs: _e, outranked: _f, ...rest } = c;
+    if (!isObj(c)) return c; const { checked: _a, cross: _b, crossAt: _c, weakened: _d, differs: _e, outranked: _f, recheck: _g, doubted: _h, ...rest } = c;
     return rest; }) } : st)) }))(lesson) : lesson);
 export const LEVEL_ORDER = ["ok", "one", "new", "wait", "open"];
 // Summe je Stufe: { ok, one, new, wait, open }

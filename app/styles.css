@@ -1642,6 +1642,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .spoken { max-width: 46rem; line-height: 1.55; counter-reset: satz; }
 .spoken p { counter-increment: satz; position: relative; margin: 2px 0; padding: 7px 12px 7px 40px; border-left: 3px solid transparent; border-radius: 10px; }
 .spoken p::before { content: counter(satz); position: absolute; left: 8px; top: 7px; width: 20px; font-size: .72em; line-height: 2.15; text-align: right; color: var(--chalk-dim); opacity: .6; font-variant-numeric: tabular-nums; }
+.spoken p.step-warn::before { content: none; } /* Hinweis am Schritt: kein Satz, keine Nummer */
 .spoken p:only-child { padding-left: 14px; } .spoken p:only-child::before { content: none; }
 .spoken p.now { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .spoken p.now::before { color: var(--accent); font-weight: 700; opacity: 1; }
@@ -2184,6 +2185,20 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 /* Falsch gewählt: durchgestrichen und gestrichelt, aber voll lesbar (zehnte Prüfung: mit Deckkraft lag der Kontrast unter 4.5:1) */
 .pico-choice.nope, .pico-choice.nope[aria-disabled="true"] { opacity: 1; text-decoration: line-through; border-style: dashed; cursor: default; }
 .pico-choice.yes[aria-disabled="true"], .pico-choices[data-done] .pico-choice[aria-disabled="true"]:not(.nope) { opacity: 1; cursor: default; }
+/* Kinder-Modus fürs Spektrum (24.12.2026): Ablauf zum Abhaken, Wiederkehr, Sicherheitsstufen, Interessen */
+.pico-plan { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; gap: 4px; font-size: 17px; }
+.pico-plan li { display: flex; gap: 10px; align-items: center; }
+.pico-tick { width: 24px; height: 24px; flex: none; border: 2px solid var(--line); border-radius: 6px; display: grid; place-items: center; font-size: 15px; }
+.pico-plan li.now { font-weight: 700; color: var(--accent); }
+.pico-plan li.now .pico-tick { border-color: var(--accent); }
+.pico-when { margin: 0; font-size: 18px; }
+.mirror-levels { display: grid; }
+.mirror-levels .pico-btn { display: grid; gap: 2px; text-align: left; justify-items: start; }
+.mirror-levels small { font-size: 15px; font-weight: 400; }
+.pico-like + .pico-like::before { content: ", "; }
+.kids-likes { display: flex; flex-wrap: wrap; gap: 8px; }
+.kids-likes label.check { border: 2px solid var(--line); border-radius: 12px; padding: 6px 14px; }
+.kids-likes label.check:has(:checked) { border-color: var(--accent); }
 .pico .mirror-sum ul { margin: 4px 0; padding-left: 20px; } .pico .mirror-sum p { margin: 4px 0; }
 .pico-read { font-size: 15px; }
 .pico-read.small { flex: 0 0 auto; }
@@ -2197,6 +2212,15 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .pico-stars { font-size: 26px; color: var(--accent); line-height: 1; }
 .pico-tile-title { font-weight: 600; font-size: 17px; }
 .pico-teach { list-style: none; padding: 0; margin: 8px 0 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+/* «Pico ist neugierig»: Auswahl zum Weiterlernen */
+.pico-next-box { display: grid; gap: 10px; min-width: 0; }
+.pico-offers { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.pico-offers > li { min-width: 0; }
+.pico-offer { display: grid; gap: 4px; align-content: start; min-width: 0; min-height: 84px; font-size: 20px; white-space: normal; }
+.pico-offer > span { font-size: 15px; line-height: 1.35; color: var(--chalk-dim); }
+.pico-offer.first { border-color: var(--accent); background: var(--accent-soft, transparent); }
+#pico-own-form[hidden] { display: none; }
+#pico-own-form input { flex: 1 1 220px; min-width: 0; min-height: 52px; font-size: 19px; }
 .pico-wall h3 { margin: 4px 0; }
 .pico-parents-list { margin: 6px 0; padding-left: 20px; }
 .purpose button[hidden] { display: none; }
@@ -2519,6 +2543,27 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .claims .claim-stale { color: var(--trust-unsure); }
 #set-cross { margin-top: 14px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--chalk) 18%, transparent); }
 #set-cross .cross-title { font-size: 15px; margin: 0 0 4px; }
+/* «Fehler melden» an der Aussage und Fehlerprotokoll (Mockup, Guy 24.12.2026) */
+.claims .claim-body { min-width: 0; }
+.claims .claim-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; margin-top: 4px; }
+.claims .claim-actions > .claim-src { min-width: 0; } .claims .claim-actions > .claim-src[open] { flex: 1 1 100%; }
+.claims .claim-actions > .claim-src > summary { margin-top: 0; min-height: 32px; line-height: 32px; }
+.claims .claim-actions > button { min-height: 32px; padding: 2px 14px; border-radius: 999px; font-size: 13px; }
+@media (pointer: coarse) { .claims .claim-actions > button, .claim-report button { min-height: 44px; }
+  .claims .claim-actions > .claim-src > summary { min-height: 44px; line-height: 44px; } .claim-report .check { min-height: 40px; } }
+.claim-report { margin: 8px 0 4px; padding: 12px; border: 1px solid color-mix(in srgb, var(--chalk) 30%, transparent); border-radius: 10px; }
+.claim-report fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .claim-report legend { padding: 0; font-weight: 600; font-size: 15px; }
+.claim-report .check { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; }
+.claim-report-text { display: block; margin-top: 8px; font-size: 15px; } .claim-report-text > span { display: block; font-weight: 600; margin-bottom: 4px; }
+.claim-report textarea { width: 100%; box-sizing: border-box; min-height: 76px; }
+.claim-report > .meta { margin: 6px 0 10px; font-size: 13px; }
+#set-reports { margin-top: 14px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--chalk) 18%, transparent); }
+#set-reports .cross-title { font-size: 15px; margin: 0 0 4px; }
+.report-list { list-style: none; margin: 8px 0; padding: 0; }
+.report-list > li { padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--chalk) 12%, transparent); }
+.report-list p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.report-list > [data-state="open"] > .report-state > span:first-child { color: var(--warn); font-weight: 600; }
+.report-list > [data-state="confirmed"] > .report-state > span:first-child { color: var(--trust-ok); font-weight: 600; }
 
 /* Fünfte Ideenrunde: Bedienung (Guy 24.12.2026) */
 /* Leere Tafel: Beispiele unter dem Hinweis */

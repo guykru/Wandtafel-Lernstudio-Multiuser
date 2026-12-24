@@ -55,6 +55,7 @@ export function watchIdle({ view, doc, alive, quiet, pending }) {
     if (!run || !quiet()) return;
     const inside = view.contains(doc.activeElement) && doc.activeElement !== view;
     run();
+    if (inside && doc.activeElement !== view && view.contains(doc.activeElement)) return; // der Neuaufbau hat ihn selbst gesetzt (Aussage)
     if (inside) doc.querySelector('[data-act="play"]')?.focus?.({ preventScroll: true });
   }
   for (const ev of events) view.addEventListener(ev, later);

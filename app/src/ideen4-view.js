@@ -637,17 +637,29 @@ export function weekBox(h, week, { level = 4, shared = false } = {}) {
       h(
         "p",
         { class: "week-ask" },
-        h("span", { text: "Frag doch mal beim Essen: «" }),
-        h("span", { lang: week.ask.lang, translate: "no", text: week.ask.q }),
+        h("span", { text: "Lass dir erklären: «" }),
+        h("span", { lang: week.ask.topicLang, translate: "no", text: week.ask.topic }),
         h("span", { text: "»" }),
       ),
       h(
         "details",
         { class: "week-answer" },
-        h("summary", { text: "Antwort zum Nachlesen" }),
-        h("p", { lang: week.ask.lang, translate: "no", text: week.ask.a }),
+        h("summary", { text: "Eine Frage dazu, mit Antwort" }),
+        h(
+          "p",
+          {},
+          h("span", { lang: week.ask.lang, translate: "no", text: week.ask.q }),
+          " ",
+          h("strong", { lang: week.ask.aLang, translate: "no", text: week.ask.a }),
+        ),
       ),
-      h("p", { class: "meta", text: "Die Frage ist immer eine, die diese Woche gewusst wurde." }),
+      h(
+        "p",
+        { class: "meta" },
+        h("span", { text: "Aus der Lektion: " }),
+        h("span", { translate: "no", lang: week.ask.topicLang, text: week.ask.lesson }),
+        h("span", { text: ". Eine Frage dazu wurde diese Woche gewusst." }),
+      ),
     );
   }
   return box;

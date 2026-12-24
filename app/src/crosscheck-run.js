@@ -1,9 +1,9 @@
 // Gegenprüfung als eigener geplanter Task (Entscheid Guy, 24.12.2026): Die Recherche schreibt Aussagen mit Belegstelle, aber ohne "checked".
 // Ein zweiter Task prüft jede Aussage in einem neuen Durchgang ohne den Entwurf (task/crosscheck-prompt.md). Erst dann zeigt die App «belegt».
 // Diese Datei merkt Lektionen nach neuer Regel ohne Gegenprüfung in crosscheck/{lessonId} vor und startet den Task.
-import { newRule } from "./claims.js";
+import { newRule, reportOf } from "./claims.js";
 import { setTrustOn } from "./renew-policy.js";
-import { MAX_TRIES, judged } from "./crosscheck-apply.js";
+import { MAX_TRIES, judged, due as dueClaim } from "./crosscheck-apply.js";
 
 export const CROSS_ID = /^trig_[A-Za-z0-9]{6,64}$/;
 export const CROSS_KEY = "wandtafel.crossTask";
@@ -19,9 +19,14 @@ let shown = "on";
 const gaveUp = new Set();
 export const crossState = (lessonId) => (lessonId && gaveUp.has(lessonId) ? "gaveUp" : shown);
 
-// Braucht die Lektion die Gegenprüfung? Neue Regel, recherchiert, mit einer Aussage ohne Urteil (auch «nicht erreichbar»).
-export const needsCheck = (l) => newRule(l) && l?.status === "researched"
-  && (Array.isArray(l.steps) ? l.steps : []).some((s) => (Array.isArray(s?.claims) ? s.claims : []).some((c) => c && typeof c === "object" && !judged(c)));
+const someClaim = (l, fn) => newRule(l) && l?.status === "researched"
+  && (Array.isArray(l.steps) ? l.steps : []).some((s) => (Array.isArray(s?.claims) ? s.claims : []).some((c) => c && typeof c === "object" && fn(c)));
+// Braucht die Lektion die Gegenprüfung? Neue Regel, recherchiert, mit einer Aussage ohne Urteil (auch «nicht erreichbar»),
+// einer gemeldeten oder einer zur Mitprüfung vorgemerkten.
+export const needsCheck = (l) => someClaim(l, dueClaim);
+// Für die Anzeige: eine Aussage ohne Urteil. Bloss Mitgeprüftes hat eines, darum bleibt der Haken.
+export const unjudged = (l) => someClaim(l, (c) => !judged(c));
+const hasReport = (l) => someClaim(l, (c) => !!reportOf(c));
 // Heute in UTC wie der Task (W3), einen Tag Toleranz für die Uhr des Geräts
 const dayUtc = (ms) => new Date(ms + 86400000).toISOString().slice(0, 10);
 const STALE = 45 * 60000; // ein Eintrag «working» gilt nach 45 Minuten als liegen geblieben (wie im Auftrag)
@@ -112,12 +117,24 @@ export function createCrossCheck({ mcp, store, win, now, state = null, lessons =
   async function run(force = false) {
     if (!store?.ready) return "none";
     await load();
+    // Zuerst die Lektionen dem Fehlerprotokoll angleichen, auch bei ausgeschalteter Gegenprüfung (Prüfung PR 303)
+    const all = lessons() ?? [], healed = (await store.healReports?.(all).catch(() => [])) ?? [];
+    if (healed.length) store.pollWatchers?.()?.catch?.(() => {});
     if (!on) { shown = "off"; status = "off"; return "off"; }
-    const all = lessons() ?? [], have = new Set(all.map((l) => l.id));
+    const have = new Set(all.map((l) => l.id));
     const list = await store.listCrossChecks().catch(() => null);
     if (!list) { poll(SLOW); return "failed"; }
     let { waiting, due } = await settle(list, have);
     const known = new Set(list.map((e) => e.id));
+    // Lektionen mit derselben Quelle wie eine gemeldete Aussage prüfen mit (Mockup «Fehler melden»)
+    const spread = all.some(hasReport) ? await store.spreadReports(all).catch(() => []) : [];
+    // Ein wartender Eintrag wird ersetzt (sonst prüfte der Task den alten Stand, D-5); einer in Arbeit läuft fertig und wird danach neu vorgemerkt
+    const busyNow = new Set(list.filter((e) => e.status === "working").map((e) => e.id));
+    for (const lid of new Set([...healed, ...spread])) if (!busyNow.has(lid)) {
+      const m = await store.markCrossCheck(lid, { again: true }).catch(() => undefined);
+      if (m) { known.add(lid); waiting++; due++; } else if (m === null) await store.dropCrossCheck(lid).catch(() => {}); // nichts mehr zu prüfen
+    }
+    if (spread.length) store.pollWatchers?.()?.catch?.(() => {});
     for (const l of all.filter(needsCheck)) if (!known.has(l.id) && (await store.markCrossCheck(l.id).catch(() => null))) { waiting++; due++; }
     await load();
     shown = !id || !trusted() ? "off" : "on";
@@ -163,7 +180,32 @@ export function createCrossCheck({ mcp, store, win, now, state = null, lessons =
     if (busy) await busy;
     return update(false, true);
   }
-  return { update, retry, load, save, setOn, isOn: () => on,
+  // «Fehler melden» (24.12.2026): Aussage herabstufen, Protokoll führen, gezielt neu prüfen lassen.
+  // "sent" = wird geprüft, "off" = gemeldet, aber die Gegenprüfung ist aus oder hat keinen Task; "already", "changed" = nichts geschrieben
+  async function report(lessonId, rep) {
+    await load();
+    const r = await store.reportClaim(lessonId, rep); if (r !== "sent") return r;
+    await requeue(lessonId);
+    return on && id && trusted() ? "sent" : "off";
+  }
+  async function withdraw(lessonId, rep) {
+    const r = await store.withdrawReport(lessonId, rep); if (!r) return "changed";
+    const others = r.urls.length ? await store.unspreadReports((lessons() ?? []).filter((l) => l.id !== lessonId), r.urls).catch(() => []) : [];
+    for (const lid of others) await entry(lid);
+    await requeue(lessonId); return "withdrawn";
+  }
+  // Ausgeschaltet: ein alter Eintrag geht weg, mit ihm der freie Text der Meldung (S-5); beim Einschalten entsteht er neu
+  async function entry(lessonId) {
+    try { if (!on || !(await store.markCrossCheck(lessonId, { again: true }))) await store.dropCrossCheck(lessonId); }
+    catch { /* der nächste Lauf holt es nach */ }
+  }
+  // Eintrag mit dem neuen Stand ersetzen oder entfernen, Anzeige nachlesen, Task starten (höchstens alle 10 Minuten)
+  async function requeue(lessonId) {
+    await entry(lessonId);
+    await store.pollWatchers?.()?.catch?.(() => {});
+    if (on) update(false);
+  }
+  return { update, retry, load, save, setOn, report, withdraw, isOn: () => on,
     confirm, trusted, taskId: () => id, known: () => kept() ?? "", status: () => status, problems: () => problems,
     pending: () => (lessons() ?? []).filter(needsCheck).length };
 }

@@ -79,9 +79,25 @@ const shot = async (page, name, el) => {
   console.log("bild", name + ".png"); await page.close();
 };
 
+// «Pico ist neugierig»: alle Fragen des Tages beantworten, dann steht die Auswahl zum Weiterlernen da
+async function weiter(vp, name, mobile = false) {
+  const db = KIDS("9-12"), topics = [["Warum leuchten Sterne?", "Dann weisst du, was am Himmel strahlt."], ["Der Mond", "Er begleitet die Erde."]];
+  db["lessons/planeten"].next = topics.map(([topic, why]) => ({ topic, why }));
+  db["lessons/schmetterling"].next = [{ topic: "Wie Bienen leben", why: "Auch sie beginnen als Ei." }, { topic: "Vögel im Garten", why: "Viele fressen Raupen." }];
+  const st = db["lessons/schmetterling"].steps; st.push({ ...st[0], title: "Die Raupe" });
+  const p = await boot(db, vp, "#pico-say", "", mobile);
+  for (let i = 0; i < 8 && !(await p.locator("#pico-more").count()); i++) {
+    if (await p.locator('[data-act="pico-disagree"]').count()) await p.click('[data-act="pico-disagree"]');
+    else { await p.click('[data-act="pico-explain"]'); await p.click('[data-act="pico-yes"]'); }
+    await p.click('[data-act="pico-next"]');
+  }
+  await p.waitForSelector("#pico-more"); await p.waitForTimeout(300); await shot(p, name);
+}
 const SCENES = {
   async "kinder-6-8"() { const p = await boot(KIDS("6-8"), [1280, 760], "#pico-say"); await shot(p, "kinder-6-8"); },
   async "kinder-9-12"() { const p = await boot(KIDS("9-12"), [1280, 760], "#pico-say"); await p.fill("#pico-explain", "Eine Raupe kommt raus"); await p.click('[data-act="pico-explain"]'); await p.waitForTimeout(300); await shot(p, "kinder-9-12"); },
+  async "kinder-weiterlernen"() { await weiter([1280, 800], "kinder-weiterlernen"); },
+  async "kinder-weiterlernen-handy"() { await weiter([390, 844], "kinder-weiterlernen-handy", true); },
   async "kinder-12-18-spiegel"() {
     const p = await boot(KIDS("12-18"), [1280, 760], "#pico-say");
     await p.locator('[data-act="mirror-sure"]').nth(2).click(); await p.click('[data-act="pico-explain"]'); await p.click('[data-act="pico-notyet"]'); await p.waitForTimeout(200);

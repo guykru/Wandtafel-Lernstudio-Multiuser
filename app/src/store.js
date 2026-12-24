@@ -5,7 +5,7 @@ import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { cleanGoal, newerGoal, dueCap, cappedCards } from "./goal.js";
 import { rate, notDueYet, gradeOf, histOf } from "./review.js";
-import { audienceToken, kidsMode, cleanAge } from "./pico.js";
+import { audienceToken, kidsMode, cleanAge, cleanLikes, literalLength } from "./pico.js";
 import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
 import { rewroteSince, normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource, SECTION_KEY } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
@@ -13,7 +13,8 @@ import { cleanOutdated, cleanTerms, cleanNoClaim } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
 import { CROSS_ID } from "./crosscheck-run.js";
-import { crossItems, crossSources, claimsPrint, applyResult } from "./crosscheck-apply.js"; import { withoutChecks } from "./claims.js";
+import { crossItems, crossSources, claimsPrint, applyResult } from "./crosscheck-apply.js"; import { withoutChecks, newRule, reportOf } from "./claims.js";
+import { cleanReports, makeReport, claimAt, sameSource, followLog, mustReopen, orphans, dropSpread } from "./reports.js";
 // Kennung eines Eintrags der Gegenprüfung: wie eine Lektion, nie ein Name aus dem Objekt-Bauplan (B9)
 const crossId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id);
 import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock, contestedTopic } from "./source-trust.js";
@@ -22,7 +23,8 @@ const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. D
 // Eine Zeile Text für einen Auftrag (Frage, schnelle Antwort): ohne Steuer-, unsichtbare und Richtungszeichen, begrenzt (ask-context.js).
 const queueLine = oneLine;
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", predictOn: false, mnemonicOn: false, roleLegend: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, shortHead: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, aidChalk: true, aidPlan: true, aidFeel: true, aidDraw: true, aidFade: true, aidConfuse: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", askResearch: "button", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false,
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, shortHead: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, aidChalk: true, aidPlan: true, aidFeel: true, aidDraw: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", askResearch: "button", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false, predictOn: false, mnemonicOn: false, roleLegend: true, aidFade: true, aidConfuse: true,
+  kidsLikes: "", // Interessen des Kindes: Kennungen aus LIKES in pico.js (24.12.2026)
   textSpacing: "normal", cardGrades4: false, // Vorschlag 2 und 5 (PR 268)
   aidVariants: true, aidMemo: true, aidErrors: true, priorCheck: false }; // vierte Ideenrunde (16.12.2026)
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
@@ -63,6 +65,7 @@ export function cleanSettings(doc) {
     else if (key === "rate" && !(v >= 0.5 && v <= 2)) out[key] = d;
     else if (key === "keepLang") out[key] = v.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)).slice(-500);
     else if (key === "trustHosts" || key === "blockHosts") out[key] = parseHosts(v).join("\n");
+    else if (key === "kidsLikes") out[key] = cleanLikes(v);
     else if (key === "profileQuiz") out[key] = v.length <= 20000 ? v : "";
     else if (typeof v === "string") out[key] = v.slice(0, LIMIT[key] ?? 4000);
   }
@@ -72,7 +75,9 @@ export function cleanSettings(doc) {
 // lesson: beim Erneuern einer bestehenden Lektion zählt deren Zielgruppe (audience), nicht der gerade gewählte Modus (zehnte Prüfung).
 export function profileOf(settings, lesson = null) {
   // Kinder: nur der feste Wert der Altersgruppe; weder Vorwissen noch Interessen der Erwachsenen gehen mit (pico.js, generate.js)
-  if (lesson ? lesson.audience === "kids" : kidsMode(settings)) return audienceToken(settings?.kidsAge);
+  if (lesson ? lesson.audience === "kids" : kidsMode(settings)) {
+    return audienceToken(settings?.kidsAge, { literal: settings?.kidsLiteral === true, likes: settings?.kidsLikes });
+  }
   const line = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 500); // gekürzt auch beim Lesen (Sicherheitsprüfung 12.2026) // einzeilig: kein Zeilenumbruch aus den Feldern gelangt in einen Aufruf (Prüfung 6)
   const known = settings?.profileOn ? line(settings.profile) : "";
   const likes = line(settings?.interests);
@@ -97,6 +102,8 @@ function kidsItem(item, lesson, settings) {
   const age = cleanAge(settings?.kidsAge);
   const hot = rest.contested === true || lesson.contested === true || contestedTopic(rest.topic, lesson.title, lesson.topic);
   if (hot && age !== "12-18") throw { code: "kids_contested", message: KIDS_CONTESTED };
+  // Der Task kennt nur die drei festen Werte der Altersgruppe; «Ruhig und vorhersehbar» reist als klare Fassung mit, Interessen nicht (24.12.2026).
+  if (settings?.kidsLiteral === true) { rest.mode = "clear"; if (rest.length) rest.length = literalLength(rest.length, true); }
   return { ...rest, profile: audienceToken(age), audience: "kids" };
 }
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
@@ -145,12 +152,12 @@ function unbadged(l, kind) {
     // Gegenprüfung (Prüfung PR 285, A2): Prüfdaten setzt nur der Gegenprüfungs-Task; bringt die Recherche sie selbst mit, fallen sie weg
     if (l.crossCheck != null) fix.crossCheck = null;
     const mark = (c) => c && typeof c === "object" && ("checked" in c || "weakened" in c || "cross" in c || "crossAt" in c
-      || "differs" in c || "outranked" in c);
+      || "differs" in c || "outranked" in c || "reported" in c || "recheck" in c || "doubted" in c);
     if (l.claimsLang != null) fix.claimsLang = null; // Sprache der Aussagen gilt nur für eine übersetzte Fassung (W6)
     if (Array.isArray(l.steps) && l.steps.some((st) => Array.isArray(st?.claims) && st.claims.some(mark))) {
       fix.steps = l.steps.map((st) => (Array.isArray(st?.claims) && st.claims.some(mark)
         ? { ...st, claims: st.claims.map((c) => { if (!mark(c)) return c;
-          const { checked: _, weakened: __, cross: ___, crossAt: ____, differs: _____, outranked: ______, ...rest } = c;
+          const { checked: _, weakened: __, cross: ___, crossAt: ____, differs: _____, outranked: ______, reported: _7, recheck: _8, doubted: _9, ...rest } = c;
           return rest; }) } : st));
     }
     return Object.keys(fix).length ? fix : null;
@@ -261,6 +268,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   async function saveLesson(lesson) {
     if (!ready) NO_DB();
     const id = lesson.id || newId();
+    // Ein Fenster mit altem Stand hebt keine Meldung auf (Prüfung PR 303, S-3)
+    const steps = newRule(lesson) ? followLog({ ...lesson, id }, cleanReports((await one("settings/reports").catch(() => null))?.items)) : null;
+    if (steps) lesson = { ...lesson, steps };
     await db.doc(`lessons/${id}`).set(clone({ ...lesson, id, titleKey: normalizeTitle(lesson.title) }));
     return id;
   }
@@ -491,7 +501,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const open = new Set(queue.map((q) => q.id));
       return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
         queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
-        tips: await this.getTips(), settings: withoutLock((await one("settings/main")) ?? null), later: await this.getLater(), routes: await this.getRoutes(), goal: await this.getGoal() };
+        tips: await this.getTips(), settings: withoutLock((await one("settings/main")) ?? null), later: await this.getLater(),
+        routes: await this.getRoutes(), goal: await this.getGoal(),
+        reports: (await this.getReports()).filter((r) => r.state !== "withdrawn").map((r) => ({ ...r, note: "" })) }; // ohne den freien Text
     },
     async importAll(dump, { onLesson = () => {} } = {}) {
       if (!ready) NO_DB();
@@ -573,6 +585,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
           if (key === "profileQuiz") { const q = readAnswers(v); next[key] = q ? JSON.stringify(q) : ""; continue; } // Antworten des Fragebogens nur in bekannter Form
           if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
+          if (key === "kidsLikes") { next[key] = cleanLikes(v); continue; }
           if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); holdBlocks(parseHosts(v).filter((h) => !parseHosts(mine.blockHosts).includes(h))); /* neue Sperren aus der Datei gelten erst nach «Übernehmen» in den Einstellungen (Prüfung 7) */ continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
           if (key === "trustHosts") { if (!parseHosts(mine.trustHosts).length) next[key] = parseHosts(v).join("\n"); continue; } // «Immer vertrauen» kommt nur aus der Datei, wenn hier noch nichts steht: eine fremde Datei macht keine Seite glaubwürdig (Sicherheitsprüfung 12.2026) // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
@@ -636,6 +649,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         await db.doc(`queue/${q.id}`).set(clone(item)); // clone: kein Feld mit dem Wert undefined (topic bei Website und PDF; elfte Prüfung, A-10)
         queued++;
       }
+      // Fehlerprotokoll: nur, was hier fehlt; der eigene Eintrag gilt
+      const logged = cleanReports(dump.reports).filter((r) => ids.has(r.lessonId)).map((r) => ({ ...r, note: "" }));
+      if (logged.length) await this.changeReports((mine) => { const have = new Set(mine.map((r) => `${r.lessonId}|${r.at}`));
+        return [...logged.filter((r) => !have.has(`${r.lessonId}|${r.at}`)), ...mine]; });
       // Tipps: nur, wenn hier noch keine stehen
       if (Array.isArray(dump.tips) && !(await this.getTips()).length && cleanTips(dump.tips, 6).length) await this.saveTips(dump.tips);
       return { lessons: ids.size, skipped, queue: queued, ...(queueDropped ? { queueDropped } : {}) };
@@ -902,7 +919,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready || !crossId(id)) return null;
       const old = !again || ifChanged ? await one(`crosscheck/${id}`) : null;
       if (!again && old) return false;
-      const raw = await one(`lessons/${id}`), items = raw ? crossItems(raw) : [];
+      const raw = await one(`lessons/${id}`), noted = raw && crossItems(raw).some((x) => x.report);
+      const items = raw ? crossItems(raw, noted ? new Map((await this.getReports()).map((r) => [r.at, r.note])) : undefined) : [];
       if (!items.length) return null;
       if (ifChanged && old && old.print === claimsPrint(raw)) return false;
       const entry = { lessonId: id, status: "open", createdAt: now().toISOString(), asOf: raw.asOf ?? "", print: claimsPrint(raw), items,
@@ -918,7 +936,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Direkt vor dem Schreiben nochmals lesen (W4): hat ein anderes Fenster oder die Recherche die Lektion inzwischen geändert, wird nichts geschrieben.
     // { open } = eingetragen; { changed } = Lektion anders oder weg (neu vormerken); { invalid } = Ergebnis gilt nicht (zählt als Versuch);
     // null = kein Ergebnis.
-    async applyCrossCheck(id, today) {
+    applyCrossCheck(id, today) { return inTurn(`claims:${id}`, () => this.applyCrossNow(id, today)); },
+    async applyCrossNow(id, today) {
       if (!ready || !crossId(id)) return null;
       const [entry, raw] = await Promise.all([one(`crosscheck/${id}`), one(`lessons/${id}`)]);
       if (entry?.status !== "done") return null;
@@ -927,8 +946,101 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (done.invalid) return { invalid: true };
       const again = await one(`lessons/${id}`), same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       if (!again || again.editedAt !== raw.editedAt || !same(again.steps, raw.steps) || !same(again.sources, raw.sources)) return { changed: true };
+      // Zuerst das Fehlerprotokoll: Scheitert danach die Lektion, trägt der nächste Lauf beides nochmals gleich ein
+      if (done.reports.length) await this.changeReports((list) => list.map((r) => { const d = r.lessonId === id && r.state !== "withdrawn"
+        && done.reports.find((x) => x.at === r.at || (r.state === "open" && x.text === r.text));
+        if (d) return { ...r, state: d.state, doneAt: entry.result.at, ...(d.byLevel ? { byLevel: true } : {}) };
+        return r.lessonId === id && r.state === "confirmed" && done.reports.some((x) => x.text === r.text) ? { ...r, settled: true } : r; }));
       await db.doc(`lessons/${id}`).update(clone({ steps: done.lesson.steps, sources: done.lesson.sources, crossCheck: done.lesson.crossCheck }));
       return { open: done.open };
+    },
+    // «Fehler melden» (Entscheid Guy, 24.12.2026): Fehlerprotokoll in settings/reports, an der Aussage nur Zeitpunkt und Art.
+    async getReports() { return cleanReports((await one("settings/reports"))?.items); },
+    changeReports(change) {
+      return inTurn("reports", async () => {
+        if (!ready) NO_DB();
+        const items = cleanReports(change(await this.getReports()));
+        await db.doc("settings/reports").set(clone({ items })); return items;
+      });
+    },
+    // Aussagen einer Lektion ändern; direkt vor dem Schreiben nochmals lesen wie applyCrossCheck. fn(raw) → neue Schritte oder null. true = geschrieben
+    async editClaims(id, fn) {
+      if (!ready) NO_DB();
+      const raw = crossId(id) ? await one(`lessons/${id}`) : null, steps = raw && newRule(raw) ? fn(raw) : null;
+      if (!steps) return false;
+      const again = await one(`lessons/${id}`);
+      if (JSON.stringify([again?.steps, again?.editedAt]) !== JSON.stringify([raw.steps, raw.editedAt])) return false;
+      await db.doc(`lessons/${id}`).update(clone({ steps })); return true;
+    },
+    // Alle Schreiber der Aussagen einer Lektion nacheinander (inTurn): eine Meldung und ein Ergebnis überschreiben sich nicht (Prüfung PR 303, D-1)
+    // "sent" = gemeldet, "already" = war schon gemeldet, "changed" = die Aussage steht so nicht mehr in der Lektion
+    reportClaim(id, { step, text, kind, note } = {}) {
+      return inTurn(`claims:${id}`, async () => {
+        if (!ready) NO_DB();
+        const raw = crossId(id) ? await one(`lessons/${id}`) : null, pos = raw && newRule(raw) ? claimAt(raw, step, text) : null;
+        if (!pos) return "changed";
+        if (reportOf(pos.claim)) return "already";
+        const rep = makeReport({ id: newId(), lessonId: id, title: raw.title, claim: pos.claim, step: pos.step, kind, note, at: now().toISOString() });
+        if (!rep) return "changed";
+        await this.changeReports((list) => [...list, rep]);
+        const undo = () => this.changeReports((list) => list.filter((r) => r.id !== rep.id));
+        try {
+          const ok = await this.editClaims(id, (l) => { const p = claimAt(l, pos.step, text);
+            return p && !reportOf(p.claim) ? p.put({ ...p.claim, reported: { at: rep.at, kind: rep.kind } }) : null; });
+          if (!ok) { await undo(); return "changed"; }
+        } catch (e) { await undo().catch(() => {}); throw e; }
+        return "sent";
+      });
+    },
+    // Zuerst das Protokoll, dann die Aussage; scheitert diese, gilt die Meldung weiter (B-7). Gibt { urls } der Meldung zurück oder null.
+    withdrawReport(id, { step, text } = {}) {
+      return inTurn(`claims:${id}`, async () => {
+        const raw = crossId(id) ? await one(`lessons/${id}`) : null, pos = raw && claimAt(raw, step, text), rep = reportOf(pos?.claim);
+        if (!rep) return null;
+        const mine = (r) => r.lessonId === id && r.state === "open" && (r.at === rep.at || claimAt({ steps: [{ claims: [pos.claim] }] }, 0, r.text));
+        const old = (await this.getReports()).filter(mine), back = new Map(old.map((r) => [r.id, r]));
+        await this.changeReports((list) => list.map((r) => (mine(r) ? { ...r, state: "withdrawn", note: "" } : r)));
+        const undo = () => this.changeReports((list) => list.map((r) => back.get(r.id) ?? r));
+        try {
+          const ok = await this.editClaims(id, (l) => { const p = claimAt(l, step, text); if (!reportOf(p?.claim)) return null;
+            const { reported: _, ...rest } = p.claim; return p.put(rest); });
+          if (!ok) { await undo(); return null; }
+        } catch (e) { await undo().catch(() => {}); throw e; }
+        return { urls: old.flatMap((r) => r.urls) };
+      });
+    },
+    // Lektionen dem Protokoll angleichen (reports.js: followLog, mustReopen, orphans). Entschieden wird am frisch gelesenen Stand. Gibt die Kennungen zurück.
+    async healReports(lessons) {
+      const log = await this.getReports(), out = [];
+      const need = (l, list) => list.some((r) => mustReopen(r, l)) || orphans(l, list).length > 0 || !!followLog(l, list);
+      for (const l of lessons) if (newRule(l) && crossId(l.id) && need(l, log)) await inTurn(`claims:${l.id}`, async () => {
+        const raw = await one(`lessons/${l.id}`), fresh = await this.getReports(); if (!raw || !need({ ...raw, id: l.id }, fresh)) return;
+        const seen = { ...raw, id: l.id }, reopen = new Set(fresh.filter((r) => mustReopen(r, seen)).map((r) => r.id)), lost = orphans(seen, fresh)
+          .map((x) => makeReport({ id: newId(), lessonId: l.id, title: raw.title, claim: x.claim, step: x.step, kind: x.kind, note: "", at: x.at })).filter(Boolean);
+        const list = !reopen.size && !lost.length ? fresh : await this.changeReports((all) => [...all.map((r) => { if (!reopen.has(r.id)) return r;
+          const { doneAt: _, byLevel: __, ...rest } = r; return { ...rest, state: "open" }; }), ...lost]);
+        if (await this.editClaims(l.id, (x) => followLog({ ...x, id: l.id }, list))) out.push(l.id);
+      });
+      return out;
+    },
+    // Lektionen mit derselben Quelle wie eine offene Meldung: ihre geprüften Aussagen dazu vormerken (recheck), je Meldung einmal. Gibt die Kennungen zurück.
+    async spreadReports(lessons) {
+      const open = (await this.getReports()).filter((r) => r.state === "open" && !r.spread), out = new Set();
+      if (!open.length) return [];
+      for (const l of lessons) for (const r of open) {
+        if (l.id === r.lessonId || l.status !== "researched" || !newRule(l) || !sameSource(l, r.urls)) continue;
+        if (await inTurn(`claims:${l.id}`, () => this.editClaims(l.id, (raw) => sameSource(raw, r.urls)))) out.add(l.id);
+      }
+      const done = new Set(open.map((r) => r.id));
+      await this.changeReports((list) => list.map((r) => (done.has(r.id) ? { ...r, spread: true } : r)));
+      return [...out];
+    },
+    // Meldung zurückgenommen: die Vormerkung in den anderen Lektionen fällt weg, ausser eine andere offene Meldung nennt dieselbe Quelle
+    async unspreadReports(lessons, urls) {
+      const keep = (await this.getReports()).filter((r) => r.state === "open").flatMap((r) => r.urls), out = [];
+      for (const l of lessons) if (dropSpread(l, urls, keep)
+        && (await inTurn(`claims:${l.id}`, () => this.editClaims(l.id, (raw) => dropSpread(raw, urls, keep))))) out.push(l.id);
+      return out;
     },
     // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
     async getRoutes() { return cleanRoutes((await one("settings/routes"))?.routes); },

@@ -185,9 +185,9 @@ test("D-5/B-3/B-11: Vorwissens-Fragen kosten je geöffneter Lektion einen Aufruf
 
 test("S-10/B-13: Wochenblick bei gemeinsamem Lernstand nur mit Hinweis; Überschriftenebene wählbar; Inhalte mit translate=no", () => {
   const win = makeDom("<!DOCTYPE html><body></body>"), h = mkH(win.document);
-  const week = { days: 2, cards: 5, sure: ["DNS"], ask: { q: "Was ist DNS?", a: "Namensdienst", lang: "de" } };
+  const week = { days: 2, cards: 5, sure: ["DNS"], ask: { topic: "Namen finden", lesson: "DNS", topicLang: "de", q: "Was ist DNS?", a: "Namensdienst", lang: "de", aLang: "de" } };
   const shared = weekBox(h, week, { shared: true });
-  assert.match(shared.textContent, /eigenen Lernstand des Kindes/); assert.doesNotMatch(shared.textContent, /geübt|Frag doch/);
+  assert.match(shared.textContent, /eigenen Lernstand des Kindes/); assert.doesNotMatch(shared.textContent, /geübt|Lass dir/);
   const own = weekBox(h, week, { level: 3 });
   assert.equal(own.querySelector("h3").id, "pico-week-h"); assert.equal(weekBox(h, week).querySelector("h4").textContent, "Diese Woche");
   assert.equal(own.querySelector(".week-ask [lang]").getAttribute("translate"), "no");

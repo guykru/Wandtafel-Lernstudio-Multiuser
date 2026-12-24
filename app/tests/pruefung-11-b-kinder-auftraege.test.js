@@ -53,7 +53,7 @@ test("B-2: jeder Prompt-Bauer in src/ ist eingeordnet (Regel für Kinder oder be
   assert.deepEqual(Object.fromEntries([...found].sort()), Object.fromEntries(Object.entries(known).sort()), "neuer oder umbenannter Prompt-Bauer: in KIDS, INNER oder EXEMPT einordnen");
   for (const [name, f] of Object.entries(INNER)) {
     const src = read(f), at = src.indexOf(`function ${name}(`), body = src.slice(at, src.indexOf("\n}\n", at));
-    assert.match(body, /profileBlock\(profile\)/, name);
+    assert.match(body, /profileBlock\(profile[,)]/, name);
   }
 });
 

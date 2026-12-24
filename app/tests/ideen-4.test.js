@@ -147,6 +147,7 @@ test("Wochenblick: Tage, Karten, neu Sicheres und eine Gesprächsfrage aus Gewus
   const w = weekView([l], progress, today);
   assert.equal(w.days, 2); assert.equal(w.cards, 2); assert.deepEqual(w.sure, ["Wasser und Eis"]);
   assert.equal(w.ask.q, "Warum schwimmt Eis?", "nur Gewusstes wird zur Gesprächsfrage");
+  assert.equal(w.ask.topic, "Wasser und Eis"); assert.equal(w.ask.lesson, "Wasser und Eis");
   assert.deepEqual(weekView([l], {}, today), { days: 0, cards: 0, sure: [], ask: null });
 });
 

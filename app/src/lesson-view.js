@@ -42,7 +42,7 @@ export function showLesson(ctx) {
 
   const sourcesNow = () => sourcesPart(h, lesson.sources, { lesson, cloud: lesson.cloud, asOf: lesson.checkedAt || lesson.asOf, steps: (cur.draft?.original ?? lesson).steps, sourceType: lesson.sourceType, contested: lesson.contested, excluded: lesson.excluded, label: (i) => stepLabel(lesson, cur.draft && i >= cur.draft.at ? i + cur.draft.n : i) }); const sourcesBox = sourcesNow(); // "supports" zählt gespeicherte Schritte
   const own = lesson.sourceType === "document";
-  const claims = claimsFor(h, cur, lesson, { stepLabel, originalIndex, now }), showSec = (i) => { sec.show(i); claims.show(i); }; // Aussagen je Schritt
+  const claims = claimsFor(h, cur, lesson, { stepLabel, originalIndex, now, state, store }), showSec = (i) => { sec.show(i); claims.show(i); };
   // Kopf als Abzeichen (lesson-head.js); der Umfang ist vorhersehbar vorab genannt, nur in der klaren Version
   const pills = headPills(ctx, lesson, { quick, own: own || lesson.sourceType === "website" }), plan = pills.plan, showPlan = pills.showPlan;
   // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
@@ -58,7 +58,7 @@ export function showLesson(ctx) {
   plan.hidden = !clearMode(); cur.updateResearch = () => { updateResearch(); sec.update(); };
   cur.crossFresh = crossLive({ h, view, lesson, sources: sourcesNow, show: () => claims.show(cur.player?.position?.().index ?? 0) }); // Gegenprüfung
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };
-  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.askBusy?.() && !ink.active() && /* laufende Frage dieser Ansicht, Lernhilfe in Arbeit, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.draft && !claims.busy() && !cur.aidBusy?.() && !cur.askBusy?.() && !ink.active() && /* laufende Frage, Lernhilfe, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
