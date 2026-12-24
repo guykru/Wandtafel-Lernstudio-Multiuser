@@ -488,3 +488,17 @@ test("Paket offene Punkte, Punkt 6: «Ablauf abspielen» während eines angehalt
   player.play(); await tick(); await release();
   assert.deepEqual(steps.slice(0, 2), [0, 1], "danach geht es normal weiter");
 });
+test("Hinweis «nicht belegt» am Schritt: steht unter dem Text, wird nie vorgelesen (Guy, 24.12.2026); auch in der geteilten Datei", async () => {
+  const { shareHtml } = await import("../src/share.js"), WARN = "Hinweis: Eine Aussage in diesem Schritt trägt ihre Quelle laut Gegenprüfung nicht.";
+  const { lesson } = validateLesson(sampleLesson()), win = makeDom(), svg = makeSvg(win), mk = () => win.document.createElement("div");
+  const warned = { ...lesson, steps: lesson.steps.map((s, i) => (i ? s : { ...s, warn: WARN, warnLang: "de" })) }, said = [], textEl = mk();
+  const voice = { speak: async (lines, { onLine }) => { lines.forEach((l, i) => { said.push(l.text); onLine?.(i); }); return "done"; }, stop() {}, mode: () => "system" };
+  const player = createPlayer({ lesson: warned, svg, textEl, demoEl: mk(), imageEl: mk(), imageUrl: (id) => id, voice, autoPlay: false, wait: noWait,
+    onStep() {}, onSeen() {}, onState() {} });
+  player.go(0); await tick();
+  assert.deepEqual(said, lesson.steps[0].lines.map((l) => l.text));
+  assert.equal(textEl.lastElementChild.textContent, WARN); assert.ok(textEl.lastElementChild.classList.contains("step-warn"));
+  const doc = makeDom(shareHtml({ lesson: warned })).document, sec = doc.querySelector(".sx-step");
+  assert.equal(sec.querySelector(".sx-warn").textContent, WARN);
+  assert.equal(sec.querySelectorAll(".sx-text p").length, lesson.steps[0].lines.length, "der Player der Datei liest nur .sx-text");
+});

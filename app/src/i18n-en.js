@@ -1048,6 +1048,7 @@ export const EN = new Map([
 ["Recherchiert · Gegenprüfung läuft", "Researched · cross-check running"],
 ["Recherchiert · nicht gegengeprüft", "Researched · not cross-checked"],
 ["Prüfung läuft", "checking"], ["nicht geprüft", "not checked"],
+["Recherchiert · {n} nicht belegt", "Researched · {n} not supported"],
 ["Recherchiert · {n} von {m} geprüft", "Researched · {n} of {m} checked"],
 ["· Belegstelle aus der Recherche, von der Gegenprüfung nicht bestätigt", "· quote from the research, not confirmed by the cross-check"],
 ["Probleme und Praxis prüfen:", "Check issues and practice:"]
@@ -1437,6 +1438,10 @@ export const EN = new Map([
 ["der Hinweis «noch nicht erwiesen» fehlt im Satz", "the sentence lacks the note “not yet proven”"],
 ["nicht an der Quelle gegengeprüft", "not cross-checked at the source"],
 ["eine gleich gute Quelle widerspricht", "an equally good source disagrees"],
+["Eine andere Quelle nennt etwas anderes, sie wiegt aber weniger", "Another source says something different, but it carries less weight"],
+["eine bessere Quelle sagt etwas anderes", "a better source says something different"],
+["· an der Seite gefunden, aber von einer besseren Quelle übertroffen", "· found on the page, but outranked by a better source"],
+["Eine andere Quelle nennt etwas anderes", "Another source says something different"],
 ["nicht belegt", "not supported"],
 ["in Prüfung", "being checked"],
 ["wird an der Quelle gegengeprüft", "being cross-checked at the source"],
@@ -1958,6 +1963,8 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 ["^(.+) – recherchiert · Gegenprüfung läuft$", "$1 – researched · cross-check in progress"],
 ["^(.+) – recherchiert · nicht gegengeprüft$", "$1 – researched · not cross-checked"],
 ["^(.+) – recherchiert · (\\d+) von (\\d+) geprüft$", "$1 – researched · $2 of $3 checked"],
+["^(.+) – recherchiert · (\\d+) nicht belegt$", "$1 – researched · $2 not supported"],
+["^Recherchiert · (\\d+) nicht belegt$", "Researched · $1 not supported"],
 ["^Recherchiert · (\\d+) von (\\d+) geprüft$", "Researched · $1 of $2 checked"], ["^(\\d+)/(\\d+) geprüft$", "$1/$2 checked"],
 [
 "^(.+) – recherchiert$",
@@ -2169,7 +2176,9 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^(\\d+) eine Quelle$", "$1 single source"], ["^(\\d+) noch nicht erwiesen$", "$1 not yet proven"],
   ["^(\\d+) von (\\d+) Aussagen belegt$", "$1 of $2 claims supported"], ["^Aussagen in Schritt (.+):$", "Claims in step $1:"],
   ["^Mit einer Aussage aus nur einer Quelle: Schritt (.+)$", "With a claim from only one source: step $1"],
-  ["^Ohne geprüfte Aussage: Schritt (.+)$", "Without a checked claim: step $1"],
+  ["^Mit nicht belegter Aussage: Schritt (.+)$", "With an unsupported claim: step $1"], ["^Ohne Aussage: Schritt (.+)$", "Without a claim: step $1"],
+  ["^(\\d+) bestätigte Aussagen? z(?:ählt|ählen) als nicht belegt, weil «noch nicht erwiesen» im Satz fehlt\\.$",
+    "$1 confirmed claim(s) count as not supported because “not yet proven” is missing from the sentence."],
   ["^Gegenprüfung (\\d{2}\\.\\d{2}\\.\\d{4}):$", "Cross-check $1:"],
   // Sätze einzeln: lookup setzt «Satz. Satz.» aus den Teilen zusammen
   ["^(\\d+) von (\\d+) Aussagen? an der Quelle bestätigt\\.$", "$1 of $2 claims confirmed at the source."],

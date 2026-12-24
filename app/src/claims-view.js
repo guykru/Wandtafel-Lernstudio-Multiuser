@@ -12,6 +12,7 @@ const WHY = { review: "gesicherter Stand: Übersichtsarbeit", primary: "Primärq
   contradicted: "eine gleich gute Quelle widerspricht",
   // Gegenprüfung (Prüfung PR 285, B3/B5): Urteil sichtbar an der Aussage; der Text der Lektion bleibt, wie er ist
   tooStrong: "die Quelle trägt die Aussage so nicht", crossFail: "an der Quelle nicht gefunden",
+  outranked: "eine bessere Quelle sagt etwas anderes",
   unreachable: "Quelle nicht erreichbar, neuer Versuch folgt", noTask: "Gegenprüfung nicht eingerichtet (Einstellungen)",
   // Ehrlicher Zustand (Prüfung PR 287, W5)
   noStart: "Gegenprüfung startet nicht (Einstellungen → Gegenprüfung)", gaveUp: "nach 3 Versuchen nicht geprüft; «Jetzt prüfen» in den Einstellungen" };
@@ -19,6 +20,7 @@ const fmt = (d) => { const [y, m, t] = String(d).split("-"); return `${t}.${m}.$
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
 
 // Probe 24.12.2026: eine nicht bestätigte Aussage zeigt nie «gegengeprüft am» (die Belegstelle stammt dann aus der Recherche)
+const HELD_LESS = " · an der Seite gefunden, aber von einer besseren Quelle übertroffen";
 export const NOT_HELD = " · Belegstelle aus der Recherche, von der Gegenprüfung nicht bestätigt";
 export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = {}) {
   const el = h("details", { class: "claims", hidden: "" });
@@ -30,7 +32,15 @@ export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = 
     return h("div", { class: "claim-quote" }, h("p", { translate: "no", text: `«${c.quote}»` }),
       h("p", { class: "claim-from meta" }, h("span", { translate: "no", text: `${s.title || hostOf(s.url)} (${hostOf(s.url)})` }),
         h("span", { text: done && claim.checked ? ` · Wortlaut an der Seite gegengeprüft am ${fmt(claim.checked)}`
-          : done && claim.crossAt ? NOT_HELD : " · nicht gegengeprüft" }))); };
+          : done && claim.outranked ? HELD_LESS : done && claim.crossAt ? NOT_HELD : " · nicht gegengeprüft" }))); };
+  // Quelle, die laut Gegenprüfung etwas anderes sagt: immer sichtbar, auch wenn sie als schwächere nichts ändert (24.12.2026)
+  const differs = (claim) => { const list = (claim.differs ?? []).filter((d) => byUrl.has(d.url)); if (!list.length) return null;
+    const down = claim.cross === "weak" || claim.cross === "notfound" || claim.contradicted === true;
+    return h("div", { class: "claim-differs" }, h("p", { class: "claim-why meta" },
+      h("span", { text: down
+        ? "Eine andere Quelle nennt etwas anderes" : "Eine andere Quelle nennt etwas anderes, sie wiegt aber weniger" })),
+    ...list.map((d) => h("div", { class: "claim-quote" }, d.quote ? h("p", { translate: "no", text: `«${d.quote}»` }) : null,
+      h("p", { class: "claim-from meta" }, h("span", { translate: "no", text: `${byUrl.get(d.url).title || hostOf(d.url)} (${hostOf(d.url)})` }))))); };
   function step(i) {
     const st = lesson?.steps?.[i];
     if (!on || !st || st.image) { el.hidden = true; return; }
@@ -49,6 +59,7 @@ export function claimsPart(h, lesson, { label = (i) => String(i + 1), today } = 
         h("p", { class: "claim-why meta" }, h("span", { class: `lv-${cls}`, text: w }), h("span", { text: " · " }), h("span", { text: WHY[r.why] ?? "" }),
           r.level === "ok" && staleCheck(c, { cloud: lesson.cloud === true, ...(today ? { today } : {}) })
             ? h("span", { class: "claim-stale", text: ` · Stand vom ${fmt(c.checked)}` }) : null),
+        differs(c),
         quotes.length ? h("details", { class: "claim-src" }, h("summary", { text: quotes.length === 1 ? "Belegstelle" : "Belegstellen" }), ...quotes)
           : null)); });
     if (lesson.contested === true) line.append(h("span", { class: "claim-contested", text: " · Thema umstritten" })); // B9

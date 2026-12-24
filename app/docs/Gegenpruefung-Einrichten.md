@@ -50,5 +50,5 @@ Gut zu wissen: Wer doch eine Sicherung einliest, löst danach eine neue Gegenpr�
 ## D. Im Probelauf ansehen (neu, ohne Mockup gebaut)
 
 - Karteikarten zu einer nicht belegten Aussage sind pausiert; in «Karteikarten» steht oben, wie viele und warum. Unsicher zugeordnete Karten tragen einen Hinweis. Die Zuordnung ist eine Näherung über gleiche Wörter: Eine Karte mit anderen Worten (z. B. «Wie viel Prozent? / 40») bleibt ohne Hinweis.
-- Am Ende eines Schritts mit nicht belegter Aussage steht ein Hinweis-Satz, der auch vorgelesen wird.
+- Am Ende eines Schritts mit nicht belegter Aussage steht ein Hinweis-Satz zum Lesen; vorgelesen wird er nicht (Entscheid Guy, 24.12.2026).
 - Gefällt dir das Aussehen nicht, sag es: es lässt sich ändern oder abschalten.

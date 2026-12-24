@@ -3,8 +3,11 @@
 // Der Task liest nur diesen Eintrag und schreibt sein Urteil je Aussage in "result". Die App trägt es selbst ein: nur wenn Aussage und
 // Adresse noch dieselben sind (Fingerabdruck), nur in die Prüffelder, und Einstufungen nur nach unten. Der Text der Lektion bleibt unverändert.
 import { MAX_QUOTE, MAX_CLAIM, MAX_CLAIMS, MAX_CITES, CROSS_MARKS, clean } from "./claims.js";
+import { proves } from "./schema.js";
+import { outranked } from "./crosscheck-rank.js";
 
 export const MAX_TRIES = 3; // so oft wird eine nicht erreichbare Quelle oder ein ungültiges Ergebnis erneut versucht
+const MIN_QUOTE = 12;
 const VERDICTS = ["confirmed", "weak", "notfound", "unreachable"];
 // Erlaubte Herabstufung je Art (Prüfung PR 287, K3): Rangfolge Übersichtsarbeit > ohne Art > Einzelstudie > Preprint; nie hinauf, nie auf «ohne»,
 // wenn die Quelle Einzelstudie oder Preprint ist (ohne Art zählt eine Quelle voll für zwei unabhängige Quellen)
@@ -46,9 +49,24 @@ export function crossItems(lesson) {
     }));
   return out;
 }
+// Alle Quellen der Lektion, die als Beleg zählen (Entscheid Guy, 24.12.2026): Der Task darf eine davon als weitere Belegstelle nennen, sonst keine.
+const MAX_SOURCES = 25, MAX_EXTRA = 2, MAX_DIFFERS = 5;
+// proves prüft auch die Sperrliste
+const pool = (lesson) => arr(lesson?.sources).filter((s) => proves(s, lesson) && s.check !== true && /^https:\/\//.test(s.url ?? ""));
+export const crossSources = (lesson) => pool(lesson).slice(0, MAX_SOURCES).map((s) => ({ url: bare(s.url).slice(0, 2000), grade: s.grade ?? "" }));
+// Fast gleicher Wortlaut (ab 90 % der Wörter des kürzeren Textes): übernommener Text ist keine zweite Quelle
+const wordsOf = (t) => new Set(t.toLowerCase().normalize("NFKC").split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+const sameText = (a, b) => { const [x, y] = [wordsOf(a), wordsOf(b)].sort((p, q) => p.size - q.size);
+  return x.size > 0 && [...x].filter((w) => y.has(w)).length / x.size >= 0.9; };
+// Zahlen eines Textes, unabhängig von der Schreibweise: 1'500 = 1,500 = 1.500 und 4,5 = 4.5; Ziffern in Namen (CO2) zählen nicht
+const numbersOf = (t) => [...String(t).matchAll(/(?<![\p{L}\d])\d+(?:[.,'’\u00a0\u202f]\d+)*/gu)].map(([n]) =>
+  (/^[1-9]\d{0,2}(?:[.,'’\u00a0\u202f]\d{3})+$/.test(n) ? Number(n.replace(/\D/g, "")) : Number.parseFloat(n.replace(",", "."))));
+// Jede Zahl der Aussage muss in der weiteren Belegstelle stehen; im Zweifel zählt sie nicht
+const sameNumbers = (claim, quote) => { const have = new Set(numbersOf(quote)); return numbersOf(claim).every((n) => have.has(n)); };
 // Ergebnis des Tasks bereinigen: nur bekannte Urteile zu Aussagen, die im Eintrag standen, eigene Belegstelle höchstens 400 Zeichen.
 // Falsche Typen verwerfen das Element (Kl. 2): «contradicted: "true"» ist kein Nein.
-export function cleanResult(raw, items) {
+// more: Adressen der übrigen Quellen der Lektion; daraus nur gelesene mit eigener Belegstelle, getrennt in "extra"
+export function cleanResult(raw, items, more = new Set()) {
   if (!isObj(raw) || !day(raw.at)) return null;
   const want = new Map(arr(items).map((it) => [`${it.step}:${it.k}`, it])), seen = new Set(), out = [];
   const flag = (v) => v === undefined || typeof v === "boolean";
@@ -59,28 +77,41 @@ export function cleanResult(raw, items) {
     const cites = arr(r.cites).filter((x) => isObj(x) && urls.has(x.url)).slice(0, MAX_CITES)
       .map((x) => (x.unread === true ? { url: x.url, quote: "", firm: false, unread: true } // nicht gelesen: zählt nie (Prüfung PR 289, W1)
         : { url: x.url, quote: text(x.quote, MAX_QUOTE), firm: x.firm === true, ...(typeof x.grade === "string" ? { grade: x.grade } : {}) }));
+    const extra = arr(r.cites).slice(0, 20).filter((x) => isObj(x) && !urls.has(x.url) && more.has(x.url) && x.unread !== true)
+      .map((x) => ({ url: x.url, quote: text(x.quote, MAX_QUOTE), ...(typeof x.grade === "string" ? { grade: x.grade } : {}) }))
+      .filter((x, i, all) => x.quote.length >= MIN_QUOTE && all.findIndex((y) => y.url === x.url) === i).slice(0, MAX_EXTRA);
+    // Seiten, die etwas anderes sagen (Rang: crosscheck-rank.js); eine Seite, die zugleich stützen und abweichen soll, macht das Urteil zum Nein
+    const differs = arr(r.differs).slice(0, 20).filter((x) => isObj(x) && (urls.has(x.url) || more.has(x.url)))
+      .map((x) => ({ url: x.url, quote: text(x.quote, MAX_QUOTE) })).filter((x, i, all) => all.findIndex((y) => y.url === x.url) === i).slice(0, MAX_DIFFERS);
+    const both = differs.some((d) => [...cites, ...extra].some((x) => x.url === d.url && x.quote));
     // Eine Seite blieb ungelesen und keine gelesene trägt die Aussage: kein Urteil, sondern neuer Versuch (Probe 24.12.2026: das PDF, das sie trägt, fehlte)
     // Ein ausdrücklicher Widerspruch einer gelesenen Seite bleibt ein Nein
-    const verdict = r.verdict !== "confirmed" && r.contradicted !== true && cites.some((x) => x.unread) ? "unreachable" : r.verdict;
-    out.push({ step: it.step, k: it.k, verdict, cites, tentative: r.tentative === true, contradicted: r.contradicted === true });
+    const verdict = both && r.verdict === "confirmed" ? "weak"
+      : r.verdict !== "confirmed" && r.contradicted !== true && cites.some((x) => x.unread) ? "unreachable" : r.verdict;
+    out.push({ step: it.step, k: it.k, verdict, cites, tentative: r.tentative === true, contradicted: r.contradicted === true,
+      ...(extra.length ? { extra } : {}), ...(differs.length ? { differs } : {}) });
   }
   return { at: raw.at, items: out };
 }
-const MIN_QUOTE = 12;
 // Ergebnis eintragen. today: heute (UTC, JJJJ-MM-TT, wie der Task). Gibt { lesson, open } zurück: die neue Fassung (nur Prüffelder geändert) und wie viele
 // Aussagen weiter ohne Urteil sind. null, wenn die Lektion sich geändert hat (neu vormerken);
 // { invalid: true }, wenn das Ergebnis nicht gilt (zählt als Versuch, W1).
 export function applyResult(lesson, entry, today) {
   if (!isObj(lesson) || !isObj(entry) || entry.print !== claimsPrint(lesson)) return null;
-  const res = cleanResult(entry.result, entry.items), from = [lesson.asOf, String(entry.createdAt ?? "").slice(0, 10)].filter(day).sort().pop() ?? "";
+  // weitere Quellen: nur solche, die im Eintrag standen und noch in der Lektion stehen
+  const given = new Set(arr(entry.sources).map((s) => s?.url)), more = new Set(crossSources(lesson).map((s) => s.url).filter((u) => given.has(u)));
+  const last = (entry.tries ?? 0) >= MAX_TRIES - 1, res = cleanResult(entry.result, entry.items, more);
+  const from = [lesson.asOf, String(entry.createdAt ?? "").slice(0, 10)].filter(day).sort().pop() ?? "";
   // Prüfdatum zwischen Stand der Recherche bzw. Vormerken und heute (A2, W3); das Ergebnis nennt den Fingerabdruck des Eintrags (W4)
   if (!res || res.at > today || (from && res.at < from) || entry.result.print !== entry.print) return { invalid: true };
   const byKey = new Map(res.items.map((r) => [`${r.step}:${r.k}`, r]));
   const sources = arr(lesson.sources).map((s) => (isObj(s) ? { ...s } : s)), srcOf = new Map(sources.filter(isObj).map((s) => [s.url, s]));
+  const counts = new Set(pool(lesson).map((s) => s.url));
+  const real = new Map(pool(lesson).map((s) => [bare(s.url), s.url])); // Adresse des Eintrags → Adresse der Quelle
   const steps = arr(lesson.steps).map((st, step) => (isObj(st) && arr(st.claims).length ? { ...st, claims: st.claims.map((c, k) => {
     const r = isObj(c) && byKey.get(`${step}:${k}`); if (!r) return c;
-    const { checked: _, cross: __, weakened: ___, crossAt: ____, ...base } = c, next = { ...base };
-    const got = new Map(r.cites.map((x) => [x.url, x])), yes = r.verdict === "confirmed";
+    const { checked: _, cross: __, weakened: ___, crossAt: ____, differs: _____, outranked: ______, ...base } = c, next = { ...base };
+    const got = new Map(r.cites.map((x) => [x.url, x])), yes = r.verdict === "confirmed", added = [];
     // Urteil je Adresse (K1): bei «bestätigt» zählt eine Adresse nur mit eigener Belegstelle des Tasks; sonst fällt die Stelle der Recherche weg
     // (zählt auch für älteren Code nicht mehr). «firm» bleibt nur, wenn der Task es für genau diese Adresse bestätigt. Einstufung nur nach unten (B8, K3).
     let mine = 0;
@@ -92,10 +123,30 @@ export function applyResult(lesson, entry, today) {
       const own = !!g && g.quote.length >= MIN_QUOTE; if (yes && own) mine++;
       if (r.verdict === "unreachable") return x;
       return { url: x.url, quote: yes ? (own ? g.quote : "") : x.quote, ...(x.firm === true && g?.firm === true ? { firm: true } : {}) }; });
+    // Weitere Quellen der Lektion, die die Aussage wörtlich tragen: nur bei «bestätigt», nie "firm" (die Einstufung hat die Recherche nicht vergeben),
+    // kein Preprint, nichts, was der Task als Einzelstudie oder Preprint herabstuft, und nicht fast derselbe Wortlaut. Die Einstufung der Quelle selbst
+    // bleibt (Prüfung PR 299, W2). Nur ergänzend zu einer Adresse der Recherche (W1). Blieb diese ungelesen, zuerst neu versuchen (W5).
+    const wait = !mine && r.cites.some((x) => x.unread) && !last;
+    if (yes && r.cites.length && next.cites.length && !wait) for (const g of r.extra ?? []) {
+      const url = real.get(g.url), s = srcOf.get(url); if (!s || next.cites.some((x) => x?.url === url)) continue;
+      if (s.grade === "preprint" || (g.grade && DOWN[s.grade ?? ""]?.includes(g.grade)) || !sameNumbers(c.text, g.quote)
+        || next.cites.some((x) => x?.quote && sameText(x.quote, g.quote))) continue;
+      if (next.cites.length >= MAX_CITES) { const at = next.cites.findIndex((x) => !x?.quote); if (at < 0) break; next.cites.splice(at, 1); }
+      next.cites.push({ url, quote: g.quote }); mine++; added.push(s);
+    }
     if (r.tentative) next.tentative = true;
     if (r.contradicted) next.contradicted = true;
     // «bestätigt» ohne eine einzige eigene Belegstelle ist kein Urteil (K1): wie «nicht erreichbar»
     if (r.verdict === "unreachable" || (yes && !mine)) { next.cites = yes ? c.cites : next.cites; next.cross = "unreachable"; return next; }
+    // Abweichende Quellen: gleich gute oder bessere stufen herab, schwächere bleiben nur sichtbar
+    const other = (r.differs ?? []).map((d) => ({ ...d, url: real.get(d.url) })).filter((d) => srcOf.has(d.url));
+    if (other.length) next.differs = other;
+    const down = yes ? outranked(next.cites.filter((x) => x?.quote && counts.has(x.url)).map((x) => ({ s: srcOf.get(x.url), firm: x.firm === true })),
+      other.map((d) => srcOf.get(d.url)), lesson.contested === true) : "";
+    if (down === "contradicted") next.contradicted = true;
+    if (down === "weak") return { ...next, outranked: true, cross: "weak", crossAt: res.at, weakened: true };
+    for (const s of added) { const nums = arr(s.supports); if (nums.includes(step + 1)) continue;
+      s.supports = [...nums.filter(Number.isInteger), step + 1].sort((a, b) => a - b).concat(nums.filter((x) => !Number.isInteger(x))); }
     // «nicht belegt» setzt kein «checked» (K4): älterer Code ohne das Feld cross zeigte sonst «bestätigt»; er zeigt jetzt «in Prüfung»
     if (yes) next.checked = res.at; else { next.cross = r.verdict; next.crossAt = res.at; if (r.verdict === "weak") next.weakened = true; }
     return next; }) } : st));

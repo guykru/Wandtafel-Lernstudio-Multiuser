@@ -6,7 +6,7 @@ import { stepLabel, mainCount } from "./branch-view.js";
 import { isProof } from "./schema.js";
 import { hostOf } from "./lesson-links.js";
 import { cleanQuiz } from "./extras.js";
-import { needsCheck } from "./crosscheck-run.js"; import { judgedCount, claimCount } from "./cross-live.js";
+import { needsCheck } from "./crosscheck-run.js"; import { judgedCount, claimCount, openCount } from "./cross-live.js";
 
 export const SHARE_FORMAT = "wandtafel-lektion", SHARE_VERSION = 1;
 const IMAGE_DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -70,6 +70,7 @@ export const DEFAULT_LABELS = { shared: "Geteilte Lektion", offline: "Läuft ohn
   cards: "Fragen zum Aufdecken", terms: "Begriffe", sources: "Quellen", notes: "Notizen", asOf: "Stand", sharedAt: "Geteilt am", made: "Erstellt mit Wandtafel Lernstudio",
   appOnly: "Karteikarten mit Wiederholungsplan und Lernstand gibt es nur in der App.", imageLeft: "Bild weggelassen", board: "Tafelbild", steps: "Schritte",
   unchecked: "Recherchiert · nicht gegengeprüft", partly: "Recherchiert · {n} von {m} geprüft",
+  unproven: "Recherchiert · {n} nicht belegt",
   researched: "Recherchiert", own: "Eigene Unterlage", web: "Aus Website (ungeprüft)", quick: "Schnellversion", sourcesN: "Quellen" };
 const dateFor = (iso, lang) => (lang === "en" && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : dateOf(iso)); // Englisch: 2026-12-09 statt 9.12.2026
 
@@ -78,7 +79,8 @@ function badgeOf(lesson, L, nSources) {
   if (lesson?.sourceType === "website") return L.web;
   if (lesson?.status === "researched") { // offene Aussagen: die Datei sagt es (Entscheid Guy, 24.12.2026)
     const done = judgedCount(lesson), part = () => L.partly.replace("{n}", done).replace("{m}", claimCount(lesson));
-    const word = !needsCheck(lesson) ? L.researched : done ? part() : L.unchecked;
+    const bad = openCount(lesson);
+    const word = !needsCheck(lesson) ? (bad ? L.unproven.replace("{n}", bad) : L.researched) : done ? part() : L.unchecked;
     return nSources ? `${word} · ${L.sourcesN}: ${nSources}` : word;
   }
   return L.quick;
@@ -117,7 +119,8 @@ export function shareHtml({ lesson, extras = null, cards: cardList, svgs = [], t
     } else if (svgs[i]) pic = String(svgs[i]);
     out.push(`<section class="sx-step" data-step="${i}"><h2 class="sx-h" lang="${contentLang}" translate="no">${esc(stepLabel(lesson, i))} ${esc(str(s?.title))}</h2>`,
       pic ? (s?.image ? `<div class="boardwrap sx-picture">${pic}</div>` : `<div class="boardwrap" role="img" tabindex="0" aria-label="${esc(L.board)}: ${esc(str(s?.title))}">${pic}</div>`) : "", // Bild: Alt-Text zählt, nicht «Tafelbild»
-      `<div class="sx-text">${(s?.lines ?? []).map((l) => `<p lang="${esc(lang2(l?.language) || contentLang)}" translate="no">${esc(str(l?.text))}</p>`).join("")}</div></section>`);
+      `<div class="sx-text">${(s?.lines ?? []).map((l) => `<p lang="${esc(lang2(l?.language) || contentLang)}" translate="no">${esc(str(l?.text))}</p>`).join("")}</div>`,
+      s?.warn ? `<p class="meta sx-warn" lang="${esc(lang2(s.warnLang) || contentLang)}">${esc(str(s.warn))}</p>` : "", "</section>"); // nur zum Lesen
   });
   out.push("</div>");
   if (quiz.length) {

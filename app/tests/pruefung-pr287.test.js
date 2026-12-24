@@ -241,7 +241,7 @@ test("K6: «Aktualisieren» einer alten Lektion sichert vorher die heutige Fassu
   assert.ok($2('[data-act="whole-back"]'));
 });
 
-test("W7: Karten zu nicht Belegtem pausieren (Lernstand bleibt), unsichere bekommen einen Hinweis; gesprochener Hinweis am Schritt", async () => {
+test("W7: Karten zu nicht Belegtem pausieren (Lernstand bleibt), unsichere bekommen einen Hinweis; Hinweis am Schritt nur zum Lesen", async () => {
   const { pauseCards, warnedLesson, refutedClaims, DOUBT_TEXT } = await import("../src/refuted.js");
   const { renderSelftest } = await import("../src/selftest.js");
   const l = base((s) => [{ text: "Kaffee senkt das Demenzrisiko um dreissig Prozent.", cites: [{ url: REVIEW.url, quote: "Stelle" }], cross: "notfound", crossAt: D }],
@@ -256,9 +256,9 @@ test("W7: Karten zu nicht Belegtem pausieren (Lernstand bleibt), unsichere bekom
   const tr = { ...v, language: "en", claimsLang: "de" };
   assert.ok(pauseCards(cards, tr).kept.every((c) => c.doubt === true), "übersetzt: kein Wortvergleich möglich, alle mit Hinweis");
   const w = warnedLesson(v);
-  assert.match(w.steps[0].lines.at(-1).text, /trägt ihre Quelle laut Gegenprüfung nicht/);
-  assert.equal(w.steps[0].lines.length, v.steps[0].lines.length + 1); assert.equal(v.steps[0].lines.at(-1).warn, undefined, "gespeicherte Lektion unverändert");
-  assert.match(warnedLesson({ ...v, language: "en" }).steps[0].lines.at(-1).text, /does not support/);
+  assert.match(w.steps[0].warn, /trägt ihre Quelle laut Gegenprüfung nicht/);
+  assert.deepEqual(w.steps[0].lines, v.steps[0].lines, "nie eine gesprochene Zeile (Guy, 24.12.2026)"); assert.equal(v.steps[0].warn, undefined, "gespeicherte Lektion unverändert");
+  assert.match(warnedLesson({ ...v, language: "en" }).steps[0].warn, /does not support/);
   const fine = validateLesson(plain()).lesson; assert.equal(warnedLesson(fine), fine, "ohne nicht Belegtes unverändert");
   const { doc } = mk(), el = doc.createElement("div"); renderSelftest(el, [{ ...cards[1], doubt: true }], { picks: [0] });
   assert.match(el.textContent, new RegExp(DOUBT_TEXT.slice(0, 40)));

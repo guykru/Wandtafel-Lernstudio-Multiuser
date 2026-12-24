@@ -64,6 +64,9 @@ export const cleanAuthors = (raw) => [...new Set((Array.isArray(raw) ? raw.slice
 // Urteil der Gegenprüfung an der Aussage (Prüfung PR 285, B2/B3): «weak» = die Seite trägt sie so nicht, «notfound» = Stelle fehlt oder widerspricht,
 // «unreachable» = Seite nicht gelesen (kein Urteil, neuer Versuch). Nur die App trägt es ein (crosscheck-apply.js).
 export const CROSS_MARKS = ["weak", "notfound", "unreachable"];
+// Quellen der Lektion, die laut Gegenprüfung etwas anderes sagen: nur Anzeige, die Folge steht schon in cross bzw. contradicted
+const cleanDiffers = (raw, urls) => { const list = (Array.isArray(raw) ? raw.slice(0, 5) : []).filter((x) => isObj(x) && urls.has(x.url))
+  .map((x) => ({ url: x.url, quote: clean(x.quote, MAX_QUOTE) })); return list.length ? { differs: list } : {}; };
 export function cleanClaims(raw, urls, max = MAX_CLAIMS) {
   const out = [];
   for (const c of Array.isArray(raw) ? raw.slice(0, 40) : []) {
@@ -80,7 +83,8 @@ export function cleanClaims(raw, urls, max = MAX_CLAIMS) {
       ...(c.weakened === true ? { weakened: true } : {}),
       ...(c.contradicted === true ? { contradicted: true } : {}),
       ...(CROSS_MARKS.includes(c.cross) ? { cross: c.cross } : {}),
-      ...(realDay(c.crossAt) && ["weak", "notfound"].includes(c.cross) ? { crossAt: c.crossAt } : {}) }); // Datum des Neins (K4)
+      ...(realDay(c.crossAt) && ["weak", "notfound"].includes(c.cross) ? { crossAt: c.crossAt } : {}), // Datum des Neins (K4)
+      ...(c.outranked === true && c.cross === "weak" ? { outranked: true } : {}), ...cleanDiffers(c.differs, urls) });
     if (out.length >= max) break;
   }
   return out;
@@ -94,7 +98,7 @@ export function cleanCrossCheck(raw) {
 
 // Gilt das Prüfdatum? Nur mit einer Gegenprüfung der Lektion, und nur zwischen Stand der Recherche und Datum der Gegenprüfung,
 // nie in der Zukunft (Prüfung PR 285, A2). cross: { at, asOf, today } aus claimOpts.
-const checkedOk = (claim, cross) => realDay(claim?.checked) && !!cross && realDay(cross.at) && claim.checked <= cross.at
+export const checkedOk = (claim, cross) => realDay(claim?.checked) && !!cross && realDay(cross.at) && claim.checked <= cross.at
   && (!realDay(cross.asOf) || claim.checked >= cross.asOf) && (!realDay(cross.today) || cross.at <= cross.today);
 // Optionen für claimLevel aus der Lektion: umstritten, Gegenprüfung, heute
 export const claimOpts = (lesson, today = new Date().toISOString().slice(0, 10)) => ({ contested: lesson?.contested === true,
@@ -138,7 +142,8 @@ export function claimLevel(claim, sources, opts = {}) {
   if (level === "new" && !HINT.test(lines === null ? text : hintPlace(text, String(lines)))) return { level: "open", why: "nohint" };
   // Getrennte Gegenprüfung jeder Aussage (Entscheid Guy 24.12.2026 00:05, Ziel 99 %): ohne gültiges Prüfdatum «in Prüfung», nie belegt.
   // Urteil der Gegenprüfung (B2/B3): die Seite trägt die Aussage nicht so → nicht belegt; nicht gelesen → weiter in Prüfung
-  if (claim?.cross === "weak" || claim?.cross === "notfound") return { level: "open", why: claim.cross === "weak" ? "tooStrong" : "crossFail" };
+  if (claim?.cross === "weak" || claim?.cross === "notfound") return { level: "open", 
+    why: claim.cross !== "weak" ? "crossFail" : claim.outranked === true ? "outranked" : "tooStrong" };
   if (!checkedOk(claim, cross)) return { level: "wait", why: waitWhy(claim, opts.state) };
   return { level, why };
 }
@@ -151,7 +156,8 @@ function waitWhy(claim, state) {
 // Prüffelder aus fremder Hand (Prüfung PR 287, W10): eine eingelesene Sicherung bringt kein «bestätigt» mit; die Gegenprüfung prüft neu.
 export const withoutChecks = (lesson) => (isObj(lesson) && Array.isArray(lesson.steps) ? (({ crossCheck: _, ...l }) => ({ ...l,
   steps: l.steps.map((st) => (isObj(st) && Array.isArray(st.claims) ? { ...st, claims: st.claims.map((c) => {
-    if (!isObj(c)) return c; const { checked: _a, cross: _b, crossAt: _c, weakened: _d, ...rest } = c; return rest; }) } : st)) }))(lesson) : lesson);
+    if (!isObj(c)) return c; const { checked: _a, cross: _b, crossAt: _c, weakened: _d, differs: _e, outranked: _f, ...rest } = c;
+    return rest; }) } : st)) }))(lesson) : lesson);
 export const LEVEL_ORDER = ["ok", "one", "new", "wait", "open"];
 // Summe je Stufe: { ok, one, new, wait, open }
 export function claimSummary(claims, sources, opts) {

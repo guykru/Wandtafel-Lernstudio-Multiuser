@@ -6,21 +6,27 @@ import { isTrustOn } from "./renew-policy.js";
 import { linkPanel } from "./lesson-head.js";
 import { judged } from "./crosscheck-apply.js";
 import { originalIndex } from "./branch-view.js";
+import { coverage } from "./schema.js";
 
 export const CROSS_BUSY = "Recherchiert · Gegenprüfung läuft", CROSS_OPEN = "Recherchiert · nicht gegengeprüft";
 export const CROSS_DONE = "Die Gegenprüfung hat die Aussagen geprüft. Das Ergebnis steht bei den Aussagen.";
 export const CROSS_PART = "Die Gegenprüfung hat einen Teil der Aussagen geprüft. Der Rest ist noch offen.";
 // «Recherchiert» allein klang fertig, solange Aussagen noch auf die Gegenprüfung warten
 const openCheck = (l) => !["document", "website"].includes(l?.sourceType) && needsCheck(l);
+// Nicht belegte Aussagen einer fertig geprüften Lektion, dieselbe Zahl wie im Kasten «Quellen» (Meldung Guy, 24.12.2026)
+export const openCount = (l) => (newRule(l) && l.status === "researched"
+  && !["document", "website"].includes(l.sourceType) ? coverage(l).claims?.open ?? 0 : 0);
 // Läuft nichts mehr, zählt der wahre Stand: «38 von 39 geprüft», nur ohne ein einziges Urteil «nicht gegengeprüft» (Meldung Guy, 24.12.2026)
-export const researchedText = (lesson) => { if (!openCheck(lesson)) return "Recherchiert";
+export const researchedText = (lesson) => { const n = openCount(lesson);
+  if (!openCheck(lesson)) return n ? `Recherchiert · ${n} nicht belegt` : "Recherchiert";
   if (isTrustOn() && crossState(lesson.id) === "on") return CROSS_BUSY;
   const done = judgedCount(lesson); return done ? `Recherchiert · ${done} von ${claimCount(lesson)} geprüft` : CROSS_OPEN; };
-// Haken und Grün erst, wenn jede Aussage geprüft ist (Entscheid Guy, 24.12.2026)
-export const badgeClass = (quick, lesson) => `badge${quick ? "" : openCheck(lesson) ? " researched pending" : " researched"}`;
+// Haken und Grün erst, wenn jede Aussage geprüft ist (Entscheid Guy, 24.12.2026) und keine «nicht belegt» heisst
+export const badgeClass = (quick, lesson) => `badge${quick ? "" : openCheck(lesson) || openCount(lesson) ? " researched pending" : " researched"}`;
 // Kurzes Schild unter dem Punkt der Karte, leer ohne offene Aussagen
 export const checkMark = (lesson) => { const t = researchedText(lesson);
   if (t === "Recherchiert") return "";
+  if (!openCheck(lesson)) return `${openCount(lesson)} nicht belegt`;
   return t === CROSS_BUSY ? "Prüfung läuft" : t === CROSS_OPEN ? "nicht geprüft" : `${judgedCount(lesson)}/${claimCount(lesson)} geprüft`; };
 
 const claimsOf = (l) => (Array.isArray(l?.steps) ? l.steps : []).map((x) => x?.claims ?? []);

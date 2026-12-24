@@ -2508,6 +2508,7 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .claims .claim-text { margin: 0; font-size: 15px; }
 .claims .claim-why { margin: 2px 0 0; font-size: 13px; }
 .claims .claim-why > .lv-ok { color: var(--trust-ok); font-weight: 600; } .claims .claim-why > span:first-child { font-weight: 600; }
+.claims .claim-differs { margin: 4px 0 0; } .claims .claim-differs > .claim-quote { border-left-color: var(--warn); }
 .claims .claim-src > summary { cursor: pointer; font-size: 13px; margin-top: 4px; }
 .claims .claim-quote { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--trust-unsure); border-radius: 4px; background: color-mix(in srgb, var(--chalk) 6%, transparent); }
 .claims .claim-quote > p { margin: 0; overflow-wrap: anywhere; } .claims .claim-from { font-size: 12px; margin-top: 4px; }
