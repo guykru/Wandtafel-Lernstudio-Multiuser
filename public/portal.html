@@ -97,6 +97,11 @@
           <div class="step-body">
             <p class="hint" id="provider-hint"></p>
             <div class="providers" role="radiogroup" data-t-label="provider.choose">
+              <button type="button" class="provider" role="radio" data-p="platform" hidden>
+                <span class="mark mark-platform" aria-hidden="true">W</span>
+                <span class="p-text"><strong data-t="platform.name">KI der Plattform</strong><small data-t="provider.platform.d">Inklusive, mit Tageslimit. Kein eigener Schlüssel nötig</small></span>
+                <span class="badge" hidden></span>
+              </button>
               <button type="button" class="provider" role="radio" data-p="anthropic">
                 <span class="mark mark-anthropic" aria-hidden="true">A</span>
                 <span class="p-text"><strong>Anthropic</strong><small data-t="provider.anthropic.d">Claude mit deinem API-Schlüssel, Abrechnung nach Verbrauch</small></span>
@@ -113,6 +118,12 @@
                 <span class="badge" hidden></span>
               </button>
             </div>
+
+            <form class="pane" data-p="platform" autocomplete="off">
+              <div class="quota"><div class="quota-head"><span data-t="platform.today">Heute verbraucht</span><strong id="quota-v"></strong></div><div id="quota-meter"></div></div>
+              <p class="hint" id="quota-text"></p>
+              <button type="submit" class="btn" id="platform-use" data-t="platform.use">KI der Plattform verwenden</button>
+            </form>
 
             <form class="pane" data-p="anthropic" autocomplete="off">
               <label><span data-t="field.apikey">API-Schlüssel</span><input name="secret" type="password" autocomplete="new-password" placeholder="sk-ant-…" spellcheck="false"></label>
@@ -148,6 +159,7 @@
               <button type="submit" class="btn" data-t="connect">Verbinden</button>
             </form>
 
+            <p class="hint own-note" id="own-note" hidden></p>
             <p id="connect-msg" class="msg" role="status"></p>
             <ul class="saved" id="connected"></ul>
           </div>

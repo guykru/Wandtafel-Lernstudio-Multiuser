@@ -39,6 +39,13 @@ $appSha = git -C $AppDir log -1 --format=%h -- .
 $dirty = (git -C $root status --porcelain) -or (git -C $AppDir status --porcelain -- index.html styles.css src vendor)
 $tag = "h$hostSha-a$appSha" + $(if ($dirty) { '-' + (Get-Date -Format 'MMddHHmm') } else { '' })
 
+if ($Environment.sharedAi.enabled -eq $true) {
+  foreach ($k in 'dayLimitUsd', 'monthLimitUsd') {
+    $v = $Environment.sharedAi.$k
+    if ($v -is [string] -or $v -is [bool] -or -not ($v -gt 0)) { throw "$EnvironmentFile`: sharedAi.$k must be a number above 0 (the gateway would not start)." }
+  }
+}
+
 if (-not $SkipBuild) {
   # Build context: this repo + the Wandtafel files the platform serves (outside OneDrive).
   $ctx = Join-Path $BuildDir 'ctx'
@@ -65,6 +72,10 @@ $vars = @{
   # Admin view: cost of both resource groups (platform and cluster nodes) and the monthly budget.
   COST_SCOPES = (@($out.resourceGroup, $(if ($out.nodeResourceGroup) { $out.nodeResourceGroup } else { "$($out.resourceGroup)-aks-nodes" })) | ForEach-Object { "/subscriptions/$($Platform.Subscription)/resourceGroups/$_" }) -join ','
   BUDGET_AMOUNT = "$($out.budgetAmount)"
+  # AI at the operator's cost (deploy\environment.json, sharedAi): off without that section. Limits in US dollars.
+  SHARED_AI = $(if ($Environment.sharedAi.enabled -eq $true) { '1' } else { '0' })
+  SHARED_AI_DAY_LIMIT = "$($Environment.sharedAi.dayLimitUsd)"
+  SHARED_AI_MONTH_LIMIT = "$($Environment.sharedAi.monthLimitUsd)"
 }
 $yaml = Get-Content -Raw (Join-Path $PSScriptRoot 'k8s\wandtafel.yaml')
 foreach ($k in $vars.Keys) { $yaml = $yaml.Replace('${' + $k + '}', $vars[$k]) }

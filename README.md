@@ -45,7 +45,7 @@ So sieht die Wandtafel aus (Bild aus Guys Dokumentation):
 
 ## Weg einer Anfrage
 
-Die Wandtafel ruft `window.claude.use("sample")` auf, als liefe sie in claude.ai. `public/runtime.js` übersetzt das in Aufrufe der Laufzeit-API. Das Gateway ist der einzige Eingang. Es kennt die Person aus der Sitzung, holt ihren Schlüssel und reicht ihn nur für diesen einen Aufruf an ihren Container weiter.
+Die Wandtafel ruft `window.claude.use("sample")` auf, als liefe sie in claude.ai. `public/runtime.js` übersetzt das in Aufrufe der Laufzeit-API. Das Gateway ist der einzige Eingang. Es kennt die Person aus der Sitzung, holt ihren Schlüssel (oder, ohne eigenen Anbieter, den der Plattform) und ruft die KI selbst auf. Nur GitHub Copilot läuft im Container der Person.
 
 ```mermaid
 sequenceDiagram
@@ -59,13 +59,12 @@ sequenceDiagram
   W->>G: POST /api/sample (Cookie wt_app, Header x-wt)
   G->>G: Sitzung, Host und CSRF prüfen
   G->>S: Profil und Schlüssel der Person (Workload Identity)
-  G->>K: Adresse des Containers, bei Bedarf Pod und Disk anlegen
-  G->>C: Anfrage + Token x-wt-gw + Profil + Schlüssel
-  C->>A: Modell-Broker ruft den Anbieter auf (über die Hub-Firewall)
-  A-->>C: Antwort, gestreamt
-  C-->>G: Text-Stücke
+  G->>A: Modell-Broker ruft den Anbieter auf (über die Hub-Firewall)
+  A-->>G: Antwort, gestreamt
   G-->>W: Text-Stücke
-  Note over C: Der Container speichert keinen Schlüssel.<br/>Datenbank und Bilder laufen gleich,<br/>nur ohne Schlüssel.
+  W->>G: Datenbank und Bilder
+  G->>K: Adresse des Containers, bei Bedarf Pod und Disk anlegen
+  G->>C: Anfrage + Token x-wt-gw, ohne Schlüssel
 ```
 
 Anmeldung und Start der Wandtafel:

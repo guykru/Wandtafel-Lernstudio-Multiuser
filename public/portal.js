@@ -3,7 +3,7 @@
 "use strict";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const NAMES = { anthropic: "Anthropic", github: "GitHub Copilot", foundry: "Microsoft Foundry" };
+const NAMES = { anthropic: "Anthropic", github: "GitHub Copilot", foundry: "Microsoft Foundry", get platform() { return t("platform.name"); } };
 const TIERS = ["quick", "default", "complex"];
 
 // ---------------- Language ----------------
@@ -72,7 +72,7 @@ const T = {
     "tile.cost": "Kosten diesen Monat", "tile.cost.s": "Hochrechnung {forecast}", "tile.cost.sb": "Hochrechnung {forecast} · Budget {budget}", "tile.cost.na": "nicht verfügbar", "tile.cost.nodata": "noch keine Daten",
     "load.cpu": "CPU", "load.mem": "Arbeitsspeicher", "load.places": "Plätze für Umgebungen", "load.places.v": "{used} von {max} belegt", "load.node": "Knoten {name}", "load.nometrics": "Ohne metrics-server keine Lastwerte.",
     "cost.mtd": "Bisher", "cost.forecast": "Hochrechnung", "cost.budget": "Budget", "cost.daily": "Pro Tag", "cost.services": "Nach Dienst",
-    "cost.note": "Azure Cost Management, Daten bis {date}, bis zu 24 Stunden verzögert. KI-Aufrufe bezahlen die Personen über ihren eigenen Anbieter.", "cost.stale": "Letzter Stand; die Aktualisierung ist gerade fehlgeschlagen.",
+    "cost.note": "Azure Cost Management, Daten bis {date}, bis zu 24 Stunden verzögert. KI-Aufrufe sind nicht enthalten.", "cost.stale": "Letzter Stand; die Aktualisierung ist gerade fehlgeschlagen.",
     "cost.reason.not_configured": "Kostenabfrage nicht eingerichtet (WT_COST_SCOPES).", "cost.reason.not_granted": "Keine Berechtigung: Das Gateway braucht die Rolle «Cost Management Reader».",
     "cost.reason.rate_limited": "Cost Management ist gerade ausgelastet. Später erneut versuchen.", "cost.reason.unavailable": "Cost Management war nicht erreichbar.",
     "cost.reason.no_data": "Noch keine Kostendaten. Azure liefert sie mit bis zu 24 Stunden Verzögerung.",
@@ -80,6 +80,14 @@ const T = {
     "people.empty": "Noch hat sich niemand angemeldet.", "people.costnote": "* Geschätzt: Plattformkosten dieses Monats, verteilt nach Laufzeit der Umgebungen.", "people.signedin": "angemeldet", "people.calls": "{n} Aufrufe", "people.errors": "{n} Fehler",
     "env.ready": "Läuft", "env.starting": "Startet", "env.stopping": "Hält an", "env.failed": "Fehler", "env.resting": "Ruht", "env.new": "Neu",
     "gw.version": "Version", "gw.started": "Läuft seit", "gw.requests": "Anfragen", "gw.errors": "Fehler", "gw.signIns": "Anmeldungen", "gw.memory": "Arbeitsspeicher", "gw.idle": "Leerlauf-Stopp", "gw.idle.v": "nach {n} Minuten", "gw.speech": "Natürliche Stimmen", yes: "ja", no: "nein", since: "seit Start",
+    "platform.name": "KI der Plattform", "provider.platform.d": "Inklusive, mit Tageslimit. Kein eigener Schlüssel nötig", "platform.today": "Heute verbraucht", "platform.use": "KI der Plattform verwenden", "platform.left": "Dein Anteil gilt pro Tag und beginnt um Mitternacht (UTC) neu.",
+    "platform.limit": "Dein Tageslimit ist erreicht. Um Mitternacht (UTC) geht es weiter, oder du verbindest einen eigenen Anbieter.", "platform.paused": "Das Monatsbudget der Plattform ist aufgebraucht. Mit einem eigenen Anbieter kannst du weiterlernen.",
+    "platform.unknown": "Der Verbrauch ist gerade nicht abrufbar.", "platform.active": "Du verwendest die KI der Plattform.", "sum.platform": "KI der Plattform · heute {n} % verbraucht", "sum.models.platform": "Von der Plattform festgelegt", "sum.rejected": "{name}: Schlüssel abgelehnt",
+    "own.note": "Dein Schlüssel wird nach dem Verbinden nie mehr angezeigt. Du kannst ihn nur ersetzen oder löschen. Solange er in Gebrauch ist, laufen alle KI-Aufrufe über dein Konto.",
+    "own.rejected": "{name} hat deinen Schlüssel abgelehnt. Ersetze ihn, lösche ihn oder wechsle zur KI der Plattform. Von selbst wechselt die Wandtafel nicht.", "own.rejected.only": "{name} hat deinen Schlüssel abgelehnt. Ersetze ihn, um weiterzulernen.",
+    "provider.hint.both": "Nutze die KI der Plattform oder deinen eigenen Zugang. Schlüssel liegen verschlüsselt im Key Vault; die Plattform zeigt sie niemandem an, auch dir nicht.", "badge.rejected": "abgelehnt", "replace": "Ersetzen", "delete.key": "Löschen",
+    "health.platform_ai_no_key": "Die KI der Plattform ist eingeschaltet, aber der Schlüssel fehlt im Key Vault.", "health.platform_ai_paused": "Das Monatsbudget der KI ist aufgebraucht: Die KI der Plattform pausiert.",
+    "health.platform_ai_high": "Das Monatsbudget der KI ist zu über 80 % verbraucht.", "gw.ai": "KI der Plattform", "gw.ai.v": "{used} von {max} diesen Monat, {day} pro Person und Tag",
     never: "noch nie", now: "gerade eben",
   },
   en: {
@@ -146,7 +154,7 @@ const T = {
     "tile.cost": "Cost this month", "tile.cost.s": "Projection {forecast}", "tile.cost.sb": "Projection {forecast} · budget {budget}", "tile.cost.na": "not available", "tile.cost.nodata": "no data yet",
     "load.cpu": "CPU", "load.mem": "Memory", "load.places": "Places for environments", "load.places.v": "{used} of {max} taken", "load.node": "Node {name}", "load.nometrics": "No load values without metrics-server.",
     "cost.mtd": "So far", "cost.forecast": "Projection", "cost.budget": "Budget", "cost.daily": "Per day", "cost.services": "By service",
-    "cost.note": "Azure Cost Management, data up to {date}, delayed by up to 24 hours. People pay their AI calls through their own provider.", "cost.stale": "Last known values; the refresh just failed.",
+    "cost.note": "Azure Cost Management, data up to {date}, delayed by up to 24 hours. AI calls are not included.", "cost.stale": "Last known values; the refresh just failed.",
     "cost.reason.not_configured": "Cost query not set up (WT_COST_SCOPES).", "cost.reason.not_granted": "No permission: the gateway needs the role “Cost Management Reader”.",
     "cost.reason.rate_limited": "Cost Management is busy. Try again later.", "cost.reason.unavailable": "Cost Management could not be reached.",
     "cost.reason.no_data": "No cost data yet. Azure delivers it with a delay of up to 24 hours.",
@@ -154,6 +162,13 @@ const T = {
     "people.empty": "Nobody has signed in yet.", "people.costnote": "* Estimate: this month's platform cost, split by how long each environment ran.", "people.signedin": "signed in", "people.calls": "{n} calls", "people.errors": "{n} errors",
     "env.ready": "Running", "env.starting": "Starting", "env.stopping": "Stopping", "env.failed": "Failed", "env.resting": "Resting", "env.new": "New",
     "gw.version": "Version", "gw.started": "Running since", "gw.requests": "Requests", "gw.errors": "Errors", "gw.signIns": "Sign-ins", "gw.memory": "Memory", "gw.idle": "Idle stop", "gw.idle.v": "after {n} minutes", "gw.speech": "Natural voices", yes: "yes", no: "no", since: "since start",
+    "platform.name": "Platform AI", "provider.platform.d": "Included, with a daily limit. No key of your own needed", "platform.today": "Used today", "platform.use": "Use the platform AI", "platform.left": "Your share is per day and starts again at midnight (UTC).",
+    "platform.limit": "You have reached your daily limit. It continues at midnight (UTC), or connect a provider of your own.", "platform.paused": "The platform's budget for this month is used up. You can keep learning with a provider of your own.",
+    "platform.unknown": "Your usage is not available right now.", "platform.active": "You are using the platform AI.", "sum.platform": "Platform AI · {n}% used today", "sum.models.platform": "Set by the platform", "sum.rejected": "{name}: key refused",
+    "own.note": "Once connected, your key is never shown again. You can only replace or delete it. While it is in use, all AI calls run on your account.", "own.rejected": "{name} refused your key. Replace it, delete it or switch to the platform AI. Wandtafel never switches by itself.",
+    "own.rejected.only": "{name} refused your key. Replace it to keep learning.", "provider.hint.both": "Use the platform AI or your own access. Keys are stored encrypted in Key Vault; the platform shows them to nobody, not even you.", "badge.rejected": "refused", "replace": "Replace",
+    "delete.key": "Delete", "health.platform_ai_no_key": "The platform AI is on, but its key is missing in Key Vault.", "health.platform_ai_paused": "The AI budget for this month is used up: the platform AI is paused.", "health.platform_ai_high": "More than 80% of this month's AI budget is used.",
+    "gw.ai": "Platform AI", "gw.ai.v": "{used} of {max} this month, {day} per person and day",
     never: "never", now: "just now",
   },
 };
@@ -360,6 +375,7 @@ function stepStates() {
 
 function renderSetup() {
   const states = stepStates(), done = setupDone();
+  if (S.provider === "platform") ui.open.delete("models"); // nothing to choose there
   const current = done ? null : states.provider === "current" ? "provider" : "models";
   if (current !== ui.current) { ui.open = new Set(current ? [current] : []); ui.current = current; }
   $("#setup-title").textContent = done ? t("setup.done.title") : t("setup.title");
@@ -374,35 +390,56 @@ function renderSetup() {
 
   // Step 1: provider
   const avail = S.available?.length;
-  $("#sum-provider").textContent = S.provider ? (avail ? t("sum.provider.models", { name: NAMES[S.provider], n: avail }) : t("sum.provider", { name: NAMES[S.provider] })) : t("sum.provider.none");
-  $("#provider-hint").textContent = platform() ? t("provider.hint.platform") : t("provider.hint.local");
-  selectProvider(ui.provider ?? S.provider ?? "anthropic");
+  const plat = S.platformAi ?? null, percent = plat?.today === null ? "?" : Math.round((plat?.today ?? 0) * 100);
+  $("#sum-provider").textContent = S.keyRejected ? t("sum.rejected", { name: NAMES[S.provider] }) : S.provider === "platform" ? t("sum.platform", { n: percent }) : S.provider ? (avail ? t("sum.provider.models", { name: NAMES[S.provider], n: avail }) : t("sum.provider", { name: NAMES[S.provider] })) : t("sum.provider.none");
+  $("#provider-hint").textContent = plat ? t("provider.hint.both") : platform() ? t("provider.hint.platform") : t("provider.hint.local");
+  $(".providers").classList.toggle("four", !!plat);
+  $(".provider[data-p=platform]").hidden = !plat;
+  if (!plat && ui.provider === "platform") ui.provider = null;
+  $("#step-provider").classList.toggle("refused", !!S.keyRejected);
+  selectProvider(ui.provider ?? S.provider ?? (plat ? "platform" : "anthropic"));
+  if (plat) {
+    $("#quota-v").textContent = `${percent} %`;
+    $("#quota-meter").replaceChildren(meter(plat.today ?? 0, { warn: 0.8, bad: 1 }));
+    $("#quota-text").textContent = t(plat.today === null ? "platform.unknown" : plat.paused ? "platform.paused" : plat.limitReached ? "platform.limit" : "platform.left");
+    $("#platform-use").hidden = S.provider === "platform";
+  }
+  const note = $("#own-note");
+  note.hidden = !platform();
+  note.classList.toggle("bad", !!S.keyRejected);
+  note.textContent = S.keyRejected ? t(plat ? "own.rejected" : "own.rejected.only", { name: NAMES[S.provider] }) : t("own.note");
   for (const b of $$(".provider")) {
     const p = b.dataset.p, badge = b.querySelector(".badge");
-    badge.hidden = !S.connected?.[p];
-    badge.textContent = S.provider === p ? t("badge.active") : t("badge.saved");
-    badge.classList.toggle("active", S.provider === p);
+    const refused = !!S.keyRejected && S.provider === p;
+    badge.hidden = p === "platform" ? S.provider !== p : !S.connected?.[p];
+    badge.classList.toggle("bad", refused);
+    badge.textContent = refused ? t("badge.rejected") : S.provider === p ? t("badge.active") : t("badge.saved");
+    badge.classList.toggle("active", S.provider === p && !refused);
   }
   $("#gh-device-row").hidden = !S.githubDevice;
   if (S.foundry) { const f = $(".pane[data-p=foundry]"); f.endpoint.value = S.foundry.endpoint ?? ""; f.flavor.value = S.foundry.flavor ?? "openai"; f.images.checked = S.foundry.images !== false; }
   const list = $("#connected"); list.replaceChildren();
   for (const [p, on] of Object.entries(S.connected ?? {})) {
     if (!on) continue;
-    const off = h("button", { type: "button", class: "btn ghost small", text: t("disconnect") });
-    off.onclick = async () => { try { render(await api("POST", "/api/portal/disconnect", { provider: p })); say($("#connect-msg"), t("connect.disconnected", { name: NAMES[p] }), "ok"); } catch (e) { fail(e, $("#connect-msg")); } };
+    const off = h("button", { type: "button", class: "btn ghost small", text: t("delete.key") });
+    const swap = h("button", { type: "button", class: "btn ghost small", text: t("replace") });
+    swap.onclick = () => { selectProvider(p); $(".pane.on input[name=secret]")?.focus(); };
+    off.onclick = async () => { try { render(await api("POST", "/api/portal/disconnect", { provider: p })); say($("#connect-msg"), t("connect.disconnected", { name: NAMES[p] }), "ok"); keepFocus(); } catch (e) { fail(e, $("#connect-msg")); } };
     const use = S.provider !== p ? h("button", { type: "button", class: "btn small", text: t("use") }) : null;
     if (use) use.onclick = () => connect(p, {});
-    list.append(h("li", {}, h("span", { class: "name" }, NAMES[p], h("small", { text: S.provider === p ? t("badge.active") : t("badge.saved") })), use, off));
+    list.append(h("li", {}, h("span", { class: "name" }, NAMES[p], h("small", { text: S.keyRejected && S.provider === p ? t("badge.rejected") : S.provider === p ? t("badge.active") : t("badge.saved") })), use, swap, off));
   }
 
   // Step 2: models
   const sm = TIERS.filter((x) => S.models?.[x]).map((x) => `${t(`tier.${x}`)}: ${S.models[x]}`);
-  $("#sum-models").textContent = sm.length ? sm.join(" · ") : t("sum.models.none");
+  const fixed = S.provider === "platform";
+  $("#step-models .step-toggle").hidden = fixed;
+  $("#sum-models").textContent = fixed ? t("sum.models.platform") : sm.length ? sm.join(" · ") : t("sum.models.none");
   const dl = $("#model-list"); dl.replaceChildren();
   for (const m of S.available ?? []) dl.append(h("option", { value: m.id, label: m.name + (m.vision ? " · 🖼" : "") }));
   const f = $("#models"), sug = suggest(S.provider, S.available);
   for (const x of TIERS) f[x].value = S.models?.[x] || sug[x] || "";
-  for (const el of f.elements) el.disabled = !S.provider;
+  for (const el of f.elements) el.disabled = !S.provider || fixed;
 
   // Step 3: voices
   $("#sum-voice").textContent = S.speech?.enabled ? t("sum.voice.on") : t("sum.voice.off");
@@ -413,6 +450,7 @@ function selectProvider(p) {
   ui.provider = p;
   for (const b of $$(".provider")) b.setAttribute("aria-checked", String(b.dataset.p === p));
   for (const f of $$(".pane")) f.classList.toggle("on", f.dataset.p === p);
+  $("#own-note").classList.toggle("off", p === "platform" && !S?.keyRejected);
 }
 
 function pick(models, ...patterns) {
@@ -435,8 +473,17 @@ async function connect(provider, extra) {
     ui.provider = provider;
     render(s);
     say(msg, s.available?.length ? t("connect.ok.models", { name: NAMES[provider], n: s.available.length }) : t("connect.ok", { name: NAMES[provider] }), "ok");
+    keepFocus();
     if (!s.models?.default) $("#step-models").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) { fail(e, msg); }
+}
+
+// After an action whose button is gone or rebuilt: the focus stays in the step, on the chosen provider.
+function keepFocus() { if (!document.activeElement || document.activeElement === document.body) $(".provider[aria-checked=true]")?.focus(); }
+
+async function usePlatformAi() {
+  const msg = $("#connect-msg");
+  try { ui.provider = "platform"; render(await api("POST", "/api/portal/platform-ai", {})); say(msg, t("platform.active"), "ok"); keepFocus(); } catch (e) { fail(e, msg); }
 }
 
 // ---------------- Admin ----------------
@@ -559,6 +606,7 @@ function renderAdmin() {
     kv("gw.version", g.version ?? "–"), kv("gw.started", `${fmtDateTime(g.startedAt)} (${fmtAgo(Date.parse(g.startedAt))})`),
     kv("gw.requests", `${num(g.requests)} ${t("since")}`), kv("gw.errors", num(g.errors)), kv("gw.signIns", `${num(g.signIns)} ${t("since")}`),
     kv("gw.memory", fmtBytes(g.memory)), kv("gw.idle", t("gw.idle.v", { n: g.idleMinutes })), kv("gw.speech", g.speech ? t("yes") : t("no")),
+    ...(o.platformAi ? [kv("gw.ai", o.platformAi.monthUsd === null ? "–" : t("gw.ai.v", { used: fmtMoney(o.platformAi.monthUsd, "USD"), max: fmtMoney(o.platformAi.monthLimit, "USD"), day: fmtMoney(o.platformAi.dayLimit, "USD") }))] : []),
   );
   $("#foot-version").textContent = g.version ?? "";
 }
@@ -581,6 +629,7 @@ function wire() {
   for (const f of $$(".pane")) {
     f.onsubmit = (ev) => {
       ev.preventDefault();
+      if (f.dataset.p === "platform") { usePlatformAi(); return; }
       const p = f.dataset.p, extra = { secret: f.secret?.value ?? "" };
       if (p === "foundry") extra.foundry = { endpoint: f.endpoint.value, flavor: f.flavor.value, images: f.images.checked };
       if (f.secret) f.secret.value = "";
@@ -639,7 +688,7 @@ function wire() {
     if (document.hidden || !S) return;
     try {
       const s = await api("GET", "/api/portal/state");
-      const key = (x) => JSON.stringify([x.provider, x.models, x.connected, x.admin]);
+      const key = (x) => JSON.stringify([x.provider, x.models, x.connected, x.admin, x.keyRejected, x.platformAi]);
       if (key(s) !== key(S)) render(s);
       else { S = s; renderHello(); renderStatus(); }
     } catch (e) { if (e instanceof SignedOut) fail(e); }

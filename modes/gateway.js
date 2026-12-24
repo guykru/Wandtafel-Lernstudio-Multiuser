@@ -14,6 +14,7 @@ import { createOidc } from "../lib/gateway/oidc.js";
 import { createUsers } from "../lib/gateway/users.js";
 import { createGateway } from "../lib/gateway/gateway.js";
 import { createCosts } from "../lib/gateway/costs.js";
+import { createSharedAi, DEFAULT_MODELS, PLATFORM_ID } from "../lib/gateway/shared-ai.js";
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const env = (name, fallback) => { const v = process.env[name] ?? fallback; if (v === undefined) throw new Error(`${name} is required`); return v; };
@@ -26,8 +27,9 @@ const scopeToken = (scope) => ({ refresh } = {}) => wi.token(miClientId, scope, 
 
 const portalHost = env("WT_PORTAL_HOST"), appHost = env("WT_APP_HOST");
 const oidc = createOidc({ tenantId, clientId: env("WT_APP_CLIENT_ID"), redirectUri: `https://${portalHost}/auth/callback`, assertion: wi.assertion });
+const blob = blobJson({ account: env("WT_STORAGE_ACCOUNT"), container: env("WT_BLOB_CONTAINER", "wandtafel"), token: scopeToken("https://storage.azure.com/.default") });
 const users = createUsers({
-  blob: blobJson({ account: env("WT_STORAGE_ACCOUNT"), container: env("WT_BLOB_CONTAINER", "wandtafel"), token: scopeToken("https://storage.azure.com/.default") }),
+  blob,
   vault: keyVault({ vaultUri: env("WT_KEYVAULT_URI"), token: scopeToken("https://vault.azure.net/.default") }),
 });
 const idleMinutes = Number(env("WT_IDLE_MINUTES", "30"));
@@ -36,15 +38,22 @@ const provisioner = createProvisioner({
   runtimeClass: env("WT_RUNTIME_CLASS", "kata-vm-isolation"), storageClass: env("WT_STORAGE_CLASS", "managed-csi"),
   idleMs: idleMinutes * 60 * 1000, log,
 });
-// The gateway checks credentials (list of models) when a user connects a provider; the AI calls themselves run in the user's container.
+// Checks credentials when a user connects a provider and makes the AI calls (GitHub Copilot runs in the user's container).
 const broker = createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: "/tmp/wt", anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com" });
 const speech = createSpeech(createTts({ endpoint: process.env.WT_SPEECH_ENDPOINT, token: process.env.WT_SPEECH_ENDPOINT ? scopeToken("https://cognitiveservices.azure.com/.default") : null, cacheDir: env("WT_CACHE_DIR", "/cache/tts") }));
+
+// AI at the operator's cost (off unless WT_SHARED_AI=1): key wt-platform-anthropic in Key Vault, limits in US dollars.
+const sharedAi = process.env.WT_SHARED_AI === "1" ? createSharedAi({
+  blob, getKey: () => users.getCredential(PLATFORM_ID, "anthropic"), log,
+  dayLimit: Number(env("WT_SHARED_AI_DAY_LIMIT")), monthLimit: Number(env("WT_SHARED_AI_MONTH_LIMIT")),
+  models: { quick: process.env.WT_SHARED_AI_QUICK || DEFAULT_MODELS.quick, default: process.env.WT_SHARED_AI_DEFAULT || DEFAULT_MODELS.default, complex: process.env.WT_SHARED_AI_COMPLEX || DEFAULT_MODELS.complex },
+}) : null;
 
 // Admin view: platform costs from Cost Management (scopes = the platform's resource groups) and the monthly budget.
 const costScopes = (process.env.WT_COST_SCOPES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const costs = costScopes.length ? createCosts({ client: costManagement({ token: scopeToken("https://management.azure.com/.default") }), scopes: costScopes, budget: Number(process.env.WT_BUDGET_AMOUNT) || null }) : null;
 
-const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, users, provisioner, broker, speech,
+const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, users, provisioner, broker, speech, sharedAi,
   costs, version: process.env.WT_VERSION ?? null, idleMinutes, adminRole: process.env.WT_ADMIN_ROLE ?? "Wandtafel.Admin", log });
 
 const tlsDir = env("WT_TLS_DIR", "/tls");
@@ -65,6 +74,8 @@ let closing = false;
 const shutdown = async () => {
   if (closing) return; closing = true;
   server.close(); server.closeAllConnections?.();
+  // The closed connections abort the AI calls: write down what they cost before leaving.
+  await Promise.race([sharedAi?.idle(), new Promise((r) => setTimeout(r, 8000))]);
   await gw.flushUsage().catch(() => {});
   await broker.stop?.();
   process.exit(0);

@@ -22,5 +22,6 @@
       "routeTableIds": [ "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-clients/providers/Microsoft.Network/routeTables/rt-clients" ]
     },
     "budgetAmount": 100
-  }
+  },
+  "sharedAi": { "enabled": false, "dayLimitUsd": 1, "monthLimitUsd": 50 }
 }
