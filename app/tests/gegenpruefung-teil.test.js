@@ -26,7 +26,7 @@ async function boot(status) {
   db.data.set("settings/crosscheck", { task: "trig_crossAAAA11", on: true });
   db.data.set("crosscheck/l1", { lessonId: "l1", status, createdAt: `${D}T11:00:00Z`, startedAt: `${D}T11:59:00Z`, asOf: D, print: claimsPrint(l), items: crossItems(l), tries: 2 });
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, lastBackup: "2026-12-23" });
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }), $ = (q) => win.document.querySelector(q);
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }), $ = (q) => win.document.querySelector(q); win.localStorage.setItem("wandtafel.crossTask", "trig_crossAAAA11"); // schon bestätigt (A-5)
   await startApp({ claude: { use: async (n) => ({ db, mcp: { callTool: async () => ({}) } })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
   await waitFor(() => $('svg.map [data-id="l1"]'));
   return { win, $, node: () => $('svg.map [data-id="l1"]'), open: () => $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })) };

@@ -1,7 +1,7 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { openProfileQuiz } from "./profile-quiz-view.js";
 import { reportLog } from "./report-view.js";
-import { crossBox } from "./crosscheck-settings.js"; import { TRUST_TASK } from "./renew-policy.js";
+import { crossBox, heldText } from "./crosscheck-settings.js"; import { TRUST_TASK } from "./renew-policy.js";
 import { trustFields } from "./trust-settings.js"; import { setOwnLists, pendingLists, deviceLists, parseHosts, MAX_HOSTS } from "./source-trust.js";
 import { resetUse } from "./menu-tidy.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
@@ -445,6 +445,7 @@ export async function showSettings(ctx) {
       const done = [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,
         pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
         res.queue ? `${res.queue === 1 ? "1 Auftrag aus der Sicherung wartet" : `${res.queue} Aufträge aus der Sicherung warten`} in der Warteschlange auf deine Freigabe («Nochmals versuchen»).` : "",
+        res.held && ctx.crossCheck?.isOn() ? heldText(res.held) : "",
         res.queueDropped ? `${res.queueDropped === 1 ? "1 weiterer Auftrag wurde" : `${res.queueDropped} weitere Aufträge wurden`} nicht eingelesen (höchstens 50).` : ""];
       // Inzwischen in einer anderen Ansicht: die Einstellungen nicht darüberzeichnen, sondern jene Ansicht mit dem neuen Stand zeigen – die Meldung kommt als Hinweis oben.
       if ((win.location.hash || "#karte") !== "#profil") { reroute(); band("import-band", done.filter(Boolean)); return; }

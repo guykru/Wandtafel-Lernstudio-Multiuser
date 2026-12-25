@@ -7,6 +7,8 @@ const NOTE = "Dein Text geht nur an die Gegenprüfung, als Hinweis, wo sie hinsc
 const SENT = {
   sent: "Gemeldet. Die Aussage wird neu geprüft, Lektionen mit derselben Quelle prüft die Gegenprüfung mit.",
   off: "Gemeldet. Neu geprüft wird die Aussage erst, wenn die Gegenprüfung in den Einstellungen eingeschaltet und eingerichtet ist.",
+  held: "Gemeldet. Die Lektion stammt aus einer Sicherung: Neu geprüft wird erst nach «Jetzt prüfen» in den Einstellungen.",
+  confirm: "Gemeldet. Neu geprüft wird hier erst, wenn du die Gegenprüfung auf diesem Gerät bestätigst (Einstellungen).",
   already: "Diese Aussage ist schon gemeldet.",
   changed: "Diese Aussage hat sich inzwischen geändert. Öffne die Lektion neu.",
   withdrawn: "Die Meldung ist zurückgenommen.",

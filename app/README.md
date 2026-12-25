@@ -168,7 +168,7 @@ Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind 
 
 | | |
 |---|---|
-| ![Pico fragt, drei Antworten](docs/bilder/kinder-6-8.png) **6–8 Jahre:** eine Frage pro Bildschirm, drei grosse Antworten zur Auswahl. Falsch gewählt: «Versuch es nochmal», bis die richtige Antwort gefunden ist. | ![Erklären und vergleichen](docs/bilder/kinder-9-12.png) **9–12 Jahre:** in eigenen Worten erklären (freiwillig), die Lektion zeigt die richtige Antwort, das Kind sagt «Ja, genau so» oder «Noch nicht ganz». Bei der 2. und 5. Frage rät Pico selbst falsch. |
+| ![Pico fragt, drei Antworten](docs/bilder/kinder-6-8.png) **6–8 Jahre:** eine Frage pro Bildschirm, drei grosse Antworten zur Auswahl. Falsch gewählt: «Versuch es nochmal», bis die richtige Antwort gefunden ist. | ![Erklären und vergleichen](docs/bilder/kinder-9-12.png) **9–12 Jahre:** in eigenen Worten erklären (freiwillig), die Lektion zeigt die richtige Antwort, das Kind sagt «Ja, genau so» oder «Noch nicht ganz». Bei der 2. und 5. Frage rät Pico manchmal selbst falsch, das Kind weiss es besser. Gefragt wird nur, was das Kind schon gesehen hat. |
 | ![Ehrlicher Spiegel](docs/bilder/kinder-12-18-spiegel.png) **12–18 Jahre: «Ehrlicher Spiegel».** Keine Figur. Vor jeder Antwort die eigene Sicherheit schätzen; am Ende steht je Stufe, wie oft es stimmte («Sicher: 0 von 1 richtig»). | |
 
 **Pro Tag** 3 (6–8), 5 (9–12) oder 7 (12–18) Fragen; danach «Heute geschafft». Pico fragt nur Lektionen, die im Modus «Kinder» entstanden sind (einfache Sprache, immer Schnellversion ohne Recherche und ohne Websuche); wer die übrigen Lektionen auch verwenden will, schaltet «Pico darf auch die übrigen Lektionen verwenden» ein.

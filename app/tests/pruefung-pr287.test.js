@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { claimLevel, cleanClaims } from "../src/claims.js";
 import { crossItems, claimsPrint, applyResult } from "../src/crosscheck-apply.js";
-import { createCrossCheck, crossState, needsCheck } from "../src/crosscheck-run.js";
+import { createCrossCheck, crossState, needsCheck, unjudged } from "../src/crosscheck-run.js";
 import { createStore } from "../src/store.js";
 import { validateLesson, stepClaimLevel } from "../src/schema.js";
 import { claimsPart } from "../src/claims-view.js";
@@ -81,7 +81,7 @@ const fakeRun = async ({ lessons, task = "trig_crossAAAA11", fail, idle } = {}) 
   await db.doc("settings/crosscheck").set({ task: task || "", on: true });
   for (const l of lessons) db.data.set(`lessons/${l.id}`, l);
   let t = Date.parse("2026-12-24T08:00:00Z");
-  const m = new Map(), win = { localStorage: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) } };
+  const m = new Map([["wandtafel.crossTask", task]]), win = { localStorage: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) } };
   const list = { value: null };
   const cross = createCrossCheck({ mcp: { callTool: async (...a) => { calls.push(a); if (fail) throw fail; idle?.(db); return {}; } }, store, win, now: () => t,
     lessons: () => list.value ?? lessons.map((l) => validateLesson(db.data.get(`lessons/${l.id}`) ?? l).lesson).filter((l) => db.data.has(`lessons/${l.id}`)) });
@@ -99,7 +99,7 @@ test("W1: ungültiges Ergebnis zählt als Versuch und endet nach MAX_TRIES", asy
     s.tick(11 * 60000); await s.cross.update(false);
   }
   assert.equal(s.db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(s.cross.problems(), 1);
-  assert.equal(crossState("l1"), "gaveUp");
+  assert.equal(crossState({ id: "l1" }), "gaveUp");
 });
 
 test("W2: neunte Aussage, Fehler ohne Offenes und null in claims laufen nicht endlos; Task ohne Fortschritt wird nach 3 Starts angehalten", async () => {
@@ -291,7 +291,7 @@ test("W10: eine eingelesene Sicherung bringt kein «bestätigt» mit", async () 
   await store.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [l] });
   const got = db.data.get("lessons/l1");
   assert.equal(got.crossCheck, undefined); assert.equal(got.steps[0].claims[0].checked, undefined);
-  assert.equal(needsCheck(validateLesson(got).lesson), true);
+  assert.equal(unjudged(validateLesson(got).lesson), true); assert.equal(got.crossHold, true, "geprüft wird erst nach «Jetzt prüfen» (dreizehnte Prüfung, A-1)");
 });
 
 test("Nachprüfung W8: der Hinweis muss im Satzteil der Aussage stehen", () => {

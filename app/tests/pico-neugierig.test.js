@@ -19,6 +19,8 @@ const S = sampleLesson();
 const T = (topic) => ({ topic, why: `Warum ${topic}` });
 const NEXT = ["Zahlen von 1 bis 20", "Farben", "Sich vorstellen", "Fragewörter", "Alphabet"].map(T);
 const kid = (id, title, more = {}) => ({ ...sampleLesson(), id, title, topic: title, audience: "kids", next: NEXT, ...more });
+// Schon einmal gefragt und heute fällig: diese Karte fragt Pico auch, wenn die Lektion noch nicht ganz gesehen ist (pico-seen.js)
+const ASKED = { [cardKey(S.cards[0])]: { box: 1, due: "2026-12-24T08:00:00.000Z" } };
 const DONE = { lessonId: "en", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-24T20:00:00.000Z" };
 
 // Antwortet wie die KI: Schritte und Anhang. gate: hält die Antwort an, bis der Test sie freigibt; fail: scheitert.
@@ -113,7 +115,7 @@ test("weggegangen, während sie entsteht: die Ansicht springt nicht; bei der Rü
   await new Promise((r) => setTimeout(r, 40)); assert.equal(a.win.location.hash, "#karten");
 });
 test("mit Eltern-Sperre: angefangene Lektion ja, neue Lektionen nein", async () => {
-  const a = await boot({ settings: await makeLock("1234"), progress: [{ ...DONE, seen: [0] }] });
+  const a = await boot({ settings: await makeLock("1234"), progress: [{ ...DONE, seen: [0], kidsCards: ASKED }] });
   await finish(a); await waitFor(() => a.$("#pico-more"));
   assert.deepEqual(labels(a.$$), ["Englisch"]);
   a.$('[data-act="pico-continue"]').click(); await waitFor(() => a.win.location.hash === "#lektion");

@@ -34,7 +34,7 @@ function shakyDb() {
 
 async function boot({ settings = {}, hash = "", db = fakeDb(), lock = true, clock = { t: T0 }, progress = true } = {}) {
   for (const l of [{ ...sampleLesson(), id: "s", title: "Schmetterling", cards: BUTTERFLY, audience: "kids" }]) if (!db.data.has(`lessons/${l.id}`)) db.data.set(`lessons/${l.id}`, l);
-  if (progress && !db.data.has("progress/s")) db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z" });
+  if (progress && !db.data.has("progress/s")) db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z" });
   if (!db.data.has("settings/main")) db.data.set("settings/main", { autoPlay: false, voice: "off", ...KIDS, ...(lock ? await lockFields() : {}), ...settings });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://app.test/" });
   if (hash) win.location.hash = hash;
@@ -226,7 +226,7 @@ test("UI 5: PIN-Felder ohne Passwort-Manager, nur Ziffern, zu langes Einfügen w
 test("UI 2: Rückfrage «Lernstand löschen» hat Rolle und Namen, Escape bricht ab, «Ja» löscht nur einmal", async () => {
   const k0 = cardKey(BUTTERFLY[0]);
   const db = fakeDb();
-  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", kidsCards: { [k0]: { box: 2, due: "2026-12-30T09:00:00.000Z" } } });
+  db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", kidsCards: { [k0]: { box: 2, due: "2026-12-30T09:00:00.000Z" } } });
   const a = await boot({ db, settings: { kidsMoved: true } });
   await a.unlock();
   a.$('[data-act="lock-clear"]').click();

@@ -24,7 +24,7 @@ const lockFields = async () => (LOCK ??= await makeLock("1234"));
 
 async function boot({ settings = {}, hash = "", db = fakeDb(), lock = true, clock = { t: T0 }, lessons = null, progress = true } = {}) {
   for (const l of lessons ?? [{ ...sampleLesson(), id: "s", title: "Schmetterling", cards: BUTTERFLY, audience: "kids" }, { ...sampleLesson(), id: "a", title: "FSLogix", cards: ADULT }]) if (!db.data.has(`lessons/${l.id}`)) db.data.set(`lessons/${l.id}`, l);
-  if (progress && !db.data.has("progress/s")) db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z" });
+  if (progress && !db.data.has("progress/s")) db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z" });
   if (settings && !db.data.has("settings/main")) db.data.set("settings/main", { autoPlay: false, voice: "off", ...KIDS, ...(lock ? await lockFields() : {}), ...settings });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://app.test/" });
   if (hash) win.location.hash = hash;
@@ -342,7 +342,7 @@ test("Ohne Verschlüsselung des Browsers lässt sich die Sperre nicht einschalte
 test("Getrennter Lernstand: Picos Antworten schreiben nur kidsCards; die Karteikarten der Erwachsenen bleiben", async () => {
   const k0 = cardKey(BUTTERFLY[0]);
   const db = fakeDb();
-  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 4, due: "2026-12-30T09:00:00.000Z" } } });
+  db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 4, due: "2026-12-30T09:00:00.000Z" } } });
   const a = await boot({ db, lock: false, settings: { kidsMoved: true } });
   await waitFor(() => a.$('[data-act="pico-choice"]'));
   a.$('[data-act="pico-choice"][data-right="true"]').click();
@@ -367,8 +367,8 @@ test("«Gemeinsam mit meinen Karteikarten»: Pico schreibt wie bisher in cards",
 test("Einmalige Übernahme: Kartenstände der Lektionen für Kinder werden in den Lernstand «Kind» kopiert, nur einmal, ohne Verlust", async () => {
   const k0 = cardKey(BUTTERFLY[0]), ka = cardKey(ADULT[0]);
   const db = fakeDb();
-  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 3, due: "2026-12-30T09:00:00.000Z" } } });
-  db.data.set("progress/a", { lessonId: "a", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [ka]: { box: 2, due: "2026-12-30T09:00:00.000Z" } } });
+  db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 3, due: "2026-12-30T09:00:00.000Z" } } });
+  db.data.set("progress/a", { lessonId: "a", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [ka]: { box: 2, due: "2026-12-30T09:00:00.000Z" } } });
   const a = await boot({ db, lock: false });
   await waitFor(() => db.data.get("settings/main").kidsMoved === true);
   assert.equal(db.data.get("progress/s").kidsCards[k0].box, 3);
@@ -388,7 +388,7 @@ test("Einmalige Übernahme: Kartenstände der Lektionen für Kinder werden in de
 test("«Lernstand des Kindes löschen»: Bestätigung in der Seite; die Karteikarten der Erwachsenen bleiben", async () => {
   const k0 = cardKey(BUTTERFLY[0]);
   const db = fakeDb();
-  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 3, due: "2026-12-30T09:00:00.000Z" } }, kidsCards: { [k0]: { box: 2, due: "2026-12-30T09:00:00.000Z" } } });
+  db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 3, due: "2026-12-30T09:00:00.000Z" } }, kidsCards: { [k0]: { box: 2, due: "2026-12-30T09:00:00.000Z" } } });
   const a = await boot({ db, settings: { kidsMoved: true } });
   await a.unlock();
   a.$('[data-act="lock-clear"]').click();

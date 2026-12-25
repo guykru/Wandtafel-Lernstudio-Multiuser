@@ -5,7 +5,7 @@ import { unjudged, crossState } from "./crosscheck-run.js";
 import { isTrustOn } from "./renew-policy.js";
 import { focusClaim } from "./report-view.js";
 import { linkPanel } from "./lesson-head.js";
-import { judged } from "./crosscheck-apply.js";
+import { judged, liveClaims } from "./crosscheck-apply.js";
 import { originalIndex } from "./branch-view.js";
 import { coverage } from "./schema.js";
 
@@ -20,29 +20,31 @@ export const openCount = (l) => (newRule(l) && l.status === "researched"
 // Läuft nichts mehr, zählt der wahre Stand: «38 von 39 geprüft», nur ohne ein einziges Urteil «nicht gegengeprüft» (Meldung Guy, 24.12.2026)
 export const researchedText = (lesson) => { const n = openCount(lesson);
   if (!openCheck(lesson)) return n ? `Recherchiert · ${n} nicht belegt` : "Recherchiert";
-  if (isTrustOn() && crossState(lesson.id) === "on") return CROSS_BUSY;
+  if (isTrustOn() && crossState(lesson) === "on") return CROSS_BUSY;
   const done = judgedCount(lesson); return done ? `Recherchiert · ${done} von ${claimCount(lesson)} geprüft` : CROSS_OPEN; };
 // Haken und Grün erst, wenn jede Aussage geprüft ist (Entscheid Guy, 24.12.2026) und keine «nicht belegt» heisst
 export const badgeClass = (quick, lesson) => `badge${quick ? "" : openCheck(lesson) || openCount(lesson) ? " researched pending" : " researched"}`;
 // Kurzes Schild unter dem Punkt der Karte, leer ohne offene Aussagen
-export const checkMark = (lesson) => { const t = researchedText(lesson);
+// t: das Abzeichen, wenn es schon gerechnet ist
+export const checkMark = (lesson, t = researchedText(lesson)) => {
   if (t === "Recherchiert") return "";
   if (!openCheck(lesson)) return `${openCount(lesson)} nicht belegt`;
   return t === CROSS_BUSY ? "Prüfung läuft" : t === CROSS_OPEN ? "nicht geprüft" : `${judgedCount(lesson)}/${claimCount(lesson)} geprüft`; };
 
 const claimsOf = (l) => (Array.isArray(l?.steps) ? l.steps : []).map((x) => x?.claims ?? []);
-export const judgedCount = (l) => claimsOf(l).flat().filter(judged).length;
-export const claimCount = (l) => claimsOf(l).flat().filter((c) => c && typeof c === "object").length;
+export const judgedCount = (l) => liveClaims(l).filter(judged).length;
+export const claimCount = (l) => liveClaims(l).length;
 // Meldung nur, wenn neue Urteile dazukamen (before: Zahl der Urteile vorher; Prüfung PR 289, W2)
 // und nicht, wenn nur eine Meldung zurückgenommen wurde (saved: Fassung vorher)
 const bareClaims = (l) => JSON.stringify(claimsOf(l).flat().map((c) => { const { reported: _, recheck: __, ...rest } = c ?? {}; return rest; }));
 export const crossDone = (lesson, before, saved = null) =>
   (judgedCount(lesson) <= before || (saved && bareClaims(saved) === bareClaims(lesson)) ? "" : unjudged(lesson) ? CROSS_PART : CROSS_DONE);
-export const crossKey = (l) => JSON.stringify([l?.crossCheck ?? null, claimsOf(l)]);
+export const crossKey = (l) => JSON.stringify([l?.crossCheck ?? null, claimsOf(l), l?.crossHold === true]); // crossHold: wartet nach dem Einlesen (A-1)
 // Prüffelder in die offene Lektion übernehmen (gleiche Kennung = gleiche Schritte). draft: offener Entwurf in to; seine eingefügten Schritte
 // gibt es in from nicht, sie bekommen nie Aussagen (Prüfung PR 289, K1)
 export function putCross(to, from, draft = null) {
   if (from.crossCheck === undefined) delete to.crossCheck; else to.crossCheck = from.crossCheck;
+  if (from.crossHold === true) to.crossHold = true; else delete to.crossHold;
   (to.steps ?? []).forEach((x, i) => { const at = originalIndex({ draft }, i); if (at === null) return;
     const c = from.steps?.[at]?.claims; if (c === undefined) delete x.claims; else x.claims = c; });
 }

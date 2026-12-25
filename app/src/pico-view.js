@@ -2,14 +2,17 @@
 // Pico fragt die fälligen Karten der angefangenen Lektionen für Kinder ab; das Kind hilft ihm, sich zu erinnern. Dahinter dieselbe
 // Wiederholung nach Abstand wie bei den Karteikarten. Keine Punkte, keine Ranglisten, keine Streaks; Pausen werden nicht bestraft.
 // 6–8 Jahre: drei grosse Antworten zur Auswahl, Fragen werden vorgelesen. 9–12: in eigenen Worten erklären, dann selbst vergleichen;
-// bei der zweiten und fünften Frage rät Pico falsch und das Kind verbessert ihn (nicht mit «Ruhig und vorhersehbar»).
+// bei der zweiten und fünften Frage rät Pico falsch, das Kind verbessert ihn aus dem Kopf (nicht mit «Ruhig und vorhersehbar»).
 // 12–18 (Konzept 8.12.2026): kein Pico, sondern der «Ehrliche Spiegel»: vor jeder Antwort die eigene Sicherheit schätzen,
 // danach je Stufe «so oft gesagt, so oft richtig». Wer sicher war und falsch lag, bekommt das ausdrücklich gesagt (Hyperkorrektur).
 // Zehnte Prüfung (8.12.2026): Grenze je Tag statt je Besuch, nur Lektionen für Kinder, Fokus nach jeder Aktion, Vorlesen in der
 // richtigen Sprache, «Ruhig und vorhersehbar» durchgehend wörtlich und ohne Ton von selbst.
 import { picoRound, choicesFor, picoGuesses, picoWall, memoryOf, cleanAge, roundSize, askedToday, withAsked, mergeAsked, kidsLessons, comesBack, cleanLikes, LIKES } from "./pico.js";
+import { shownFilter, shownWhere, likelyGuess, waitingLesson } from "./pico-seen.js";
+import { stepCount, seenSteps } from "./step-count.js";
 import { picoFigure } from "./pico-figure.js";
 import { movedCardKey } from "./content-lang.js";
+import { cardKey } from "./review.js";
 import { kidsOwn, kidsProgress } from "./kids-lock.js";
 import { weekBox } from "./ideen4-view.js";
 import { weekView } from "./ideen4.js";
@@ -23,6 +26,13 @@ const SURE_MEANS = ["Ich weiss es nicht. Ich rate.", "Ich habe eine Antwort, wü
 // Wörtliche Sprache (Einstellung «Ruhig und vorhersehbar»): keine Spielgeschichte vom Vergessen, fester, angesagter Ablauf.
 // Bildhafte Sprache wird im Mittel schlechter verstanden, wenn die Sprachfähigkeit geringer ist (Kalandadze et al. 2018, Autism 22(2)).
 const LITERAL = { hello: "Du wiederholst jetzt, was du gelernt hast. ", forgot: "Diese Frage hattest du schon einmal: ", fresh: "Diese Frage ist neu: ", nope: "Diese Antwort ist nicht richtig. Wähle eine andere Antwort.", thanks: "Richtig.", later: "Du übst diese Frage an einem anderen Tag noch einmal.", done: "Alle Fragen für heute sind fertig. Die nächsten Fragen kommen an einem anderen Tag.", none: "Heute gibt es keine Fragen.", empty: "Du hast noch keine Lektion angefangen. Wähle unten eine Lektion.", nolesson: "Es gibt noch keine Lektion für diesen Modus." };
+// Noch nicht gesehene Schritte (24.12.2026): zuerst weiter ansehen, dann fragen
+const UNSEEN = {
+  literal: "Du hast diese Lektion noch nicht ganz gesehen. Sieh dir die nächsten Schritte an. Danach kommen Fragen dazu.",
+  kid: "Du hast mir noch nicht alles gezeigt. Schau mit mir weiter, dann frage ich dich danach.",
+  teen: "Du hast diese Lektion noch nicht ganz gesehen. Schau weiter, danach fragt dich der Spiegel ab.",
+};
+const CAUGHT = "Gut aufgepasst, das war falsch. Weisst du, wie es richtig heisst?";
 const MEMORY_LITERAL = { new: "neu", shaky: "noch unsicher", strong: "sicher" };
 const MEMORY = { new: "neu für Pico", shaky: "wackelt ein bisschen", strong: "stark" };
 // Ton je Altersgruppe: Jugendliche (Ehrlicher Spiegel) ohne Figur, ohne Ausrufe und ohne Verkleinerungen.
@@ -38,6 +48,7 @@ export async function showPico(ctx) {
   const doc = view.ownerDocument;
   const age = cleanAge(state.settings.kidsAge), small = age === "6-8", mirror = age === "12-18", literal = state.settings.kidsLiteral === true, short = state.settings.kidsShort === true;
   const plain = mirror || literal; // ohne Spielgeschichte
+  const unseen = UNSEEN[literal ? "literal" : mirror ? "teen" : "kid"];
   const say = literal ? LITERAL : SAY[mirror ? "teen" : "kid"];
   // Von selbst vorlesen: mit «Lesehilfe» immer, sonst bei 6–8 Jahren. «Ruhig und vorhersehbar» gewinnt: nie Ton ohne Knopfdruck.
   const readAll = !literal && (state.settings.kidsRead === true || small);
@@ -54,7 +65,8 @@ export async function showPico(ctx) {
   await freshDay();
   if (gone()) return;
   const size = roundSize(age, short), before = askedToday(state.settings, now());
-  const round = picoRound(lessons, progress, now(), age, undefined, { asked: before, short });
+  const shownCard = shownFilter(lessons, progress);
+  const round = picoRound(lessons, progress, now(), age, undefined, { asked: before, short, shown: shownCard });
   const states = new Map(round.map((x) => [x, progress[x.lessonId]?.cards?.[x.key]]));
 
   // Vorlesen, was gerade sichtbar ist: Texte der App in der Sprache der Oberfläche, Inhalte der Lektion (translate="no") in ihrer eigenen.
@@ -75,6 +87,7 @@ export async function showPico(ctx) {
   // Von selbst erst nach dem Übersetzer (er arbeitet nach der Änderung der Seite): so wird gesprochen, was dasteht.
   const auto = (...nodes) => { if (readAll && canSpeak) Promise.resolve().then(() => speak(linesOf(...nodes))); };
   const own = (side, cls = "") => h("span", { class: cls, translate: "no", lang: langOf(side), text: textOf(side) }); // Inhalt der Lektion: nie übersetzen
+  const named = (l, text) => h("span", { translate: "no", lang: langOf(l), text }); // Titel einer Lektion oder eines Schritts
   const figureBox = h("div", { class: "pico-figure-box" });
   const bubble = h("p", { id: "pico-say", class: "pico-bubble", "aria-live": "polite" });
   const answer = h("div", { id: "pico-answer", class: "pico-answer" });
@@ -113,6 +126,7 @@ export async function showPico(ctx) {
   card.classList.toggle("read-help", state.settings.kidsRead === true);
   const felt = []; // je Frage der Runde: [Sicherheit 0–2, gekonnt]
   const wallBox = h("section", { class: "frame pico-wall", "aria-label": plain ? "Deine Themen" : "Picos Wand" });
+  wallBox.classList.toggle("read-help", state.settings.kidsRead === true);
   view.replaceChildren(h("div", { class: "pico-page" }, card, wallBox));
 
   const saves = [];
@@ -123,7 +137,6 @@ export async function showPico(ctx) {
     state.settings.kidsDay = withAsked(state.settings, now(), x);
     saves.push(dayChain = dayChain.then(async () => { await freshDay(); await store.patchSettings({ kidsDay: state.settings.kidsDay }); }).catch(failed));
   };
-  // known === null: gefragt, aber nicht bewertet (Pico riet falsch und wurde verbessert: die Antwort wurde nicht selbst abgerufen)
   // Gemeinsamer Lernstand: ein Prüfungsziel zieht Termine beim Lesen vor (goal.js cappedCards); gesagt wird der Tag, der wirklich gilt.
   const dueOf = async (x, next) => {
     if (ownStand) return next.due;
@@ -136,7 +149,6 @@ export async function showPico(ctx) {
     if (literal) memory.replaceChildren(); // der Stand von vor der Antwort stimmt nicht mehr
     states.set(x, { ...(states.get(x) ?? {}), rated: true });
     markAsked(x);
-    if (known === null) return;
     saves.push(Promise.resolve().then(() => store.rateCard(x.lessonId, movedCardKey(state, x.lessonId, x.key), known, ownStand ? { kid: true } : undefined)).then((next) => {
       if (!next) { failed(); return; }
       if (when) dueOf(x, next).then((due) => { if (shown === x) sayWhen(due); });
@@ -159,8 +171,7 @@ export async function showPico(ctx) {
     memory.replaceChildren(h("span", { text: literal ? "Wie gut du es weisst: " : "Picos Erinnerung: " }), h("strong", { "data-memory": mem, text: (literal ? MEMORY_LITERAL : MEMORY)[mem] }));
     const question = () => h("p", { class: "pico-question" }, own(q));
     answer.replaceChildren();
-    const choices = choicesFor(x, lessons);
-    const wrong = choices.find((c) => !c.right);
+    const choices = choicesFor(x, lessons), lesson = lessons.find((l) => l.id === x.lessonId);
     if (small && choices.length > 1) {
       // 6–8: grosse Antworten, jede mit eigenem Vorlesen
       setPico("ask", k === 0 && mem !== "new" ? say.hello + " " : mem === "new" ? say.fresh : say.forgot, question());
@@ -182,12 +193,39 @@ export async function showPico(ctx) {
       auto(bubble);
       return;
     }
-    if (wrong && picoGuesses(k, age, literal)) {
-      // Pico rät selbst – falsch. Das Kind entscheidet. Wer ihn verbessert, hat die Antwort nicht selbst abgerufen:
-      // die Karte wird dann nicht bewertet (kein Aufstieg); wer zustimmt, hat es nicht gewusst.
-      setPico("ask", question(), "Ich glaube, die Antwort ist: ", own(wrong.side, "pico-guess"), " Stimmt das?");
-      const judge = (agreed) => { rateItem(x, agreed ? false : null); answer.replaceChildren(h("p", { class: "pico-solution" }, h("span", { text: "Richtig ist: " }), own(right))); setPico(agreed ? "oops" : "happy", agreed ? say.fooled : say.fixed); auto(...visible()); next(k); };
-      answer.appendChild(h("p", { class: "pico-row" }, big("Stimmt", "pico-agree", () => judge(true)), big("Stimmt nicht", "pico-disagree", () => judge(false))));
+    const solution = (label) => h("p", { class: "pico-solution" }, h("span", { text: label }), own(right));
+    const done = (known) => {
+      rateItem(x, known);
+      for (const s of [".pico-q2", ".pico-row"]) answer.querySelector(s)?.remove();
+      setPico(known ? "happy" : "ask", known ? say.thanks : say.later); auto(bubble); next(k);
+    };
+    // Die Antwort der Lektion und die Frage, ob es stimmte
+    const compare = (label, ask2) => {
+      answer.replaceChildren(solution(label), h("p", { class: "pico-q2", text: ask2 }),
+        h("p", { class: "pico-row" }, big("Ja, genau so", "pico-yes", () => done(true), "pico-btn primary"),
+          big("Noch nicht ganz", "pico-notyet", () => done(false))));
+      answer.querySelector('[data-act="pico-yes"]')?.focus();
+    };
+    const guess = picoGuesses(k, age, literal) ? likelyGuess(x, lesson, (card) => shownCard({ lessonId: x.lessonId, key: cardKey(card), card })) : null;
+    if (guess) {
+      // Pico rät selbst – falsch. Wer zustimmt, hat es nicht gewusst. Wer widerspricht, sucht die richtige Antwort aus dem Kopf und
+      // vergleicht dann: erst dieses eigene Erinnern wird bewertet (24.12.2026; vorher blieb die Frage ohne Bewertung).
+      setPico("ask", question(), "Ich glaube, die Antwort ist: ", own(guess, "pico-guess"), ". Stimmt das?");
+      const agree = () => { rateItem(x, false); answer.replaceChildren(solution("Richtig ist: ")); setPico("oops", say.fooled); auto(...visible()); next(k); };
+      const disagree = () => {
+        setPico("oops", CAUGHT, question());
+        const mine = "Deine Antwort für Pico (freiwillig)";
+        const field = h("textarea", { id: "pico-explain", rows: "2", spellcheck: "false", autocomplete: "off", "aria-label": mine, placeholder: mine });
+        const reveal = () => {
+          compare("Richtig ist: ", "Hattest du es richtig?"); setPico("happy", say.fixed);
+          auto(...visible(), answer.querySelector(".pico-q2"));
+        };
+        const show = big("Antwort zeigen", "pico-explain", reveal, "pico-btn primary");
+        answer.replaceChildren(field, h("p", { class: "pico-row" }, show));
+        show.focus();
+        auto(bubble);
+      };
+      answer.appendChild(h("p", { class: "pico-row" }, big("Stimmt", "pico-agree", agree), big("Stimmt nicht", "pico-disagree", disagree)));
       if (focus) answer.querySelector('[data-act="pico-agree"]')?.focus();
       auto(bubble);
       return;
@@ -196,14 +234,12 @@ export async function showPico(ctx) {
     setPico("ask", k === 0 && mem !== "new" ? say.hello + " " : mem === "new" ? say.fresh : say.forgot, question());
     const hint = literal ? "Deine Antwort in deinen Worten (freiwillig)" : "Erklär es Pico in deinen Worten (freiwillig)";
     const field = h("textarea", { id: "pico-explain", rows: "3", spellcheck: "false", autocomplete: "off", "aria-label": literal ? hint : "Deine Erklärung für Pico (freiwillig)", placeholder: hint });
-    const done = (known) => { rateItem(x, known); answer.querySelector(".pico-q2")?.remove(); answer.querySelector(".pico-row")?.remove(); setPico(known ? "happy" : "ask", known ? say.thanks : say.later); auto(bubble); next(k); };
     const show = big(small || literal ? "Antwort zeigen" : "Pico erklären", "pico-explain", () => {
-      answer.replaceChildren(h("p", { class: "pico-solution" }, h("span", { text: "So steht es in der Lektion: " }), own(right)),
-        h("p", { class: "pico-q2", text: literal ? "War deine Antwort richtig?" : "Hat Pico es jetzt richtig gelernt?" }),
-        h("p", { class: "pico-row" }, big("Ja, genau so", "pico-yes", () => done(true), "pico-btn primary"), big("Noch nicht ganz", "pico-notyet", () => done(false))));
-      answer.querySelector('[data-act="pico-yes"]')?.focus();
+      compare("So steht es in der Lektion: ", literal ? "War deine Antwort richtig?" : "Hat Pico es jetzt richtig gelernt?");
       auto(...answer.querySelectorAll(".pico-solution, .pico-q2"));
     }, "pico-btn primary");
+    const from = small || mem !== "new" ? null : shownWhere(lesson, x.card, progress[x.lessonId]?.seen); // neu: woher das Kind es kennt
+    if (from) answer.appendChild(h("p", { id: "pico-where", class: "meta" }, h("span", { text: `Das kam in Schritt ${from.no}:` }), " ", named(lesson, from.title)));
     if (!small) answer.appendChild(field);
     answer.appendChild(h("p", { class: "pico-row" }, show));
     if (focus) show.focus(); // nicht ins Textfeld: auf dem Handy ginge sonst die Tastatur auf, und Tippen ist freiwillig
@@ -271,7 +307,16 @@ export async function showPico(ctx) {
     setPico("happy", played ? say.done : !wall.length ? say.nolesson : wall.some((w) => w.started) ? say.none : say.empty);
     answer.replaceChildren(played ? h("p", { class: "pico-done", role: "status" }, h("span", { class: "pico-check", "aria-hidden": "true", text: "✔ " }), h("span", { text: literal ? "Für heute bist du fertig." : "Heute geschafft. Pause ist erlaubt." })) : "");
     if (played && mirror && felt.length) answer.appendChild(mirrorSum());
+    // Noch nichts gefragt, weil die Schritte dazu fehlen: zuerst weiter ansehen (24.12.2026); die übrigen Vorschläge stehen darunter
+    const wait = played ? null : waitingLesson(lessons, progress, now(), shownCard);
+    if (wait) {
+      setPico("ask", unseen);
+      const steps = `Gesehen: ${seenSteps(wait, progress[wait.id]?.seen)} von ${stepCount(wait)} Schritten ·`;
+      answer.append(h("p", { id: "pico-unseen", class: "meta" }, h("span", { text: steps }), " ", named(wait, wait.title)),
+        h("p", { class: "pico-row" }, big("Lektion weiter ansehen", "pico-watch", () => openLesson(wait.id, { play: true }), "pico-btn primary")));
+    }
     more = moreBox(ctx, {
+      ...(wait ? { skip: wait.id, hello: unseen } : {}),
       lessons: () => allLessons(), progress, plain, literal, locked: () => !!lock?.locked(), say: (...parts) => setPico("happy", ...parts),
       read: readAll && canSpeak ? (lines) => readBtn(lines.map((l) => ({ language: uiLang(), ...l }))) : null,
     });

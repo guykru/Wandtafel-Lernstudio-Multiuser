@@ -58,7 +58,7 @@ const RUNS = [[1280, "chalk"], [390, "chalk"], [390, "paper"], [1280, "modern"],
     const name = `${theme}-${w}`, bad = (t) => problems.push(`${name}: ${t}`);
     const page = await browser.newPage({ viewport: { width: w, height: w < 500 ? 844 : 900 }, deviceScaleFactor: 2, hasTouch: w < 500, isMobile: w < 500 });
     page.on("pageerror", (e) => bad(`Fehler ${e.message}`));
-    await page.addInitScript(FIX + `localStorage.setItem('wandtafel.theme','${theme}'); window.__seed = ${JSON.stringify(seed(theme))}; window.__reply = {};` + STUB);
+    await page.addInitScript(FIX + `localStorage.setItem('wandtafel.theme','${theme}'); localStorage.setItem('wandtafel.crossTask','trig_beispiel01'); window.__seed = ${JSON.stringify(seed(theme))}; window.__reply = {};` + STUB);
     await page.goto(base + "/index.html"); await page.waitForSelector('svg.map [data-id="kaffee"]', { timeout: 15000 });
     await page.locator('svg.map [data-id="kaffee"]').first().click(); await page.waitForSelector("#steps li button", { state: "attached" }); await page.waitForTimeout(300);
     await page.evaluate(() => { [...document.querySelectorAll("#steps li button")].find((b) => b.querySelector("b")?.textContent === "2")?.click(); });

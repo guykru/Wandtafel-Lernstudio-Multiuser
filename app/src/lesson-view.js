@@ -315,7 +315,7 @@ export function showLesson(ctx) {
     const before = state.signatures.get(cur.id), end = ownEdit(state, cur.id); // der Abgleich übergeht die Lektion, bis sie gespeichert ist (Prüfung 8, a-5)
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
-    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld, supports: moveSup, noClaim: moveNc })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
+    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld, supports: moveSup, noClaim: moveNc, claims: stored })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
     catch (e) { state.signatures.set(cur.id, before); end(true); throw e; }
     state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l)); end();
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.

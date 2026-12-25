@@ -337,7 +337,7 @@ test("Prüfung: Vollbild, Kinder-Sperre und Handy-Umbruch kennen die neuen Käst
 });
 
 test("Prüfung S1: die Sammlung former steht mit write: owner in der Deklaration", () => {
-  assert.match(readFileSync(new URL("../EINRICHTUNG.md", import.meta.url), "utf8"), /\{ "path": "former", "read": "view", "write": "owner" \}/);
+  assert.match(readFileSync(new URL("../EINRICHTUNG.md", import.meta.url), "utf8"), /\{ "path": "former", "read": "owner", "write": "owner" \}/);
 });
 
 test("Prüfung S2/S5/T1–T9: Task-Text schützt Fragen, zählt supports mit Abschnitten, behält unbelegte Abschnitte", () => {

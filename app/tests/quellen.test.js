@@ -45,7 +45,8 @@ const h = (doc) => (tag, attrs = {}, ...kids) => { const el = doc.createElement(
   for (const [k, v] of Object.entries(attrs)) { if (v == null) continue; if (k === "text") el.textContent = v; else if (k === "class") el.className = v; else el.setAttribute(k, v); }
   for (const c of kids) if (c) el.appendChild(c); return el; };
 
-test("Quellenliste zeigt Art und Datum; bei einem Cloud-Thema ist eine Quelle älter als 12 Monate als «älter als 12 Monate» markiert", () => {
+test("Quellenliste zeigt Art und Datum; bei einem Cloud-Thema ist eine Quelle älter als 12 Monate als «älter als 12 Monate» markiert", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-24T09:00:00Z") }); // sonst rot, sobald die Quelle vom 14.10.2026 selbst älter ist
   const w = makeDom(); const box = sourcesPart(h(w.document), [
     { title: "Learn", url: "https://learn.microsoft.com/x", date: "2026-10-14", kind: "vendor" },
     { title: "Alt", url: "https://blog.example/y", date: "2024-05-02", kind: "expert" }

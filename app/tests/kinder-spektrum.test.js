@@ -19,7 +19,7 @@ const CARDS = [C("Was schlüpft aus dem Ei?", "Eine Raupe"), C("Was frisst die R
 const KID = { kidsOn: true, purpose: "kids" };
 async function boot(settings, { hash = "", db = fakeDb(), cards = CARDS, progress = {}, tts = null, lesson = {} } = {}) {
   db.data.set("lessons/s", { ...sampleLesson(), id: "s", title: "Schmetterling", cards, audience: "kids", ...lesson });
-  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", ...progress });
+  db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", ...progress });
   db.data.set("settings/main", { autoPlay: false, voice: "off", ...KID, ...settings });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   if (hash) win.location.hash = hash;

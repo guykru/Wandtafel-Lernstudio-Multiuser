@@ -81,11 +81,13 @@ test("B8: Einstufung nur nach unten: «firm», Art der Quelle, «erste Befunde»
 });
 
 const fakeRun = async ({ lessons, task = "trig_crossAAAA11", storage, fail } = {}) => {
-  const db = fakeDb(), store = createStore(db), calls = [];
+  const db = fakeDb(), calls = [];
   await db.doc("settings/crosscheck").set({ task: task || "", on: true });
   for (const l of lessons) db.data.set(`lessons/${l.id}`, l);
   let t = Date.parse("2026-12-24T08:00:00Z");
-  const m = storage ?? new Map(), win = { localStorage: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) } };
+  // dieselbe Uhr wie die Gegenprüfung: mit der echten Uhr lag das Vormerken ab dem 25.12.2026 nach dem festen Prüfdatum
+  const store = createStore(db, { now: () => new Date(t) });
+  const m = storage ?? new Map([["wandtafel.crossTask", task]]), win = { localStorage: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) } };
   const cross = createCrossCheck({ mcp: { callTool: async (...a) => { calls.push(a); if (fail) throw fail; return {}; } }, store, win, now: () => t,
     lessons: () => lessons.map((l) => validateLesson(db.data.get(`lessons/${l.id}`) ?? l).lesson).filter((l) => db.data.has(`lessons/${l.id}`)) });
   return { db, store, calls, cross, m, tick: (ms) => { t += ms; } };
