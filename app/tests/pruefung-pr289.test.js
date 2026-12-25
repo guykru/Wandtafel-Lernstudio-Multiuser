@@ -93,8 +93,8 @@ test("Klein 4: der Fokus in einer aufgeklappten Belegstelle bleibt dort", async 
 // W3, W4: Takt der Gegenprüfung mit gestellter Uhr
 function rig({ entries, fail = false, apply = null }) {
   let reads = 0, polls = 0, timer = null, t = 1e12; const doc = new EventTarget(); doc.visibilityState = "visible";
-  const mem = new Map(), localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
-  const store = { ready: true, getCrossTask: async () => "trig_crossAAAA11", getCrossOn: async () => true, listCrossChecks: async () => { reads++; return structuredClone(entries); },
+  const mem = new Map([["wandtafel.crossTask", "trig_crossAAAA11"]]), localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const store = { ready: true, getCross: async () => ({ task: "trig_crossAAAA11", on: true }), listCrossChecks: async () => { reads++; return structuredClone(entries); },
     applyCrossCheck: async () => apply, dropCrossCheck: async () => { entries.length = 0; }, markCrossCheck: async () => null, hasLesson: async () => true, pollWatchers: async () => { polls++; } };
   const cross = createCrossCheck({ mcp: { callTool: async () => { if (fail) throw new Error("x"); return {}; } }, store, win: { localStorage, document: doc }, now: () => t, lessons: () => [{ id: "l1" }],
     timers: { set: (f, ms) => (timer = { f, ms }), clear: () => { timer = null; } } });

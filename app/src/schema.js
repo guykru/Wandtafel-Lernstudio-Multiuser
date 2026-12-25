@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
-import { cleanClaims, cleanCrossCheck, cleanGrade, cleanAuthors, claimSummary, claimLevel, stepLevelOf } from "./claims.js";
+import { cleanClaims, stepClaims, cleanCrossCheck, cleanGrade, cleanAuthors, claimSummary, claimLevel, stepLevelOf } from "./claims.js";
 import { newRule, TRUST_RULE, MAX_CLAIMS, claimOpts, checkedOk } from "./claims.js";
 import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin, independentCount } from "./source-trust.js";
 export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
@@ -49,7 +49,17 @@ const dashedIn = (label) => every().all.some((b) => dashForms(b).some((t) => lab
 const dashed = (host, tail) => host.endsWith(tail) && dashedIn(host.slice(0, -tail.length));
 // Dazu Propaganda- und Desinformationsseiten (feste Liste) und die eigene Liste «Nie verwenden» (source-trust.js, 6.12.2026)
 const blockedHost = (host) => propagandaHost(host) || ownBlockedHost(host) || shortenerHost(host) /* Kurzlinks verbergen das Ziel (Prüfung 7) */ || [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
+// Das Urteil über eine Adresse hängt nur an ihr und an der eigenen Liste: gemerkt, bis diese sich ändert (dreizehnte Prüfung, B-3: die Wandtafel
+// fragt bei jedem Zeichnen jede Quelle jeder Lektion).
+const verdicts = new Map(); let verdictsOf = null;
 export const blockedSource = (url) => {
+  const list = ownLists().block.join(" ");
+  if (verdictsOf !== list || verdicts.size > 5000) { verdicts.clear(); verdictsOf = list; }
+  let v = verdicts.get(url);
+  if (v === undefined) { v = blockedUrl(url); if (typeof url === "string" && url.length <= 2000) verdicts.set(url, v); }
+  return v;
+};
+const blockedUrl = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
   if (host === "web.archive.org" || host === "archive.org") { const m = /\/web\/[^/]*\/(?:https?:\/\/)?([^/?#]+)/i.exec(String(url).replace(/^https?:\/\/[^/]+/i, "")); if (m && blockedHost(m[1].toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, ""))) return true; }
@@ -600,8 +610,8 @@ export function coverage(lesson) {
   // levels: Ampel je gezähltem Schritt («belegt», «unsicher»: nur eine Quelle, «nicht belegt»), siehe source-trust.js
   if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open, free: [...free].sort((a, b) => a - b) }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel; free: ohne Beleg nötig (Index ab 0)
   // n zählt mit Ampel nur «belegt» (grün): die Kopfzeile nennt dieselbe Zahl wie die Ampel darunter (Prüfung 7); open bleibt «ohne jede Quelle»
-  const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted); // jede Quelle zählt als eine, auch bei einem Thema, das nicht umstritten ist (Entscheid Guy, 11.12.2026)
   if (newRule(lesson)) return claimCoverage(lesson, counted);
+  const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted); // jede Quelle zählt als eine, auch bei einem Thema, das nicht umstritten ist (Entscheid Guy, 11.12.2026)
   return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels };
 }
 // Neue Regel (23.12.2026): die Ampel je Schritt kommt aus seinen Aussagen (claims.js), dazu die Summe je Stufe über alle gezählten Schritte.
@@ -616,14 +626,15 @@ export const stepOpts = (base, st, translated = false) => ({ ...base, lines: tra
 function claimCoverage(lesson, counted) {
   const ok = claimProofs(lesson), base = claimOpts(lesson), steps = arr(lesson.steps), sum = { ok: 0, one: 0, new: 0, wait: 0, open: 0 };
   let weak = 0, noHint = 0, noHintWait = 0;
-  const levels = counted.map((i) => { const c = arr(steps[i]?.claims), opts = stepOpts(base, steps[i], translatedClaims(lesson)), s = claimSummary(c, ok, opts);
-    for (const k in sum) sum[k] += s[k];
-    for (const x of c) { const why = claimLevel(x, ok, opts).why, no = !x.reported && (x.cross === "weak" || x.cross === "notfound");
+  const levels = counted.map((i) => { const c = stepClaims(steps[i]), opts = stepOpts(base, steps[i], translatedClaims(lesson));
+    const s = { ok: 0, one: 0, new: 0, wait: 0, open: 0 };
+    for (const x of c) { const { level, why } = claimLevel(x, ok, opts), no = !x.reported && (x.cross === "weak" || x.cross === "notfound");
+      s[level]++; sum[level]++;
       if (["tooStrong", "crossFail", "outranked"].includes(why) || (why === "nohint" && no)) weak++; // von der Gegenprüfung nicht bestätigt
       else if (x.reported) noHintWait++; // gemeldet: noch zu prüfen
       // Fehlt «noch nicht erwiesen» im Satz, bleibt die Stufe «nicht belegt»; das Urteil der Gegenprüfung zählt trotzdem mit (Meldung Guy, 24.12.2026)
       else if (why === "nohint") { if (checkedOk(x, base.cross)) noHint++; else noHintWait++; } }
-    return { i, n: c.length, level: stepLevelOf(c, ok, opts), wait: s.wait > 0 }; });
+    return { i, n: c.length, level: stepLevelOf(c, ok, opts, s), wait: s.wait > 0 }; });
   const open = levels.filter((x) => x.level === "open").map((x) => x.i), done = sum.ok + sum.one + sum.new + noHint;
   // Zahlen der Gegenprüfung aus den Aussagen selbst gezählt, nicht aus den Angaben des Tasks (Prüfung PR 285, A2); «entfernt» kann nur der Task wissen
   const cc = base.cross ? lesson.crossCheck : null;
@@ -685,7 +696,7 @@ export function validateLesson(raw) {
     ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
     // Neue Vertrauenslogik (23.12.2026): vom Auftrag nach Regel 2 geschrieben, mit Ergebnis der Gegenprüfung; ohne: «nach alter Regel bewertet»
     ...(r.trust === TRUST_RULE && r.sourceType === "research" && r.unverified !== true
-      ? { trust: TRUST_RULE, ...((c) => (c ? { crossCheck: c } : {}))(cleanCrossCheck(r.crossCheck)),
+      ? { trust: TRUST_RULE, ...((c) => (c ? { crossCheck: c } : {}))(cleanCrossCheck(r.crossCheck)), ...(r.crossHold === true ? { crossHold: true } : {}), // aus einer Sicherung, wartet auf «Jetzt prüfen» (A-1)
         ...(["de", "en"].includes(r.claimsLang) && isObj(r.original) ? { claimsLang: r.claimsLang } : {}) } : {}), // nur mit übersetztem Original (W6)
     // Urteil der Recherche über die schnelle Antwort auf eine Frage (Unterlektion zu einem Abschnitt, 9.12.2026): fester Wert und ein Satz
     ...(isObj(r.answerCheck) && ["confirmed", "corrected", "partly", "open"].includes(r.answerCheck.verdict) && r.status === "researched" && r.unverified !== true ? { answerCheck: { verdict: r.answerCheck.verdict, note: cut(plain(typeof r.answerCheck.note === "string" ? r.answerCheck.note.replace(/\s+/g, " ") : "").trim(), 400) } } : {}),

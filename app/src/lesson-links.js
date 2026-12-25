@@ -98,7 +98,7 @@ export function sourcesPart(h, sources, opts = {}) {
     return box; };
   // Neue Regel: «2 belegt · 1 eine Quelle · …» über alle Aussagen, die Schritte mit schwachen Aussagen und das Ergebnis der Gegenprüfung
   const claimLevels = () => { const box = h("div", { class: "src-levels" }), sum = h("p", { class: "src-level-sum" });
-    const state = crossState(opts.lesson.id);
+    const state = crossState(opts.lesson);
     levelWords(state).forEach(([lv, word, cls], k) => { if (k) sum.appendChild(h("span", { text: " · " }));
       sum.appendChild(dot(`trust-${cls}`)); sum.appendChild(h("span", { class: `lv-${cls}`, text: `${cov.claims[lv]} ${word}` })); });
     box.appendChild(sum);

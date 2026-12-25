@@ -45,7 +45,7 @@ Neue Aussagen nach der neuen Regel entstehen nur mit dem neuen Recherche-Auftrag
 3. **Du:** Probelektionen löschen, wenn du sie nicht behalten willst. Mit der älteren Fassung zeigen sie Aussagen mit dem Urteil «nicht belegt» als «in Prüfung», nie als belegt.
 4. Aktualisierte alte Lektionen: vor dem Rückweg «Frühere Fassung zurückholen».
 
-Gut zu wissen: Wer doch eine Sicherung einliest, löst danach eine neue Gegenprüfung aller Lektionen nach neuer Regel aus (das Einlesen bringt kein «bestätigt» mit). Das kostet Kontingent.
+Gut zu wissen: Das Einlesen einer Sicherung bringt kein «bestätigt» mit. Die eingelesenen Lektionen nach neuer Regel werden erst nach «Jetzt prüfen» neu gegengeprüft (seit PR 309). Das kostet Kontingent.
 
 ## D. Im Probelauf ansehen (neu, ohne Mockup gebaut)
 

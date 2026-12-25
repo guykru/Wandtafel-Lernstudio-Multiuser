@@ -16,7 +16,7 @@ const lesson = () => { const l = sampleLesson();
     steps: l.steps.map((s, i) => (i === 0 ? { ...s, claims: [{ text: "Das Amt nennt 400 mg.", cites: [{ url: SRC.url, quote: "Bis zu 400 mg am Tag.", firm: true }] }] } : s)) }).lesson; };
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 async function boot(db) {
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }); win.localStorage.setItem("wandtafel.crossTask", "trig_crossAAAA11"); // schon bestätigt (A-5)
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]), mcp: { callTool: async () => ({}) } })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
   await tick();
   const $ = (s) => win.document.querySelector(s);

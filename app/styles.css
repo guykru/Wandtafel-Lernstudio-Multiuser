@@ -26,7 +26,7 @@ body { overflow-wrap: break-word; }
 .lesson-info > details { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .flashcard .card { min-width: 0; } .card > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .pico-page > *, .pico-talk > *, .pico-choice-row > *, .pico-choices > * { min-width: 0; }
-.pico-bubble, .pico-choice, .pico-wall { overflow-wrap: anywhere; }
+.pico-bubble, .pico-choice, .pico-wall, .pico-solution, .pico-when, .mirror-note { overflow-wrap: anywhere; }
 .cards-foot #card-edit[open] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .mc-options > * { min-width: 0; } .mc-option { overflow-wrap: anywhere; }
 .hand { font-family: var(--hand-font); }
@@ -2175,6 +2175,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .pico-dots i.done { background: var(--chalk-dim); border-color: var(--chalk-dim); }
 .pico-dots i.now { border-color: var(--accent); background: var(--accent-soft, transparent); }
 .pico-answer { display: grid; gap: 10px; margin-top: 8px; }
+.pico-answer > * { min-width: 0; } /* eine lange Antwort sprengt die Seite nicht */
 .pico-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 0; }
 .pico-btn { min-height: 52px; padding: 10px 22px; font-size: 19px; border-radius: 14px; border-width: 2px; }
 .pico-btn.primary { background: var(--accent); color: var(--accent-ink); }
@@ -2218,6 +2219,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .pico-offers > li { min-width: 0; }
 .pico-offer { display: grid; gap: 4px; align-content: start; min-width: 0; min-height: 84px; font-size: 20px; white-space: normal; }
 .pico-offer > span { font-size: 15px; line-height: 1.35; color: var(--chalk-dim); }
+.pico-offer:hover > span { color: var(--chalk); }
 .pico-offer.first { border-color: var(--accent); background: var(--accent-soft, transparent); }
 #pico-own-form[hidden] { display: none; }
 #pico-own-form input { flex: 1 1 220px; min-width: 0; min-height: 52px; font-size: 19px; }
@@ -2233,7 +2235,8 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 }
 /* Lesehilfe im Kinder-Modus: mehr Abstand zwischen Buchstaben, Wörtern und Zeilen (Zorzi et al. 2012), keine Spezialschrift */
 /* Lesehilfe: moderat mehr Abstand; bewusst unter den Werten von Zorzi et al. 2012 (rund 0.18em), damit Zeilen auf dem Handy nicht zerfallen (docs/Kinder-Modus.md) */
-.pico.read-help { letter-spacing: 0.1em; word-spacing: 0.25em; }
+.pico.read-help, .pico-wall.read-help { letter-spacing: 0.1em; word-spacing: 0.25em; }
+.read-help :is(button, textarea, input) { letter-spacing: inherit; word-spacing: inherit; } /* erben sonst nicht: gerade die Antworten blieben eng */
 .pico.read-help .pico-bubble, .pico.read-help .pico-choice, .pico.read-help .pico-solution { line-height: 1.8; }
 .pico.mirror .pico-bubble::before { display: none; }
 /* Mehr als zwei Modi in der Kopfzeile (Kinder, später Firma): «Wandtafel» im Namen entfällt wie auf dem Handy, damit die Zeile nicht umbricht */
@@ -2290,7 +2293,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 :root.kids-locked .topbar { flex-wrap: nowrap; }
 :root.kids-locked #bands > :not(#lesson-failed), :root.kids-locked .undo-stack, :root.kids-locked #intro, :root.kids-locked #quick-open { display: none !important; }
 :root.kids-locked #view > :not(.frame):not(.pico-page) { display: none !important; }
-:root.kids-locked #view > .frame:not(.lock-page):not(.pico) :is(.lesson-info, .pb-left, .pb-right > :not([data-act="mute"]), .tabrow, .tabpanel:not(#panel-text), #lesson-end, #next-up, #edit-box, #section-research, .whole-research, .ink-bar, .where-mini, #draft-bar, #narration-hint, [data-act="toc"]) { display: none !important; }
+:root.kids-locked #view > .frame:not(.lock-page):not(.pico) :is(.lesson-info, .claims, .pb-left, .pb-right > :not([data-act="mute"]), .tabrow, .tabpanel:not(#panel-text), #lesson-end, #next-up, #edit-box, #section-research, .whole-research, .ink-bar, .where-mini, #draft-bar, #narration-hint, [data-act="toc"]) { display: none !important; }
 :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term, :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term:hover { cursor: text; border-bottom: 0; color: inherit; } /* Begriffe sind gesperrt ohne Wirkung: als Text zeigen */
 :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term .w.link { text-decoration: none; }
 @media (pointer: coarse) { .lock-parents, .lock-back { min-height: 48px; } }
@@ -2467,7 +2470,7 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .section-research .sec-verdict[data-verdict="confirmed"] .sec-tag { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 
 /* «umstritten» (13.12.2026): kleiner Hinweis neben «N Quellen», in jedem Design mit den Farben des Designs */
-.sources > summary > .src-contested { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.sources > summary > .src-contested { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; background: color-mix(in srgb, var(--warn) 16%, transparent); color: color-mix(in srgb, var(--warn) 60%, var(--chalk)); }
 
 /* Vierte Ideenrunde (16.12.2026, Mockup mockups/ideen-4): ruhige Kästen ohne Bewegung, Farben aus dem Design */
 .card-variant, .known-tag, .errors-item .pill { display: inline-block; font-size: 12.5px; padding: 0 9px; border: 1px solid var(--accent); color: var(--chalk); border-radius: 999px; margin-left: 6px; }
@@ -2550,10 +2553,11 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .claims .claim-actions > .claim-src > summary { margin-top: 0; min-height: 32px; line-height: 32px; }
 .claims .claim-actions > button { min-height: 32px; padding: 2px 14px; border-radius: 999px; font-size: 13px; }
 @media (pointer: coarse) { .claims .claim-actions > button, .claim-report button { min-height: 44px; }
-  .claims .claim-actions > .claim-src > summary { min-height: 44px; line-height: 44px; } .claim-report .check { min-height: 40px; } }
+  .claims .claim-actions > .claim-src > summary { min-height: 44px; line-height: 44px; } }
 .claim-report { margin: 8px 0 4px; padding: 12px; border: 1px solid color-mix(in srgb, var(--chalk) 30%, transparent); border-radius: 10px; }
 .claim-report fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .claim-report legend { padding: 0; font-weight: 600; font-size: 15px; }
 .claim-report .check { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; }
+@media (pointer: coarse) { .claim-report .check { min-height: 40px; } } /* nach der allgemeinen Regel, sonst gilt sie nicht */
 .claim-report-text { display: block; margin-top: 8px; font-size: 15px; } .claim-report-text > span { display: block; font-weight: 600; margin-bottom: 4px; }
 .claim-report textarea { width: 100%; box-sizing: border-box; min-height: 76px; }
 .claim-report > .meta { margin: 6px 0 10px; font-size: 13px; }

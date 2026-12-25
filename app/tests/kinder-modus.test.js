@@ -19,11 +19,14 @@ const NOW = () => new Date("2026-12-06T09:00:00Z");
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const C = (front, back) => ({ front: { text: front, language: "de" }, back: { text: back, language: "de" } });
 const BUTTERFLY = [C("Was schlüpft aus dem Ei?", "Eine Raupe"), C("Was frisst die Raupe?", "Blätter"), C("Worin verwandelt sie sich?", "In der Puppe"), C("Was kommt heraus?", "Ein Schmetterling")];
+// Drei Fragen derselben Form: zu jeder gibt es einen naheliegenden Tipp, also rät Pico sicher bei der zweiten (pico-seen.js)
+const SKY = [C("Was leuchtet am Tag?", "Die Sonne"), C("Was leuchtet in der Nacht?", "Der Mond"), C("Was hat grosse Ringe?", "Der Saturn")];
+const SKY_LESSON = [{ ...sampleLesson(), id: "s", title: "Himmel", cards: SKY, audience: "kids" }];
 const PLANETS = [C("Planet mit Ringen?", "Saturn"), C("Unser Planet?", "Die Erde")];
 
 async function boot({ settings = {}, hash = "", progress = true, lessons = null, db = fakeDb(), now = NOW, tts = null, url = undefined } = {}) {
   for (const l of lessons ?? [{ ...sampleLesson(), id: "s", title: "Schmetterling", cards: BUTTERFLY, audience: "kids" }, { ...sampleLesson(), id: "p", title: "Planeten", cards: PLANETS, audience: "kids" }]) db.data.set(`lessons/${l.id}`, l);
-  if (progress) for (const id of ["s", "p"]) db.data.set(`progress/${id}`, { lessonId: id, seen: [0], lastVisit: "2026-12-05T09:00:00.000Z" });
+  if (progress) for (const id of ["s", "p"]) db.data.set(`progress/${id}`, { lessonId: id, seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z" });
   if (settings) db.data.set("settings/main", { autoPlay: false, voice: "off", ...settings });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url });
   if (hash) win.location.hash = hash;
@@ -159,7 +162,7 @@ test("6–8: drei grosse Antworten; falsch zuerst heisst «nicht gewusst», dana
 });
 
 test("9–12: in eigenen Worten erklären und vergleichen; bei der zweiten Frage rät Pico falsch und wird verbessert", async () => {
-  const { db, $ } = await boot({ settings: { kidsOn: true, purpose: "kids", kidsAge: "9-12" } });
+  const { db, $ } = await boot({ settings: { kidsOn: true, purpose: "kids", kidsAge: "9-12" }, lessons: SKY_LESSON });
   await waitFor(() => $("#pico-explain"));
   $("#pico-explain").value = "Eine Raupe";
   $('[data-act="pico-explain"]').click();
@@ -167,15 +170,18 @@ test("9–12: in eigenen Worten erklären und vergleichen; bei der zweiten Frage
   $('[data-act="pico-yes"]').click();
   $('[data-act="pico-next"]').click();
   assert.ok($('[data-act="pico-disagree"]'), "Pico rät");
-  const q = $("#pico-say .pico-question").textContent, card = [...BUTTERFLY, ...PLANETS].find((c) => c.front.text === q);
+  const q = $("#pico-say .pico-question").textContent, card = SKY.find((c) => c.front.text === q);
   assert.notEqual($("#pico-say .pico-guess").textContent, card.back.text, "Picos Vermutung ist falsch");
   $('[data-act="pico-disagree"]').click();
+  // Wer Pico verbessert, sucht die Antwort selbst; erst dann steht die Lösung da und die Antwort zählt (24.12.2026)
+  assert.equal($(".pico-solution"), null);
+  $('[data-act="pico-explain"]').click();
   assert.match($(".pico-solution").textContent, new RegExp(card.back.text));
   assert.match($("#pico-say").textContent, /verbessert/);
-  // Wer Pico verbessert, hat die Antwort nicht selbst abgerufen: die Karte steigt nicht (zehnte Prüfung), zählt aber als heute gefragt
+  assert.equal(askedToday(db.data.get("settings/main"), NOW()).length <= 1, true, "zählt noch nicht");
+  $('[data-act="pico-yes"]').click();
   await waitFor(() => askedToday(db.data.get("settings/main"), NOW()).length === 2);
-  assert.equal(Object.values({ ...cardsOf(db, "s"), ...cardsOf(db, "p") }).filter((s) => s.box === 1).length, 1);
-  assert.equal(Object.keys({ ...cardsOf(db, "s"), ...cardsOf(db, "p") }).length, 1);
+  await waitFor(() => Object.values(cardsOf(db, "s")).filter((st) => st.box === 1).length === 2);
 });
 
 test("12–18: «Ehrlicher Spiegel» ohne Pico: zuerst Sicherheit schätzen, dann prüfen; sicher und falsch wird benannt", async () => {
@@ -306,7 +312,7 @@ test("Nur Lektionen für Kinder: die übrigen fragt Pico erst nach ausdrücklich
   assert.deepEqual(kidsLessons([adult, kid], {}).map((l) => l.id), ["s"]);
   assert.deepEqual(kidsLessons([adult, kid], { kidsAllLessons: true }).map((l) => l.id), ["k", "s"]);
   assert.deepEqual(kidsLessons(null, {}), []);
-  const mk = (settings, lessons) => { const db = fakeDb(); db.data.set("progress/k", { lessonId: "k", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z" }); return boot({ settings: { ...KIDS, ...settings }, db, lessons }); };
+  const mk = (settings, lessons) => { const db = fakeDb(); db.data.set("progress/k", { lessonId: "k", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z" }); return boot({ settings: { ...KIDS, ...settings }, db, lessons }); };
   const a = await mk({}, [adult, kid]);
   await waitFor(() => a.$$('[data-act="pico-choice"]').length === 3);
   assert.doesNotMatch(a.$("#view").textContent, /Kerberos|Golden Ticket/, "weder als Frage noch als falsche Antwort noch auf der Wand");
@@ -376,7 +382,7 @@ test("Fokus: nach «Nächste Frage» liegt er auf der ersten Antwortmöglichkeit
   assert.equal(active(a).getAttribute("data-act"), "pico-next");
   a.$('[data-act="pico-next"]').click();
   assert.equal(active(a).getAttribute("data-act"), "pico-choice");
-  const b = await boot({ settings: { ...KIDS, kidsAge: "9-12" } });
+  const b = await boot({ settings: { ...KIDS, kidsAge: "9-12" }, lessons: SKY_LESSON });
   await waitFor(() => b.$('[data-act="pico-explain"]'));
   assert.equal(b.$("#pico-explain").getAttribute("spellcheck"), "false"); assert.equal(b.$("#pico-explain").getAttribute("autocomplete"), "off");
   b.$('[data-act="pico-explain"]').click(); assert.equal(active(b).getAttribute("data-act"), "pico-yes");
@@ -402,9 +408,9 @@ const langs = (tts) => tts.calls.flat().map((l) => `${l.language}:${l.text}`);
 
 test("Lesehilfe: Frage, Lösung und Rückmeldung werden von selbst vorgelesen, auch ab 9 Jahren", async () => {
   const tts = fakeTts();
-  const { $ } = await boot({ settings: { ...KIDS, kidsAge: "9-12", kidsRead: true, voice: "claude" }, tts });
+  const { $ } = await boot({ settings: { ...KIDS, kidsAge: "9-12", kidsRead: true, voice: "claude" }, tts, lessons: SKY_LESSON });
   await waitFor(() => $('[data-act="pico-explain"]'));
-  const q = $("#pico-say .pico-question").textContent, card = [...BUTTERFLY, ...PLANETS].find((c) => c.front.text === q);
+  const q = $("#pico-say .pico-question").textContent, card = SKY.find((c) => c.front.text === q);
   await waitFor(() => said(tts).includes(q));
   $('[data-act="pico-explain"]').click();
   await waitFor(() => said(tts).includes(card.back.text) && said(tts).includes("So steht es in der Lektion:"));
@@ -413,6 +419,10 @@ test("Lesehilfe: Frage, Lösung und Rückmeldung werden von selbst vorgelesen, a
   $('[data-act="pico-next"]').click(); // Pico rät: Frage UND Vermutung
   const q2 = $("#pico-say .pico-question").textContent;
   await waitFor(() => said(tts).includes(q2) && said(tts).includes($("#pico-say .pico-guess").textContent) && /Stimmt das\?/.test(said(tts)));
+  $('[data-act="pico-disagree"]').click();
+  await waitFor(() => /Gut aufgepasst/.test(said(tts)));
+  $('[data-act="pico-explain"]').click();
+  await waitFor(() => /Hattest du es richtig\?/.test(said(tts)) && said(tts).includes("Richtig ist:"));
   assert.ok($(".pico").classList.contains("read-help"));
 });
 
@@ -458,7 +468,7 @@ test("«Ruhig und vorhersehbar»: durchgehend wörtlich, Pico rät nicht, keine 
     assert.equal($(".pico-q2").textContent, "War deine Antwort richtig?");
     $('[data-act="pico-yes"]').click(); $('[data-act="pico-next"]').click();
   }
-  assert.match($(".pico-done").textContent, /Die Fragen für heute sind fertig/);
+  assert.match($(".pico-done").textContent, /Für heute bist du fertig/);
   const wall = $(".pico-wall");
   assert.doesNotMatch(wall.querySelector("h3").textContent, /Pico/);
   assert.doesNotMatch([...wall.querySelectorAll(".pico-tile, h3")].map((n) => n.textContent).join(" "), /Pico|wackel|hängt/);
@@ -468,7 +478,7 @@ test("«Ruhig und vorhersehbar»: durchgehend wörtlich, Pico rät nicht, keine 
 test("Nach der Runde zeigen Wand und «Für Eltern» den neuen Stand; die tatsächliche Rundenlänge steht bei «Für Eltern»", async () => {
   const db = fakeDb();
   const lessons = [{ ...sampleLesson(), id: "p", title: "Planeten", cards: PLANETS, audience: "kids" }];
-  db.data.set("progress/p", { lessonId: "p", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", cards: Object.fromEntries(PLANETS.map((c) => [cardKey(c), { box: 1, due: "2026-12-06T08:00:00.000Z" }])) });
+  db.data.set("progress/p", { lessonId: "p", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", cards: Object.fromEntries(PLANETS.map((c) => [cardKey(c), { box: 1, due: "2026-12-06T08:00:00.000Z" }])) });
   const { $ } = await boot({ settings: { ...KIDS, kidsAge: "6-8", kidsShort: true }, db, lessons, progress: false });
   await waitFor(() => $('[data-act="pico-choice"]'));
   assert.match($("#pico-parents").textContent, /höchstens 2 Fragen am Tag/, "Kurze Schritte: 2 statt 3");
@@ -519,7 +529,9 @@ test("CSS: falsche Antwort bleibt voll lesbar (nur durchgestrichen); Lesehilfe m
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.pico-choice\.nope, \.pico-choice\.nope\[aria-disabled="true"\] \{ opacity: 1; text-decoration: line-through;/);
   assert.doesNotMatch(css, /\.pico-choice\.nope \{ opacity: \.55/);
-  assert.match(css, /\.pico\.read-help \{ letter-spacing: 0\.1em; word-spacing: 0\.25em; \}/);
+  // seit der dreizehnten Prüfung (C) auch auf der Wandtafel für Kinder und in Knöpfen und Feldern
+  assert.match(css, /\.pico\.read-help, \.pico-wall\.read-help \{ letter-spacing: 0\.1em; word-spacing: 0\.25em; \}/);
+  assert.match(css, /\.read-help :is\(button, textarea, input\) \{ letter-spacing: inherit; word-spacing: inherit; \}/);
 });
 
 // Nachprüfung der zehnten Prüfung (8.12.2026)
@@ -595,7 +607,7 @@ test("Nachprüfung 10: CSS: Modus-Schalter auf dem Handy mindestens 44 px breit"
 // Vierte Ideenrunde, Idee 6 (16.12.2026): Wochenblick für Eltern, ohne KI; nicht für 12–18
 test("Wochenblick für Eltern: Tage, Fragen, Neu sicher und eine Gesprächsfrage aus dieser Woche; leer ohne Üben; nicht im Spiegel", async () => {
   const db = fakeDb(), k = (i) => cardKey(BUTTERFLY[i]);
-  db.data.set("progress/s", { lessonId: "s", seen: [0], lastVisit: "2026-12-05T09:00:00.000Z", kidsCards: {
+  db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", kidsCards: {
     [k(0)]: { box: 3, due: "2026-12-12T09:00:00.000Z", rated: "2026-12-05T09:00:00.000Z" },
     [k(1)]: { box: 1, due: "2026-12-07T09:00:00.000Z", rated: "2026-12-04T09:00:00.000Z" },
     [k(2)]: { box: 0, due: "2026-12-01T09:00:00.000Z", rated: "2026-11-20T09:00:00.000Z" } } });

@@ -78,6 +78,8 @@ const FIX = "const _D = Date; Date = class extends _D { constructor(...a) { supe
     if (r.levels.join() !== "ok,one,wait") problems.push(`${theme} ${w}: Stufen ${r.levels}`);
     await page.locator("details.claims").scrollIntoViewIfNeeded();
     await page.locator("details.claims").screenshot({ path: path.join(out, `aussagen-${theme}-${w}.png`) });
+    await page.evaluate(() => { const b = document.querySelector('[data-act="head-details"]'); // kurzer Kopf auf dem Handy: «Quellen» steht hinter «Details»
+      if (b && b.getAttribute("aria-expanded") === "false" && b.offsetParent) b.click(); });
     const s = await page.evaluate(() => { const d = document.querySelector("#sources"); if (!d) return null; d.querySelector("summary").click(); const b = d.getBoundingClientRect();
       return { right: b.right, vw: document.documentElement.clientWidth, st: d.querySelectorAll("[data-st]").length, text: d.textContent.slice(0, 300) }; });
     if (!s) problems.push(`${theme} ${w}: Quellenliste fehlt`); else { if (s.right > s.vw + 1) problems.push(`${theme} ${w}: Quellen stehen über`); if (s.st) problems.push(`${theme} ${w}: Ampel an Quellen`); }

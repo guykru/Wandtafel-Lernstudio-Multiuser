@@ -28,16 +28,16 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
 ```json
 {
   "db": { "rules": [
-    { "path": "lessons", "read": "view", "write": "owner" },
-    { "path": "edges", "read": "view", "write": "owner" },
-    { "path": "map", "read": "view", "write": "owner" },
-    { "path": "queue", "read": "view", "write": "owner" },
-    { "path": "queueText", "read": "view", "write": "owner" },
-    { "path": "progress", "read": "view", "write": "owner" },
-    { "path": "extras", "read": "view", "write": "owner" },
-    { "path": "former", "read": "view", "write": "owner" },
-    { "path": "crosscheck", "read": "view", "write": "owner" },
-    { "path": "settings", "read": "view", "write": "owner" }
+    { "path": "lessons", "read": "owner", "write": "owner" },
+    { "path": "edges", "read": "owner", "write": "owner" },
+    { "path": "map", "read": "owner", "write": "owner" },
+    { "path": "queue", "read": "owner", "write": "owner" },
+    { "path": "queueText", "read": "owner", "write": "owner" },
+    { "path": "progress", "read": "owner", "write": "owner" },
+    { "path": "extras", "read": "owner", "write": "owner" },
+    { "path": "former", "read": "owner", "write": "owner" },
+    { "path": "crosscheck", "read": "owner", "write": "owner" },
+    { "path": "settings", "read": "owner", "write": "owner" }
   ] },
   "user": {},
   "sample": { "images": true },

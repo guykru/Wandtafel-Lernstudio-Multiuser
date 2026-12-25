@@ -4,6 +4,7 @@
 import { normalizeTitle } from "./schema.js";
 import { generateQuick } from "./generate.js";
 import { audienceOf } from "./pico.js";
+import { stepCount, seenSteps } from "./step-count.js";
 
 const MAX_NEW = 4;
 const ready = (p) => !!p?.lastVisit || Object.keys(p?.cards ?? {}).length > 0;
@@ -14,7 +15,7 @@ export function nextOffers(lessons, progress) {
   const kids = (lessons ?? []).filter((l) => l?.audience === "kids");
   const begun = kids.filter((l) => ready(progress?.[l.id]))
     .sort((a, b) => String(progress[b.id].lastVisit ?? "").localeCompare(String(progress[a.id].lastVisit ?? "")));
-  const half = begun.find((l) => (progress[l.id].seen?.length ?? 0) < (l.steps?.length ?? 0));
+  const half = begun.find((l) => seenSteps(l, progress[l.id].seen) < stepCount(l)); // gezählt wie in der Lektion (B-7)
   const have = new Set(kids.flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)])), fresh = [];
   const rows = begun.map((l) => (Array.isArray(l.next) ? l.next : []));
   for (let i = 0; rows.some((r) => i < r.length); i++) {
@@ -29,11 +30,12 @@ export function nextOffers(lessons, progress) {
 }
 
 // Der Kasten unter «geschafft». Liefert null, wenn es nichts anzubieten gibt (dann bleibt der Schluss, wie er war).
+// skip, hello: diese Lektion steht schon als Knopf darüber, und Pico sagt weiter seinen eigenen Satz.
 // say(...Teile): Picos Sprechblase; read(Zeilen): Vorlesen-Knopf je Vorschlag oder null; lessons(): alle Lektionen, jetzt.
-export function moreBox(ctx, { lessons, progress, locked, plain, literal = false, say, read }) {
+export function moreBox(ctx, { lessons, progress, locked, plain, literal = false, say, read, skip = "", hello = null }) {
   const { h, view, win, openLesson, make, state } = ctx, doc = view.ownerDocument;
   const mayMake = () => !!make?.sample && !locked() && !!audienceOf(make.profile());
-  const offers = nextOffers(lessons(), progress).filter((o) => o.kind === "open" || mayMake());
+  const offers = nextOffers(lessons(), progress).filter((o) => (o.kind === "open" ? o.id !== skip : mayMake()));
   if (!offers.length && !ctx.making) return null;
   const box = h("div", { class: "pico-next-box" }), own = (t, lang) => h("strong", { translate: "no", lang: lang === "en" ? "en" : "de", text: t });
   const row = (btn, lines) => h("li", { class: "pico-choice-row" }, btn, read?.(lines) ?? "");
@@ -109,7 +111,8 @@ export function moreBox(ctx, { lessons, progress, locked, plain, literal = false
     if (id) await openLesson(id, { play: !literal });
     else if (box.isConnected) { greet(); choose(error); } else ctx.again();
   }
-  const greet = () => say(plain ? "Möchtest du weiterlernen? Dann wähle ein Thema." : "Das hat Spass gemacht! Was zeigst du mir als Nächstes?");
+  const greet = () => say(hello
+    ?? (plain ? "Möchtest du weiterlernen? Dann wähle ein Thema." : "Das hat Spass gemacht! Was zeigst du mir als Nächstes?"));
   if (ctx.making) waiting(false); else { greet(); choose(); }
   return box;
 }

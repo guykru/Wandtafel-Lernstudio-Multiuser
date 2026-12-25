@@ -2,7 +2,7 @@
 // Die App legt in crosscheck/{lessonId} nur die Aussagen ab (Text, Adressen, Belegstelle, Einstufung), nie die gesprochenen Zeilen.
 // Der Task liest nur diesen Eintrag und schreibt sein Urteil je Aussage in "result". Die App trägt es selbst ein: nur wenn Aussage und
 // Adresse noch dieselben sind (Fingerabdruck), nur in die Prüffelder, und Einstufungen nur nach unten. Der Text der Lektion bleibt unverändert.
-import { MAX_QUOTE, MAX_CLAIM, MAX_CLAIMS, MAX_CITES, CROSS_MARKS, clean, reportOf, claimLevel, claimOpts } from "./claims.js";
+import { MAX_QUOTE, MAX_CLAIM, MAX_CITES, CROSS_MARKS, clean, realDay, reportOf, stepClaims, claimLevel, claimOpts } from "./claims.js";
 import { proves, stepOpts, translatedClaims } from "./schema.js";
 import { outranked } from "./crosscheck-rank.js";
 
@@ -14,7 +14,6 @@ const VERDICTS = ["confirmed", "weak", "notfound", "unreachable"];
 const DOWN = { review: ["", "study", "preprint"], "": ["study", "preprint"], study: ["preprint"], primary: [""] };
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
-const day = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 const text = (v, n) => clean(v, n); // dieselbe Zeichenliste wie beim Einlesen (Kl. 4)
 // Adresse ohne Text-Fragment (#:~:text=…): es trüge die Stelle der Recherche mit (Kl. 5)
 const bare = (u) => u.replace(/#:~:.*$/s, "");
@@ -41,13 +40,14 @@ const citesOf = (c, have) => { const seen = new Set(), out = [];
     seen.add(x.url); out.push(x); if (out.length >= MAX_CITES) break;
   }
   return out; };
+// Aussagen, die zählen (claims.js: stepClaims), in den ersten 60 rohen Schritten
+const claimSteps = (lesson) => arr(lesson?.steps).slice(0, 60);
+export const liveClaims = (lesson) => claimSteps(lesson).flatMap(stepClaims);
 // Was zu prüfen ist: Aussagen ohne Urteil (auch «nicht erreichbar»). Nie die gesprochenen Zeilen.
 // notes: freier Text der Meldungen (Zeitpunkt der Meldung → Text) aus dem Fehlerprotokoll, nur für den Task
 export function crossItems(lesson, notes = new Map()) {
   const grade = new Map(arr(lesson?.sources).filter(isObj).map((s) => [s.url, s.grade ?? ""])), out = [];
-  // Gleiche Grenzen wie beim Einlesen (claims.js): höchstens 8 Aussagen je Schritt, 3 Adressen je Aussage, 400 Zeichen
-  arr(lesson?.steps).slice(0, 60).forEach((st, step) => arr(st?.claims).slice(0, 40).filter(isObj).filter((c) => text(c.text, MAX_CLAIM))
-    .slice(0, MAX_CLAIMS).forEach((c) => {
+  claimSteps(lesson).forEach((st, step) => stepClaims(st).forEach((c) => {
       if (!due(c)) return;
       const k = st.claims.indexOf(c), rep = reportOf(c);
       out.push({ step, k, text: text(c.text, MAX_CLAIM), tentative: c.tentative === true,
@@ -75,7 +75,7 @@ const sameNumbers = (claim, quote) => { const have = new Set(numbersOf(quote)); 
 // Falsche Typen verwerfen das Element (Kl. 2): «contradicted: "true"» ist kein Nein.
 // more: Adressen der übrigen Quellen der Lektion; daraus nur gelesene mit eigener Belegstelle, getrennt in "extra"
 export function cleanResult(raw, items, more = new Set()) {
-  if (!isObj(raw) || !day(raw.at)) return null;
+  if (!isObj(raw) || !realDay(raw.at)) return null;
   const want = new Map(arr(items).map((it) => [`${it.step}:${it.k}`, it])), seen = new Set(), out = [];
   const flag = (v) => v === undefined || typeof v === "boolean";
   for (const r of arr(raw.items).slice(0, 200)) {
@@ -109,7 +109,7 @@ export function applyResult(lesson, entry, today) {
   // weitere Quellen: nur solche, die im Eintrag standen und noch in der Lektion stehen
   const given = new Set(arr(entry.sources).map((s) => s?.url)), more = new Set(crossSources(lesson).map((s) => s.url).filter((u) => given.has(u)));
   const last = (entry.tries ?? 0) >= MAX_TRIES - 1, res = cleanResult(entry.result, entry.items, more);
-  const from = [lesson.asOf, String(entry.createdAt ?? "").slice(0, 10)].filter(day).sort().pop() ?? "";
+  const from = [lesson.asOf, String(entry.createdAt ?? "").slice(0, 10)].filter(realDay).sort().pop() ?? "";
   // Prüfdatum zwischen Stand der Recherche bzw. Vormerken und heute (A2, W3); das Ergebnis nennt den Fingerabdruck des Eintrags (W4)
   if (!res || res.at > today || (from && res.at < from) || entry.result.print !== entry.print) return { invalid: true };
   const byKey = new Map(res.items.map((r) => [`${r.step}:${r.k}`, r]));

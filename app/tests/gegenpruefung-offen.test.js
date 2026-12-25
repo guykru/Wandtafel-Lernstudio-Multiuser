@@ -18,7 +18,7 @@ const lesson = (checked = false) => { const l = sampleLesson();
 async function boot(cross) {
   const db = fakeDb(); db.data.set("lessons/l1", lesson()); if (cross) db.data.set("settings/crosscheck", cross);
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, lastBackup: "2026-12-23" });
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }), $ = (q) => win.document.querySelector(q);
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }), $ = (q) => win.document.querySelector(q); win.localStorage.setItem("wandtafel.crossTask", "trig_crossAAAA11"); // schon bestätigt (A-5)
   await startApp({ claude: { use: async (n) => ({ db, mcp: { callTool: async () => ({}) } })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
   await waitFor(() => $('svg.map [data-id="l1"]'));
   const finish = () => { const v = lesson(true); return db.doc("lessons/l1").update({ steps: v.steps, crossCheck: { at: D, checked: 1, confirmed: 1, weakened: 0, removed: 0 } }); };

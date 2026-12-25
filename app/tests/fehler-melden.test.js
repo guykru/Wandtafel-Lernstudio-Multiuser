@@ -26,11 +26,13 @@ const lesson = (id = "l1", claims = [claim(TEXT), claim(SECOND)], sources = [SRC
     cards: [{ front: "Wie viel Koffein sollten Erwachsene höchstens am Tag aufnehmen?", back: "600 mg" }, { front: "Was ist ein Router?", back: "Ein Gerät." }],
     steps: l.steps.map((s, i) => (i ? s : { ...s, lines: [{ ...s.lines[0], text: `${TEXT} ${SECOND}` }], claims })) }).lesson; };
 const reported = (more = {}) => lesson("l1", [claim(TEXT, SRC, { reported: { at: AT, kind: "number" }, ...more }), claim(SECOND)]);
+const confirmedWin = () => { const m = new Map([["wandtafel.crossTask", TASK]]); // dieses Gerät hat die Gegenprüfung schon bestätigt (A-5)
+  return { localStorage: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) } }; };
 const setup = async (on = true, lessons = [lesson()]) => { const db = fakeDb(), store = createStore(db, { now: () => NOW });
   for (const l of lessons) db.data.set(`lessons/${l.id}`, l);
   db.data.set("settings/crosscheck", { task: TASK, on });
   const calls = [], list = () => [...db.data.entries()].filter(([k]) => k.startsWith("lessons/")).map(([k, v]) => ({ ...v, id: k.slice(8) }));
-  const cc = createCrossCheck({ mcp: { callTool: async (...a) => { calls.push(a); return {}; } }, store, now: () => NOW.getTime(), lessons: list, onChange() {},
+  const cc = createCrossCheck({ mcp: { callTool: async (...a) => { calls.push(a); return {}; } }, store, now: () => NOW.getTime(), lessons: list, onChange() {}, win: confirmedWin(),
     timers: { set: () => ({}), clear() {} } });
   await cc.load(); return { db, store, cc, calls, claims: (id = "l1") => db.data.get(`lessons/${id}`).steps[0].claims, log: () => db.data.get("settings/reports")?.items ?? [] }; };
 const shownLog = (log) => log.filter((r) => r.state !== "withdrawn");
@@ -170,7 +172,8 @@ const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 async function boot({ on = true, main = {}, l = lesson() } = {}) {
   const db = fakeDb(); db.data.set("lessons/l1", l); db.data.set("settings/crosscheck", { task: TASK, on });
   db.data.set("settings/main", { autoPlay: false, voice: "off", ...main });
-  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>'), calls = [];
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }), calls = [];
+  win.localStorage.setItem("wandtafel.crossTask", TASK); // schon bestätigt (A-5)
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]), mcp: { callTool: async (...a) => { calls.push(a); return {}; } } })[n] ?? null },
     document: win.document, now: () => NOW, wait: noWait });
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)]; await tick();

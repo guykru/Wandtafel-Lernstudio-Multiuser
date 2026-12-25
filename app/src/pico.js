@@ -3,6 +3,7 @@
 // Keine Punkte, keine Ranglisten, keine Streaks: das Kind sieht nur, ob Picos Erinnerung «wackelt» oder «stark» ist.
 import { dueCards, cardKey } from "./review.js";
 import { mixedDue } from "./mixed.js";
+import { shownFilter } from "./pico-seen.js";
 
 // Einstellungen: «Kinder-Modus» ein (kidsOn) zeigt den Schalter «Kinder» neben «Entdecken» und «Lernen» (Guy, 8.12.2026);
 // gewählt ist er, wenn purpose "kids" ist. Altersgruppe (kidsAge): 6–8, 9–12 oder 12–18 Jahre (Jugendliche: gleiche Regeln, erwachsenerer Ton).
@@ -105,9 +106,10 @@ export function comesBack(due, now) {
 // Die Fragen von heute: fällige Karten der angefangenen Lektionen, abwechselnd, auf die Länge der Runde gekürzt.
 // Wackelnde (schon einmal gefragte) zuerst: Pico «vergisst» über Nacht, das Kind erinnert ihn. Danach Neues.
 // asked: die heute schon gefragten Karten (askedToday); sie zählen zur Grenze des Tages und kommen heute nicht nochmals.
-export function picoRound(lessons, progress, now, age, rnd = Math.random, { asked = [], short = false } = {}) {
+// Neues nur aus Schritten, die das Kind gesehen hat (pico-seen.js, 24.12.2026).
+export function picoRound(lessons, progress, now, age, rnd = Math.random, { asked = [], short = false, shown = shownFilter(lessons, progress) } = {}) {
   const gone = new Set(asked);
-  const all = mixedDue(lessons, progress, now, rnd).filter((x) => !gone.has(askedId(x)));
+  const all = mixedDue(lessons, progress, now, rnd).filter((x) => !gone.has(askedId(x)) && shown(x));
   const known = all.filter((x) => progress?.[x.lessonId]?.cards?.[x.key]);
   const fresh = all.filter((x) => !progress?.[x.lessonId]?.cards?.[x.key]);
   return [...known, ...fresh].slice(0, Math.max(0, roundSize(age, short) - gone.size));
@@ -126,6 +128,7 @@ export function choicesFor(item, lessons, rnd = Math.random) {
 }
 
 // Nur 9–12 Jahre: Pico rät bei der zweiten und der fünften Frage der Runde selbst – falsch. Das Kind verbessert ihn.
+// Nur, wenn die Lektion einen naheliegenden Tipp hergibt (likelyGuess in pico-seen.js); sonst ist es eine gewöhnliche Frage.
 // 6–8 wählt aus drei Antworten, 12–18 hat keinen Pico (Ehrlicher Spiegel); mit «Ruhig und vorhersehbar» (literal) rät Pico nie.
 export const picoGuesses = (index, age, literal = false) => cleanAge(age) === "9-12" && !literal && index % 3 === 1;
 

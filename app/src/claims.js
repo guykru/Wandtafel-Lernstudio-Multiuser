@@ -52,7 +52,8 @@ const HINT = new RegExp(["noch nicht (?:\\S+ )?(?:erwiesen|gesichert|bestätigt|
 const CTRL = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/gu; // auch Tag-Zeichen (B9)
 export const clean = (v, n) => (typeof v === "string" ? v.normalize("NFC").replace(CTRL, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-const realDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+export const realDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)
+  && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
 
 // Art der Evidenz: nur passend zur Art der Quelle (eine Übersichtsarbeit ist Wissenschaft, eine Primärquelle ein Hersteller oder eine Behörde).
 export const cleanGrade = (grade, kind) => (Object.hasOwn(GRADES, grade) && GRADES[grade] === kind ? grade : "");
@@ -75,6 +76,10 @@ const cleanReported = (c) => { const r = reportOf(c); return r ? { reported: r }
 // Quellen der Lektion, die laut Gegenprüfung etwas anderes sagen: nur Anzeige, die Folge steht schon in cross bzw. contradicted
 const cleanDiffers = (raw, urls) => { const list = (Array.isArray(raw) ? raw.slice(0, 5) : []).filter((x) => isObj(x) && urls.has(x.url))
   .map((x) => ({ url: x.url, quote: clean(x.quote, MAX_QUOTE) })); return list.length ? { differs: list } : {}; };
+// Die Aussagen eines rohen Schritts, die zählen, mit denselben Grenzen wie cleanClaims: höchstens 8, nur mit Text. Die neunte wird nie geprüft
+// und darf die Lektion nicht für immer «in Prüfung» oder «nicht belegt» halten (dreizehnte Prüfung, B-2, N-1).
+export const stepClaims = (st) => (Array.isArray(st?.claims) ? st.claims : []).slice(0, 40)
+  .filter((c) => isObj(c) && clean(c.text, MAX_CLAIM)).slice(0, MAX_CLAIMS);
 export function cleanClaims(raw, urls, max = MAX_CLAIMS) {
   const out = [];
   for (const c of Array.isArray(raw) ? raw.slice(0, 40) : []) {
@@ -158,12 +163,12 @@ export function claimLevel(claim, sources, opts = {}) {
   if (!checkedOk(claim, cross)) return { level: "wait", why: waitWhy(claim, opts.state) };
   return { level, why };
 }
-const reportWhy = (state) => ({ off: "reportedOff", failed: "noStart", gaveUp: "gaveUp" })[state] ?? "reported";
-// Warum «in Prüfung» (W5): ehrlicher Zustand der Gegenprüfung. state aus crossState: off, failed, gaveUp, on
+const reportWhy = (state) => ({ off: "reportedOff", held: "held", confirm: "confirm", failed: "noStart", gaveUp: "gaveUp" })[state] ?? "reported";
+// Warum «in Prüfung» (W5): ehrlicher Zustand der Gegenprüfung. state aus crossState: off, failed, gaveUp, held, confirm, on
 function waitWhy(claim, state) {
   if (state === "gaveUp") return "gaveUp";
   if (claim?.cross === "unreachable") return "unreachable";
-  return state === "off" ? "noTask" : state === "failed" ? "noStart" : "unchecked";
+  return state === "held" || state === "confirm" ? state : state === "off" ? "noTask" : state === "failed" ? "noStart" : "unchecked";
 }
 // Eine Meldung bleibt: Sie stuft nur herab.
 // Prüffelder aus fremder Hand (Prüfung PR 287, W10): eine eingelesene Sicherung bringt kein «bestätigt» mit; die Gegenprüfung prüft neu.
@@ -181,8 +186,9 @@ export function claimSummary(claims, sources, opts) {
 // Ampel des Schritts aus seinen Aussagen (Prüfung PR 285, A3/A4): «ok» nur mit mindestens einer belegten Aussage und ohne
 // «eine Quelle», «in Prüfung» oder «nicht belegt»; nur «noch nicht erwiesen» ist «unsure». Ohne Aussage oder mit einer
 // nicht belegten «open». Steht eine Aussage nicht in den gesprochenen Zeilen oder wurden Aussagen abgeschnitten (more), höchstens «unsure».
-export function stepLevelOf(claims, sources, opts = {}) {
-  const list = Array.isArray(claims) ? claims : [], s = claimSummary(list, sources, opts);
+// sum: Summe je Stufe, wenn sie schon gerechnet ist
+export function stepLevelOf(claims, sources, opts = {}, sum = null) {
+  const list = Array.isArray(claims) ? claims : [], s = sum ?? claimSummary(list, sources, opts);
   if (!(s.ok + s.one + s.new + s.wait) || s.open) return "open";
   // übersetzte Lektion (W6): ohne Vergleich mit den gesprochenen Zeilen höchstens «unsicher»
   const off = opts.translated === true || (opts.lines != null && list.some((c) => !spoken(c, opts.lines)));

@@ -21,7 +21,8 @@ const lesson = (over = {}) => {
     steps: l.steps.map((s, i) => (i === 0 ? { ...s, claims: [{ text: "Das Amt nennt 400 mg.", cites: [{ url: SRC.url, quote: "Bis zu 400 mg am Tag.", firm: true }] }] } : s)), ...over }).lesson;
 };
 const memStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
-const setup = async ({ lessons, task = "trig_crossAAAA11", storage = memStorage(), fail } = {}) => {
+const confirmed = (id) => { const s = memStorage(); s.setItem(CROSS_KEY, id || "-"); return s; }; // Gerät, das die Gegenprüfung schon bestätigt hat (A-5)
+const setup = async ({ lessons, task = "trig_crossAAAA11", storage = confirmed(task), fail } = {}) => {
   const db = fakeDb(), store = createStore(db), calls = [];
   await db.doc("settings/crosscheck").set({ task: task || "", on: true });
   for (const l of lessons ?? []) db.data.set(`lessons/${l.id}`, l); // der Eintrag wird aus dem gespeicherten Dokument gebildet (B2)
@@ -56,7 +57,7 @@ test("ohne Lektion zur Prüfung, ohne ID oder ohne Connector: kein Start", async
   assert.equal(await (await setup({ lessons: [] })).cross.update(false), "none");
   assert.equal(await (await setup({ lessons: [lesson()], task: "" })).cross.update(false), "no_task");
   const db = fakeDb(), store = createStore(db); await db.doc("settings/crosscheck").set({ task: "trig_crossAAAA11", on: true }); db.data.set("lessons/l1", lesson());
-  assert.equal(await createCrossCheck({ mcp: null, store, win: {}, now: () => 0, lessons: () => [lesson()] }).update(false), "no_mcp");
+  assert.equal(await createCrossCheck({ mcp: null, store, win: { localStorage: confirmed("trig_crossAAAA11") }, now: () => 0, lessons: () => [lesson()] }).update(false), "no_mcp");
   assert.equal(await (await setup({ lessons: [lesson()], fail: { code: "server_not_connected" } })).cross.update(false), "failed");
 });
 
@@ -67,8 +68,8 @@ test("Sicherheit: eine anderswo eingetragene ID startet erst nach Bestätigen au
   cross.confirm("trig_fremdeIDx99");
   assert.equal(await cross.update(false), "started");
   const fresh = memStorage(), s2 = await setup({ lessons: [lesson()], storage: fresh });
-  assert.equal(await s2.cross.update(false), "started", "erste Nutzung: still übernommen");
-  assert.equal(fresh.getItem(CROSS_KEY), "trig_crossAAAA11");
+  assert.equal(await s2.cross.update(false), "unconfirmed", "erste Nutzung: nicht still übernommen (dreizehnte Prüfung, A-5)");
+  assert.equal(fresh.getItem(CROSS_KEY), null); assert.equal(s2.calls.length, 0);
   const cleared = memStorage(); cleared.setItem(CROSS_KEY, "-");
   assert.equal(await (await setup({ lessons: [lesson()], storage: cleared })).cross.update(false), "task_changed", "nach dem Leeren nie still");
 });
