@@ -1,6 +1,6 @@
 // Freies Üben im Kindermodus (25.12.2026): Quiz und Karten aus dem, was das Kind gesehen hat. Regeln ohne Oberfläche.
 // Nichts davon zählt zu Picos Fragen des Tages, nichts wird gespeichert.
-import { roundSize, cleanAge } from "./pico.js";
+import { roundSize, cleanAge, flatSide as flat, nested } from "./pico.js";
 import { shownFilter } from "./pico-seen.js";
 import { stepCount, seenSteps } from "./step-count.js";
 import { cardKey } from "./review.js";
@@ -9,7 +9,6 @@ import { orderFits } from "./kids-order.js";
 
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "").trim();
 const langOf = (s) => (s && typeof s === "object" && s.language === "en" ? "en" : "de");
-const flat = (v) => ` ${textOf(v).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 const shuffle = (list, rnd) => list.map((x) => ({ x, r: rnd() })).sort((a, b) => a.r - b.r).map((e) => e.x);
 
 export const seenAll = (lesson, progress) => stepCount(lesson) > 0 && seenSteps(lesson, progress?.[lesson.id]?.seen) >= stepCount(lesson);
@@ -33,7 +32,7 @@ function optionsFor(card, cards, known, n, rnd) {
     .sort((a, b) => Math.abs(textOf(a).length - size) - Math.abs(textOf(b).length - size));
   for (const b of [...near(known), ...near(cards)]) {
     const t = flat(b);
-    if (wrong.length >= n - 1 || have.has(t) || t.includes(own) || own.includes(t)) continue;
+    if (wrong.length >= n - 1 || have.has(t) || nested(t, own)) continue;
     have.add(t);
     wrong.push(b);
   }

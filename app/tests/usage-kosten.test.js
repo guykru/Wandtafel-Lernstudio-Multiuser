@@ -48,7 +48,7 @@ test("Anzeige: Spalte «Ø Tokens je Aufruf»; mit Preis erscheinen Kosten und �
   assert.equal(u.price(), 10);
 });
 test("englische Texte der neuen Zeilen sind übersetzt", () => {
-  for (const t of ["Ø Tokens je Aufruf", "Preis je 1 Mio. Tokens in Franken (deine Annahme, ein Mischpreis)", "Geschätzte Kosten in diesem Zeitraum:", "Ø je Aufruf «Lektion»:", "Der Recherche-Task ist nicht eingerechnet."]) assert.ok(lookup(EN, EN_PATTERNS, t), t);
+  for (const t of ["Ø Tokens je Aufruf", "Preis je 1 Mio. Tokens in Franken (deine Annahme, ein Mischpreis)", "Geschätzte Kosten in diesem Zeitraum:", "Ø je Aufruf «Lektion»:", "ca. CHF"]) assert.ok(lookup(EN, EN_PATTERNS, t), t);
 });
 test("C-6: Preisfeld nimmt Komma und Punkt, sonst nur Dezimalzahlen; Kostenzeile wird angesagt und hat einen Hinweis", () => {
   const win = makeDom("<!DOCTYPE html><body></body>", { url: "https://x.test/" }), doc = win.document;

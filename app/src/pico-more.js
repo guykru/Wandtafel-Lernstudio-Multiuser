@@ -57,12 +57,17 @@ export function moreBox(ctx, { lessons, progress, locked, plain, literal = false
     note.tabIndex = -1;
     say(h("span", { translate: "no", text: `«${job.topic}»` }), plain ? ". " : ", wie spannend! ", "Deine Lektion entsteht gerade.");
     const go = () => openLesson(job.id, { play: !literal });
+    let told = false; // ist alles da, sagt auch Pico nicht mehr «entsteht gerade» (26.12.2026, C-5)
     job.paint = () => {
       const end = job.part ? "Ein Teil der Lektion ist da. Der Rest kam nicht an." : "Deine Lektion ist fertig.";
       const text = job.id ? (job.over ? end : "Der erste Schritt ist da. Der Rest entsteht, während du schaust.")
         : job.guess ? "Sobald der erste Schritt da ist, erscheint hier ein Knopf."
           : literal ? "Danach öffnet sich die Lektion. Drück dort auf «Wiedergabe»." : "Sobald der erste Schritt da ist, geht es los.";
       if (note.textContent !== text) note.replaceChildren(h("span", { text }));
+      if (job.id && job.over && !told) {
+        told = true;
+        say(h("span", { translate: "no", text: `«${job.topic}»` }), plain ? ". " : " – schau mal! ", "Du kannst deine Lektion jetzt ansehen.");
+      }
       plan.hidden = !job.outline.length;
       plan.replaceChildren(...job.outline.map((t, i) => h("li", { class: i < job.steps ? "on" : "" }, h("span",
         { class: "pico-tick", "aria-hidden": "true", text: i < job.steps ? "✔" : "" }),

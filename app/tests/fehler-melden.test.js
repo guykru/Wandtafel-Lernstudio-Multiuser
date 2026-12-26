@@ -49,7 +49,7 @@ test("gemeldet: zählt sofort nicht mehr als belegt, mit dem ehrlichen Grund je 
   assert.equal(claimLevel(lesson().steps[0].claims[0], l.sources, opts).level, "ok", "vorher belegt");
   assert.deepEqual(claimLevel(c, l.sources, opts), { level: "open", why: "reported" });
   assert.equal(claimLevel(c, l.sources, { ...opts, state: "off" }).why, "reportedOff");
-  assert.equal(claimLevel(c, l.sources, { ...opts, state: "failed" }).why, "noStart");
+  assert.equal(claimLevel(c, l.sources, { ...opts, state: "ready" }).why, "ready");
   assert.equal(claimLevel(c, l.sources, { ...opts, state: "gaveUp" }).why, "gaveUp");
   assert.equal(coverage(l).claims.ok, 1); assert.equal(coverage(l).cross.wait, 1, "zählt als noch zu prüfen, nicht als Urteil der Gegenprüfung");
   assert.equal(coverage(l).cross.weakened, 0);
@@ -100,22 +100,23 @@ test("melden: Lektion, Protokoll und Eintrag; der freie Text steht nur im Protok
   assert.deepEqual(claims()[0].reported, { at: NOW.toISOString(), kind: "number" }); assert.equal(claims()[0].checked, D, "das frühere Urteil bleibt gespeichert");
   assert.doesNotMatch(JSON.stringify(db.data.get("lessons/l1")), /Laut der Behörde/);
   assert.equal(log().length, 1); assert.equal(log()[0].note, REP.note); assert.equal(log()[0].title, "Koffein l1"); assert.deepEqual(log()[0].urls, [SRC.url]);
+  await cc.update(false); assert.equal(calls.length, 0, "Melden startet nichts (Entscheid Guy, 26.12.2026)"); assert.equal(await cc.check("l1"), "started");
   assert.deepEqual(db.data.get("crosscheck/l1").items.map((x) => x.report), [{ kind: "number", note: REP.note }]);
-  await waitFor(() => calls.length === 1); assert.equal(calls[0][2].trigger_id, TASK);
+  assert.equal(calls.length, 1); assert.equal(calls[0][2].trigger_id, TASK);
   assert.equal(await cc.report("l1", REP), "already"); assert.equal(log().length, 1);
   assert.equal(await cc.report("l1", { ...REP, text: "Gibt es nicht." }), "changed"); assert.equal(log().length, 1);
 });
-test("Gegenprüfung aus: gemeldet und herabgestuft, aber kein Eintrag, kein Start; beim Einschalten wird nachgeholt", async () => {
+test("Gegenprüfung aus: gemeldet und herabgestuft, aber kein Eintrag, kein Start; nach dem Einschalten nimmt «Jetzt prüfen» sie mit", async () => {
   const { db, cc, claims, calls } = await setup(false);
   assert.equal(await cc.report("l1", REP), "off");
   assert.ok(claims()[0].reported); assert.equal(db.data.has("crosscheck/l1"), false); assert.equal(calls.length, 0);
-  await cc.setOn(true); await waitFor(() => calls.length === 1);
+  await cc.setOn(true); assert.equal(calls.length, 0); assert.equal(await cc.retry(), "started"); assert.equal(calls.length, 1);
   assert.equal(db.data.get("crosscheck/l1").items[0].report.note, REP.note);
 });
 test("Lektionen mit derselben Quelle werden mitgeprüft, andere nicht; nur einmal", async () => {
   const same = lesson("l2", [claim("Kaffee ist beliebt.")]), else_ = lesson("l3", [claim("Tee ist auch beliebt.", OTHER)]);
   const { db, cc, store, claims } = await setup(true, [lesson(), same, else_]);
-  await cc.report("l1", REP); await cc.update(false);
+  await cc.report("l1", REP); await cc.update(false); await cc.retry();
   assert.equal(claims("l2")[0].recheck, true); assert.equal(claims("l3")[0].recheck, undefined);
   assert.equal(claims("l1")[1].recheck, undefined, "in der Lektion selbst nur die gemeldete Aussage");
   assert.ok(db.data.has("crosscheck/l2")); assert.equal(db.data.has("crosscheck/l3"), false);
@@ -125,7 +126,7 @@ test("Lektionen mit derselben Quelle werden mitgeprüft, andere nicht; nur einma
 });
 test("Protokoll: Ergebnis der Gegenprüfung kommt an", async () => {
   for (const [verdict, state] of [["confirmed", "rejected"], ["weak", "confirmed"]]) {
-    const { db, cc, log, claims } = await setup(); await cc.report("l1", REP);
+    const { db, cc, log, claims } = await setup(); await cc.report("l1", REP); await cc.check("l1");
     answer(db, "l1", verdict); await cc.update(false);
     assert.equal(log()[0].state, state); assert.equal(log()[0].doneAt, D); assert.equal(claims()[0].reported, undefined);
     assert.equal(db.data.has("crosscheck/l1"), false);
@@ -197,7 +198,7 @@ test("App: melden wirkt sofort in der offenen Lektion, mit Hinweis am Schritt; d
   const { db, win, $, $$ } = await boot(); $("details.claims").open = true;
   $$('[data-act="report-claim"]')[0].click(); $('.claim-report input[value="outdated"]').click(); $(".claim-report textarea").value = "Neu 400 mg";
   $('[data-act="report-send"]').click();
-  await waitFor(() => /gemeldet · wird neu geprüft/.test($(".claim-list").textContent.replace(/\s+/g, " ")));
+  await waitFor(() => /gemeldet · wartet auf «Jetzt prüfen»/.test($(".claim-list").textContent.replace(/\s+/g, " ")));
   assert.equal(db.data.get("settings/reports").items[0].note, "Neu 400 mg"); assert.equal(db.data.get("settings/reports").items[0].kind, "outdated");
   await waitFor(() => $(".step-warn")); assert.match($(".step-warn").textContent, /als Fehler gemeldet/);
   assert.match($("#lesson-msg").textContent, /^Gemeldet\./); assert.equal($("details.claims").open, true);
@@ -263,7 +264,7 @@ test("S-1: neu recherchiert mit derselben Aussage: die Meldung gilt weiter; ein 
   db.data.set("lessons/l1", { ...lesson("l1", [{ ...claim(TEXT), checked: undefined }]), asOf: D, crossCheck: undefined });
   await cc.update(false);
   assert.ok(claims()[0].reported, "die Recherche hebt die Meldung nicht auf"); assert.equal(reportState(log()[0], db.data.get("lessons/l1")), "open");
-  await cc.update(false); assert.equal(db.data.get("crosscheck/l1").items[0].report.note, REP.note);
+  await cc.check("l1"); assert.equal(db.data.get("crosscheck/l1").items[0].report.note, REP.note);
   answer(db, "l1", "weak"); await cc.update(false); assert.equal(log()[0].state, "confirmed"); await cc.update(false); assert.equal(log()[0].state, "confirmed");
   db.data.set("lessons/l1", { ...lesson("l1", [{ ...claim(TEXT), checked: undefined }]), crossCheck: undefined });
   await cc.update(false); assert.equal(log()[0].state, "open"); assert.ok(claims()[0].reported);
@@ -284,7 +285,7 @@ test("Abgleich mit dem Protokoll läuft auch bei ausgeschalteter Gegenprüfung; 
 });
 test("D-1: gemeldet, während ein Ergebnis eingetragen wird: nichts geht verloren", async () => {
   const second = { ...claim(SECOND), checked: undefined }, { db, cc, claims } = await setup(true, [lesson("l1", [claim(TEXT), second])]);
-  await cc.update(false); answer(db, "l1", "confirmed");
+  await cc.check("l1"); answer(db, "l1", "confirmed");
   const doc = db.doc; db.doc = (p) => { const d = doc(p); return p === "lessons/l1" ? { ...d, update: async (x) => { await new Promise((r) => setTimeout(r, 20)); return d.update(x); } } : d; };
   const run = cc.update(false); await new Promise((r) => setTimeout(r, 5));
   assert.equal(await cc.report("l1", REP), "sent"); await run; await cc.update(false);
@@ -306,7 +307,7 @@ test("S-5/D-5: Zurücknehmen räumt auf: Eintrag mit dem freien Text (auch bei �
 test("D-5: ein schon wartender Eintrag bekommt die Mitprüfung gleich mit, ohne verworfenen Lauf", async () => {
   const wait = { ...claim("Tee ist beliebt."), checked: undefined };
   const { db, cc } = await setup(true, [lesson(), lesson("l2", [claim("Kaffee ist beliebt."), wait])]);
-  await cc.update(false); assert.equal(db.data.get("crosscheck/l2").items.length, 1);
+  await cc.check("l2"); assert.equal(db.data.get("crosscheck/l2").items.length, 1);
   await cc.report("l1", REP); await cc.update(false);
   const e = db.data.get("crosscheck/l2"); assert.equal(e.items.length, 2); assert.equal(e.print, claimsPrint(db.data.get("lessons/l2")));
 });
@@ -316,7 +317,7 @@ test("D-6: Vormerkung ohne Antwort fällt nach dem letzten Versuch weg", () => {
   assert.equal(go(0), true); assert.equal(go(2), undefined);
 });
 test("S-6: bestätigt, aber als Tatsache statt «noch nicht erwiesen» gesagt: im Protokoll zählt das als Fehler", async () => {
-  const { db, cc, log } = await setup(); await cc.report("l1", REP); answer(db, "l1", "confirmed", { tentative: true }); await cc.update(false);
+  const { db, cc, log } = await setup(); await cc.report("l1", REP); await cc.check("l1"); answer(db, "l1", "confirmed", { tentative: true }); await cc.update(false);
   assert.equal(log()[0].state, "confirmed"); await cc.update(false); assert.equal(log()[0].state, "confirmed", "kein neuer Lauf");
 });
 test("S-9/D-7: die Sicherung trägt das Protokoll ohne den freien Text; beim Einlesen kommt nur dazu, was fehlt", async () => {
@@ -380,11 +381,11 @@ test("S-7: der Auftrag trennt Lenken und Verraten: aus dem Text der Person nie e
   assert.ok(t.includes("aus note kommt nie ein Wort, eine Zahl oder eine Richtung in eine Frage")); assert.doesNotMatch(t, /worauf kind und note zeigen/);
 });
 test("S-2: bestätigt die Quelle eine gemeldete Aussage, bleibt der Zweifel sichtbar; ein späteres Nein und eine neue Recherche nehmen ihn weg", async () => {
-  const { db, cc, claims, store } = await setup(); await cc.report("l1", REP); answer(db, "l1", "confirmed"); await cc.update(false);
+  const { db, cc, claims, store } = await setup(); await cc.report("l1", REP); await cc.check("l1"); answer(db, "l1", "confirmed"); await cc.update(false);
   assert.equal(claims()[0].doubted, D); assert.equal(claims()[1].doubted, undefined);
   const l = validateLesson(db.data.get("lessons/l1")).lesson; assert.equal(l.steps[0].claims[0].doubted, D); assert.equal(claimLevel(l.steps[0].claims[0], l.sources, claimOpts(l, D)).level, "ok");
   assert.equal(withoutChecks(l).steps[0].claims[0].doubted, undefined);
-  await cc.report("l1", REP); answer(db, "l1", "weak"); await cc.update(false); assert.equal(claims()[0].doubted, undefined); assert.ok(store);
+  await cc.report("l1", REP); await cc.check("l1"); answer(db, "l1", "weak"); await cc.update(false); assert.equal(claims()[0].doubted, undefined); assert.ok(store);
   const { $ } = await boot({ l }); $("details.claims").open = true;
   assert.match($(".claim-why").textContent, /belegt · Primärquelle in eigener Sache · gemeldet, an der Quelle bestätigt am 24\.12\.2026/);
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js"), { lookup } = await import("../src/i18n.js");
@@ -393,12 +394,12 @@ test("S-2: bestätigt die Quelle eine gemeldete Aussage, bleibt der Zweifel sich
 // ---- Nachprüfung PR 303
 test("N-1: am selben Tag bestätigter Fehler, dann speichert ein altes Fenster: wieder gemeldet statt still belegt", async () => {
   const { db, cc, store, claims, log } = await setup(), old = structuredClone(db.data.get("lessons/l1"));
-  await cc.report("l1", REP); answer(db, "l1", "weak"); await cc.update(false); assert.equal(log()[0].state, "confirmed");
+  await cc.report("l1", REP); await cc.check("l1"); answer(db, "l1", "weak"); await cc.update(false); assert.equal(log()[0].state, "confirmed");
   await store.saveLesson(old); await cc.update(false); assert.ok(claims()[0].reported); assert.equal(log()[0].state, "open");
 });
 test("N-2: nochmals gemeldet und diesmal bestätigt: der alte Eintrag geht nicht wieder auf", async () => {
-  const { db, cc, claims, log } = await setup(); await cc.report("l1", REP); answer(db, "l1", "weak"); await cc.update(false);
-  const s = db.data.get("settings/reports"); s.items[0].at = AT; await cc.report("l1", REP); answer(db, "l1", "confirmed"); await cc.update(false); await cc.update(false);
+  const { db, cc, claims, log } = await setup(); await cc.report("l1", REP); await cc.check("l1"); answer(db, "l1", "weak"); await cc.update(false);
+  const s = db.data.get("settings/reports"); s.items[0].at = AT; await cc.report("l1", REP); await cc.check("l1"); answer(db, "l1", "confirmed"); await cc.update(false); await cc.update(false);
   assert.deepEqual(log().map((r) => r.state), ["confirmed", "rejected"]); assert.equal(claims()[0].reported, undefined);
 });
 test("N-3: Protokolleinträge aus einer Sicherung gelten nur für Lektionen aus derselben Datei", async () => {

@@ -39,10 +39,11 @@ test("Ergebnis der Gegenprüfung erscheint in der offenen Lektion, ohne Neuladen
   assert.ok(db.data.get("progress/l1").seen.length >= 2, "der Fortschritt bleibt");
 });
 
-test("Kopf: «Recherchiert · Gegenprüfung läuft», solange Aussagen warten; danach wieder «Recherchiert»", async () => {
+test("Kopf: «Recherchiert · Gegenprüfung läuft», solange sie läuft; danach wieder «Recherchiert»", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", lesson());
   await db.doc("settings/crosscheck").set({ task: "trig_crossAAAA11", on: true });
   const { $ } = await boot(db);
+  await waitFor(() => $(".cross-ask")?.hidden === false); assert.equal($(".lesson-meta > .badge").textContent, "Recherchiert · nicht gegengeprüft"); $(".cross-ask button").click();
   await waitFor(() => $(".lesson-meta > .badge").textContent === "Recherchiert · Gegenprüfung läuft");
   const now = structuredClone(db.data.get("lessons/l1"));
   now.steps[0].claims[0].checked = D; now.crossCheck = { at: D, checked: 1, confirmed: 1, weakened: 0, removed: 0 };

@@ -14,8 +14,13 @@ const cleanPrice = (v) => {
   return typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 1000 ? n : null;
 };
 export const TASK_TYPES = ["research", "refresh", "check", "verify", "url", "pdf"];
+// Richtwert je Lauf der beiden geplanten Tasks (Guy, 26.12.2026). Die App sieht deren Tokens nicht; gemessen an je einem echten Lauf mit Opus 5.6:
+// Tokens samt Zwischenspeicher, Kosten nach API-Listenpreis, 1 USD = 0.865 CHF. Bei neuem Modell oder Auftragstext neu messen
+// (docs/Technik-und-Verlauf.md). refresh, verify, url und pdf sind nicht gemessen und zählen wie "research". cross: je Lauf (bis zu 3 Lektionen).
+export const TASK_COST = { research: { tokens: 3580000, chf: 2.4 }, check: { tokens: 2650000, chf: 1.65 }, cross: { tokens: 2530000, chf: 2.1 } };
 const TIERS = ["quick", "default", "complex"];
 const KEEP_DAYS = 30, KEEP_IDS = 500;
+const MAX_RUNS = 3; // mehr Versuche macht der Recherche-Task je Eintrag nicht
 const CHARS_PER_TOKEN = 3.5; // Schätzung; Bilder sind nicht eingerechnet
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -42,8 +47,9 @@ function clean(raw) {
       fn[name] = { calls: num(f.calls, 1e6), sent: num(f.sent), recv: num(f.recv), images: num(f.images, 1e6), errors: num(f.errors, 1e6), tiers };
     }
     for (const [type, t] of Object.entries(d.task ?? {})) {
-      if (!(TASK_TYPES.includes(type) || type === "other") || !t) continue;
-      task[type] = { n: num(t.n), ms: num(t.ms), timed: num(t.timed), ...(type === "refresh" ? { unchanged: num(t.unchanged) } : {}) };
+      if (!(TASK_TYPES.includes(type) || type === "other" || type === "cross") || !t) continue;
+      task[type] = { n: num(t.n), ms: num(t.ms), timed: num(t.timed), ...(num(t.again) ? { again: num(t.again) } : {}),
+        ...(type === "refresh" ? { unchanged: num(t.unchanged) } : {}) };
     }
     out.days[day] = { fn, task };
   }
@@ -97,7 +103,8 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
   }
 
   // Warteschlange des Recherche-Tasks: jeder Lauf zählt genau einmal, erledigt oder gescheitert, auch ein zweiter nach «Nochmals versuchen»
-  // (Prüfung 5.12. Nachmittag). Ein Fehler ohne Lauf (kein run, kein startedAt) zählt nicht. Gemerkt werden nur Zufallskennungen, keine Inhalte.
+  // (Prüfung 5.12. Nachmittag). Abgebrochene Läufe davor (attempts des Tasks, höchstens 3) kosteten auch: again zählt sie als Läufe, nicht als
+  // Aufträge (26.12.2026, B-7). Ein Fehler ohne Lauf (kein run, kein startedAt) zählt nicht. Gemerkt werden nur Zufallskennungen, keine Inhalte.
   function recordQueue(list) {
     try {
       if (!Array.isArray(list)) return;
@@ -112,15 +119,28 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
         if (seen.has(key) || seen.has(q.id)) continue; // nur die Kennung: von einer früheren Fassung schon gezählt (auch wenn der Eintrag inzwischen «error» ist; Prüfer)
         seen.add(key); data.seen.push(key); changed = true;
         const start = timeOf(q.startedAt), end = timeOf(q.finishedAt);
-        const day = end !== null ? dayOf(new Date(end)) : start !== null ? dayOf(new Date(start)) : dayOf(now()); // ein Fehler-Lauf trägt kein Ende: er zählt am Tag seines Starts
+        const today = dayOf(now()), at = end ?? start; // ein Fehler-Lauf trägt kein Ende: er zählt am Tag seines Starts
+        const told = at === null ? today : dayOf(new Date(at));
+        const day = told > today ? today : told; // falsche Uhr des Tasks: der Lauf war trotzdem, spätestens heute (B-7)
         if (day < cut) continue; // zu alt für die Anzeige
         const type = TASK_TYPES.includes(q.type) ? q.type : "other";
         const t = (dayEntry(data, day).task[type] ??= { n: 0, ms: 0, timed: 0, ...(type === "refresh" ? { unchanged: 0 } : {}) });
         t.n++;
-        if (start !== null && end !== null && end >= start) { t.ms += end - start; t.timed++; }
+        const runs = Number.isInteger(q.attempts) && q.attempts >= 1 ? Math.min(MAX_RUNS, q.attempts) : 1;
+        if (runs > 1) t.again = (t.again ?? 0) + runs - 1;
+        if (day === told && start !== null && end !== null && end >= start) { t.ms += end - start; t.timed++; }
         if (type === "refresh" && q.result?.unchanged === true) t.unchanged = (t.unchanged ?? 0) + 1;
       }
       if (changed) save(data);
+    } catch { /* wie oben */ }
+  }
+
+  // Gegenprüfung: ein Lauf, den dieses Gerät gestartet hat. Ihre Einträge taugen nicht zum Zählen: ein Lauf prüft bis zu 3 Lektionen.
+  function recordCross() {
+    try {
+      const data = load();
+      (dayEntry(data, dayOf(now())).task.cross ??= { n: 0, ms: 0, timed: 0 }).n++;
+      save(data);
     } catch { /* wie oben */ }
   }
 
@@ -130,6 +150,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
     const cut = daysBefore(now(), Math.max(1, days) - 1);
     const byName = new Map(), task = { total: 0, byType: {}, unchanged: 0, avgMs: null };
     let ms = 0, timed = 0;
+    const tasks = { research: { n: 0, tokens: 0, chf: 0 }, cross: { n: 0, tokens: 0, chf: 0 } };
     for (const [day, d] of Object.entries(data.days)) {
       if (day < cut) continue;
       for (const [name, f] of Object.entries(d.fn)) {
@@ -140,6 +161,9 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
       }
       for (const [type, t] of Object.entries(d.task)) {
         if (!t.n) continue;
+        const sum = type === "cross" ? tasks.cross : tasks.research, each = TASK_COST[type] ?? TASK_COST.research, runs = t.n + (t.again ?? 0);
+        sum.n += runs; sum.tokens += runs * each.tokens; sum.chf += runs * each.chf;
+        if (type === "cross") continue; // eigener Task: zählt nicht als Auftrag der Recherche
         task.total += t.n; task.byType[type] = (task.byType[type] ?? 0) + t.n; task.unchanged += t.unchanged ?? 0;
         ms += t.ms; timed += t.timed;
       }
@@ -149,7 +173,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
     const rows = [...byName.values()].filter((r) => r.calls > 0).map((r) => ({ ...r, tokens: tokens(r), avg: Math.round(tokens(r) / r.calls) }))
       .sort((a, b) => b.tokens - a.tokens || b.calls - a.calls);
     const total = rows.reduce((s, r) => ({ calls: s.calls + r.calls, sent: s.sent + r.sent, recv: s.recv + r.recv, images: s.images + r.images, errors: s.errors + r.errors }), { calls: 0, sent: 0, recv: 0, images: 0, errors: 0 });
-    return { days, rows, total: { ...total, tokens: tokens(total), avg: total.calls ? Math.round(tokens(total) / total.calls) : 0 }, task };
+    return { days, rows, total: { ...total, tokens: tokens(total), avg: total.calls ? Math.round(tokens(total) / total.calls) : 0 }, task, tasks };
   }
 
   function reset() {
@@ -158,7 +182,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
     save(mem);
   }
 
-  return { record, recordQueue, summary, reset, price, setPrice, persistent: () => !!storage && ok };
+  return { record, recordQueue, recordCross, summary, reset, price, setPrice, persistent: () => !!storage && ok };
 }
 
 // Hülle um sample(prompt, opts): liest den Funktionsnamen aus opts.usage, gibt ihn nicht weiter und zählt den Aufruf.

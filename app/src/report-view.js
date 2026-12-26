@@ -5,7 +5,7 @@ import { MAX_NOTE, reportState, reportSummary, renewedAt } from "./reports.js";
 const KIND = { number: "Zahl oder Einheit falsch", outdated: "Veraltet, gilt nicht mehr", source: "Die Quelle sagt etwas anderes", other: "Anderes" };
 const NOTE = "Dein Text geht nur an die Gegenprüfung, als Hinweis, wo sie hinschauen soll. Er zählt nie als Beleg.";
 const SENT = {
-  sent: "Gemeldet. Die Aussage wird neu geprüft, Lektionen mit derselben Quelle prüft die Gegenprüfung mit.",
+  sent: "Gemeldet. Neu geprüft wird die Aussage erst, wenn du auf «Jetzt prüfen» tippst; Lektionen mit derselben Quelle sind mit vorgemerkt.",
   off: "Gemeldet. Neu geprüft wird die Aussage erst, wenn die Gegenprüfung in den Einstellungen eingeschaltet und eingerichtet ist.",
   held: "Gemeldet. Die Lektion stammt aus einer Sicherung: Neu geprüft wird erst nach «Jetzt prüfen» in den Einstellungen.",
   confirm: "Gemeldet. Neu geprüft wird hier erst, wenn du die Gegenprüfung auf diesem Gerät bestätigst (Einstellungen).",
@@ -21,7 +21,7 @@ const MORE = { confirmed: "Aussage nicht mehr belegt", rejected: "die Quelle tr�
   gone: "die Lektion ist gelöscht", renewed: "die Lektion ist neu recherchiert" };
 const UI = ["Fehler melden", "Meldung zurücknehmen", "Art des Fehlers", "Was weisst du? (freiwillig)", "Melden", "Abbrechen", "Fehlerprotokoll", "gemeldet",
   "wird neu geprüft", "die Gegenprüfung ist ausgeschaltet oder nicht eingerichtet (Einstellungen)",
-  "· wird nochmals geprüft, weil ihre Quelle in einer gemeldeten Aussage steht", "Lektion öffnen"];
+  "· zum Mitprüfen vorgemerkt, weil ihre Quelle in einer gemeldeten Aussage steht", "Lektion öffnen"];
 // Alle festen Texte, für den Test der englischen Oberfläche
 export const REPORT_TEXTS = [...UI, NOTE, FAILED, EMPTY, SAVING, LOST, COUNTS, ...Object.values(KIND), ...Object.values(SENT), ...Object.values(STATE),
   ...Object.values(MORE), "gemeldet am 24.12.2026", "neu recherchiert am 24.12.2026", "Schritt 3"];

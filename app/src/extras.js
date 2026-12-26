@@ -6,6 +6,7 @@ import { cleanIncident } from "./incident.js";
 import { sceneOf } from "./schema.js";
 import { cleanLearn2, mergeLearn2, learn2Empty } from "./lernideen.js";
 import { cleanOrder } from "./kids-order.js";
+import { cleanShown } from "./claims.js";
 import { cleanLearn4, mergeLearn4, learn4Empty } from "./ideen4.js"; // vierte Ideenrunde (16.12.2026)
 
 export const MAX_NOTES = 40;
@@ -22,14 +23,16 @@ const fail = (code, message) => { throw { code, message }; };
 
 export const MAX_QUIZ = 8;
 // Auswahlfragen zu einer Lektion (von Claude geschrieben): Frage, genau vier verschiedene Antworten, Index der richtigen, kurze Begründung.
+// cleanShown (claims.js) nimmt unsichtbare Zeichen und Richtungszeichen weg; erst danach zählt, ob die Antworten verschieden sind (26.12.2026, A-4).
 export function cleanQuiz(raw) {
   const out = [];
   for (const x of arr(raw)) {
-    if (!isObj(x) || !str(x.q).trim() || !Array.isArray(x.options) || x.options.length !== 4) continue;
-    const options = x.options.map((o) => str(o).trim().slice(0, 200));
+    const q = cleanShown(x?.q, 300);
+    if (!q || !Array.isArray(x.options) || x.options.length !== 4) continue;
+    const options = x.options.map((o) => cleanShown(o, 200));
     if (options.some((o) => !o) || new Set(options).size !== 4) continue;
     if (!Number.isInteger(x.correct) || x.correct < 0 || x.correct > 3) continue;
-    out.push({ q: x.q.trim().slice(0, 300), options, correct: x.correct, why: str(x.why).trim().slice(0, 300) });
+    out.push({ q, options, correct: x.correct, why: cleanShown(x.why, 300) });
     if (out.length >= MAX_QUIZ) break;
   }
   return out;
