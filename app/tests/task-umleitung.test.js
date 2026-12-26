@@ -23,3 +23,7 @@ test("crosscheck-prompt.md entspricht build-crosscheck.js", () => {
   const f = fileURLToPath(new URL("../task/build-crosscheck.js", import.meta.url));
   assert.equal(execFileSync(process.execPath, [f], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }), cross);
 });
+test("Gegenprüfung: Nachricht aufs Handy nur, wenn der Lauf abbricht (Entscheid Guy, 26.12.2026)", () => {
+  assert.match(cross, /Sende keine Push-Nachricht \(«PushNotification»\)[^.]*nicht bestätigt oder Quellen nicht erreichbar/);
+  assert.match(cross, /Einzige Ausnahme: Der Lauf bricht ab \([^)]*\)\. Dann sendest du genau eine Nachricht/);
+});

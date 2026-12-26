@@ -1973,3 +1973,40 @@ Entscheid Guy per Karte («Alle drei bauen»): die drei offenen Punkte der dreiz
 - **Einrichtung:** `EINRICHTUNG.md` nennt die Datenbank-Regeln jetzt wie live: Lesen und Schreiben «owner».
 - **Unabhängige Prüfung (Fable 5.2, ein Prüfer):** 0 hoch, 1 mittel, 7 niedrig; sieben behoben, jeder mit Test. S-1: Das Fehlerprotokoll einer Sicherung konnte eigene Lektionen zur Mitprüfung vormerken und so den Task starten. S-2: «Jetzt prüfen» nennt jetzt den Grund, wenn eine eingelesene Lektion weiter wartet. S-3: Der Hinweis folgt dem Wechsel zwischen «Kinder» und den anderen Modi. S-4, S-5: Englisch für «Quellen:», und der Test dazu kann jetzt scheitern. S-6: Ein Auftrag gleich nach dem Start behält auf einem bestätigten Gerät die neue Regel. S-7: Eine neue Recherche hebt den Vermerk der Sicherung auf. Bewusst so (S-8): Ein bestätigtes Gerät übernimmt den Schalter aus der Datenbank ohne neue Frage.
 - **Nicht geprüft:** echte Plattform (ob der Browser-Speicher im Artefakt dauerhaft ist, echter Task-Lauf), Safari, Firefox, echte Geräte, echte Vorleseprogramme.
+
+## Kindermodus zum Selbermachen: Start, Quiz, Karten, Selber legen (PR 311, 25.12.2026)
+
+Anlass (Guy): Kinder haben wenig Geduld und probieren Dinge lieber selbst aus; dazu schöner, mit Multiple Choice und Karten. Entwurf zum Anklicken, Entscheid Guy per Karte: «Alles aus dem Entwurf». Bilder: `docs/bilder/kinder-*.png`.
+
+- **Startseite statt sofort einer Frage:** Pico gross mit Landschaft, darunter farbige Knöpfe «Pico fragt», «Quiz», «Karten», «Selber legen» und «Ansehen». «Picos Wand» zeigt je Thema ein Bild; Antippen wählt das Thema. «Etwas Neues» erstellt eine Lektion. «Zurück» führt jederzeit zum Start, die Runde des Tages geht danach dort weiter.
+- **Quiz:** Auswahlfragen zu Gesehenem, jede Antwort mit Farbe und Form. 6–8: drei Antworten, nochmals probieren, bis es stimmt. Ab 9: vier Antworten, die richtige und der Grund stehen sofort da. Zuerst aus den Karten der Lektion (bei wenigen Karten auch mit weniger Antworten); ist die ganze Lektion gesehen, mit Fragen der KI.
+- **Karten:** zuerst überlegen, dann umdrehen, «Gewusst» oder «Noch nicht». Nicht Gewusstes kommt unter den Stapel.
+- **Selber legen:** Teile in die richtige Reihenfolge tippen. Den Knopf gibt es nur, wenn die Lektion eine Reihenfolge nennt und jedes Teil in ihrem Text steht (wörtlich, oder alle längeren Wörter im selben Schritt).
+- **Freies Üben:** Quiz, Karten und Selber legen speichern keine Antworten. Picos Fragen des Tages und die Abstände bleiben gleich.
+- **Neue Lektion:** Bis der erste Schritt fertig ist, steht eine Ratefrage da, danach der Knopf «Schritt 1 ansehen». Kommt keine Ratefrage, öffnet sich die Lektion von selbst. Der Rest entsteht, während das Kind schaut. Wie viel Zeit das spart, ist nicht gemessen.
+- **Aussehen:** neue Figur, eigene Farben in allen fünf Designs. Schmuck nur am Start, beim Fragen bleibt die Tafel ruhig. «Ruhig und vorhersehbar»: keine Landschaft, wörtliche Sätze. 12–18: ohne Figur und ohne das Wort «Pico». Die einzige Bewegung ist das Umdrehen der Karte; bei «Ruhige Darstellung», «Animationen aus» und «Bewegung reduzieren» entfällt sie.
+- **KI-Aufrufe:** je neue Kinder-Lektion eine Ratefrage und ein Aufruf für Quiz und Reihenfolge; bei älteren, ganz gesehenen Lektionen beim ersten Öffnen von «Quiz» (nach einer Neufassung oder mit einer anderen Altersgruppe wieder; nach einem Fehlschlag erst nach dem Neuladen). Mit Eltern-Sperre keiner. Im Verbrauch unter «Quiz».
+- **Grenzen:** Die Bilder kommen aus einer festen Sammlung (rund 30 Motive, nach Stichwort) und passen nicht immer genau; ohne Treffer steht ein Buch da. Ratefrage, Quiz und Reihenfolge schreibt die KI ohne Quellen. Die App prüft die Form und, dass die Teile in der Lektion stehen, nicht die Richtigkeit.
+- **Technik:** neu `src/kids-order.js`, `kids-play.js`, `kids-make.js`, `kids-art.js`, `kids-home.js`, `kids-play-view.js`; neues Feld `kids` in `extras/{id}` (Quiz, Reihenfolge, Stand der Lektion samt Altersgruppe), getrennt vom Quiz der Erwachsenen (bereinigt, in der Sicherung). Task-Text unverändert, keine neuen Berechtigungen. Tests: `tests/kinder-spielen.test.js`, `tests/kinder-start.test.js`, zwei in `tests/sicherheit.test.js`.
+- **Geprüft im Chromium:** fünf Designs bei 1280 und 390 px, dazu 320 px mit Lesehilfe, ruhig, 12–18 deutsch und englisch, mit nachgestellter KI. **Nicht geprüft:** echte KI, echte Kinder, Safari, Firefox, echte Geräte und Vorleseprogramme.
+- **Unabhängige Prüfung (Fable 5.2, drei Prüfer, 25.12.2026):** 0 hoch, 10 mittel, 19 niedrig, einige doppelt; alle behoben, prüfbare mit Test. Die wichtigsten: Das Quiz der Kinder hat ein eigenes Feld (vorher teilten es sich Kinder und Erwachsene). «Zurück» löscht bei 6–8 keine falsche Antwort mehr. Eine neue Lektion öffnet sich nicht mehr mitten im Quiz und steht danach auf der Wand. Zweimal schnell am selben Ort getippt zählt einmal. Lange Wörter sprengen Karten, Teile und Knöpfe auf dem Handy nicht mehr. Eine kaputte Lektion leert die Startseite nicht. Nachprüfung (Fable 5.2): 0 hoch, 1 mittel (Fokus nach dem Tageswechsel), 5 niedrig, alle behoben mit Test.
+- **Veröffentlicht** am 25.12.2026 mit Guys Ja, Version `1798212456-6313`.
+- **Offen (älter, nicht aus dieser Änderung):** Die Schriftgrösse «Sehr gross» wirkt im Modus «Kinder» nicht. Kleine Tippflächen in «Für Eltern».
+- **Grenze:** Sagen zwei Karten dasselbe mit anderen Worten, kann das Quiz aus Karten zwei richtige Antworten zeigen. Kennt das Kind erst eine oder zwei Karten, kommen die falschen Antworten auch aus noch nicht gesehenen.
+
+## Gegenprüfung: Nachricht aufs Handy nur bei Abbruch (PR 313, 26.12.2026)
+
+Anlass (Guy): Nach jedem Lauf kam eine Nachricht aufs Handy. Der Auftrag sagte dazu nichts, der Lauf schickte sie von sich aus. Entscheid Guy per Karte: «Nur bei Fehlern».
+
+- Der Auftrag der Gegenprüfung verbietet Push-Nachrichten, auch bei nicht bestätigten Aussagen und nicht erreichbaren Quellen. Einzige Ausnahme: Der Lauf bricht ab (Datenbank nicht erreichbar, keine Uhrzeit, Fehlerweg nach Schritt 7), dann genau eine Nachricht mit dem Grund.
+- Dateien: `task/build-crosscheck.js`, `task/crosscheck-prompt.md`; Test in `tests/task-umleitung.test.js`. Keine App-Datei geändert. Der laufende Task hat den Text seit dem 26.12.2026, 14:01 UTC. Rückweg: Text aus PR 303.
+- Dabei gefunden: ein Zählerfehler bei zwei offenen Fenstern, siehe nächster Abschnitt.
+
+## Gegenprüfung: Zähler der Versuche bei zwei offenen Fenstern (PR 314, 26.12.2026)
+
+Die App versucht nicht erreichbare Aussagen höchstens dreimal. War sie in zwei Fenstern oder auf zwei Geräten offen, konnte das eine Fenster den neuen Versuch des anderen löschen. Der Zähler begann wieder bei 0, und der Task startete weiter. Ob das in Guys App geschah, ist nicht bewiesen.
+
+- **Behoben:** Hat ein anderes Fenster das Ergebnis schon übernommen, bleibt dessen Eintrag stehen (`settle` in `src/crosscheck-run.js`). Tragen zwei Fenster dasselbe Ergebnis gleichzeitig ein, gilt das nicht mehr als geänderte Lektion (`applyCrossNow` in `src/store.js`).
+- Tests: `tests/gegenpruefung-zwei-fenster.test.js`, beide vorher rot. Bedienung, Datenbank-Regeln und Task-Text unverändert.
+- **Veröffentlicht** am 26.12.2026 mit Guys Ja, Version `1798294365-cd10`.
+- **Nicht geprüft:** zwei echte Geräte an der echten Datenbank.

@@ -20,7 +20,7 @@ export function buildQuizPrompt({ lesson, profile = "", language = "de", clear =
   ].filter(Boolean).join("\n");
 }
 
-const MIN_QUIZ = 3; // weniger brauchbare Fragen gelten als misslungen
+export const MIN_QUIZ = 3; // weniger brauchbare Fragen gelten als misslungen
 // Claude schreibt Zahlen manchmal als Zahl und den Index als Ziffer in Anführungszeichen: beides annehmen, gespeichert wird streng.
 const lenient = (list) => (Array.isArray(list) ? list : []).map((x) => (x && typeof x === "object" && !Array.isArray(x) ? {
   ...x,
@@ -28,7 +28,7 @@ const lenient = (list) => (Array.isArray(list) ? list : []).map((x) => (x && typ
   correct: typeof x.correct === "string" && /^[0-3]$/.test(x.correct.trim()) ? Number(x.correct) : x.correct,
 } : x));
 // Das Ende der Klammer, die bei start beginnt (Zeichenketten beachtet); -1, wenn sie nicht schliesst.
-function closing(text, start) {
+export function closing(text, start) {
   let depth = 0, inString = false, escaped = false;
   for (let i = start; i < text.length; i++) {
     const c = text[i];
@@ -43,11 +43,11 @@ function closing(text, start) {
 // Begleittext, Code-Blöcke und Klammern im Begleittext stören nicht.
 export function parseQuiz(text) {
   let best = [];
-  for (let i = 0, tries = 0; i < text.length && tries < 40; i++) {
+  for (let i = 0, tries = 0; i < text.length && tries < 200; i++) {
     if (text[i] !== "[" && text[i] !== "{") continue;
+    tries++; // auch Klammern ohne Ende zählen: sonst liest eine Antwort aus lauter Klammern den Text tausendfach (Prüfung PR 311, A-4)
     const end = closing(text, i);
     if (end < 0) continue;
-    tries++;
     let parsed;
     try { parsed = JSON.parse(text.slice(i, end + 1)); } catch { continue; }
     const quiz = cleanQuiz(lenient(Array.isArray(parsed) ? parsed : parsed?.questions ?? (parsed?.q ? [parsed] : null)));

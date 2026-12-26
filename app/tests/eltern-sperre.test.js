@@ -11,7 +11,7 @@ import { lookup } from "../src/i18n.js";
 import { cardKey } from "../src/review.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
-import { sampleLesson, waitFor } from "./helpers.js";
+import { sampleLesson, waitFor, startKids } from "./helpers.js";
 
 const T0 = Date.parse("2026-12-09T09:00:00Z");
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -344,7 +344,7 @@ test("Getrennter Lernstand: Picos Antworten schreiben nur kidsCards; die Karteik
   const db = fakeDb();
   db.data.set("progress/s", { lessonId: "s", seen: [0, 1, 2, 3, 4], lastVisit: "2026-12-05T09:00:00.000Z", cards: { [k0]: { box: 4, due: "2026-12-30T09:00:00.000Z" } } });
   const a = await boot({ db, lock: false, settings: { kidsMoved: true } });
-  await waitFor(() => a.$('[data-act="pico-choice"]'));
+  await startKids(a.$); await waitFor(() => a.$('[data-act="pico-choice"]'));
   a.$('[data-act="pico-choice"][data-right="true"]').click();
   await waitFor(() => Object.keys(db.data.get("progress/s").kidsCards ?? {}).length === 1);
   assert.deepEqual(db.data.get("progress/s").cards, { [k0]: { box: 4, due: "2026-12-30T09:00:00.000Z" } }, "Stand der Erwachsenen unberührt");
@@ -358,7 +358,7 @@ test("Getrennter Lernstand: Picos Antworten schreiben nur kidsCards; die Karteik
 
 test("«Gemeinsam mit meinen Karteikarten»: Pico schreibt wie bisher in cards", async () => {
   const a = await boot({ lock: false, settings: { kidsOwn: false } });
-  await waitFor(() => a.$('[data-act="pico-choice"]'));
+  await startKids(a.$); await waitFor(() => a.$('[data-act="pico-choice"]'));
   a.$('[data-act="pico-choice"][data-right="true"]').click();
   await waitFor(() => Object.keys(a.db.data.get("progress/s").cards ?? {}).length === 1);
   assert.equal(a.db.data.get("progress/s").kidsCards, undefined);

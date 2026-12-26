@@ -9,7 +9,7 @@ import { createTranslator } from "../src/i18n.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
-import { sampleLesson, waitFor } from "./helpers.js";
+import { sampleLesson, waitFor, startKids } from "./helpers.js";
 
 const NOW = () => new Date("2026-12-24T21:00:00Z");
 const C = (front, back, language = "en") => ({ front: { text: front, language: "de" }, back: { text: back, language } });
@@ -77,7 +77,7 @@ async function boot(seen, { settings = {}, lesson = EN_LESSON } = {}) {
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: NOW, wait: noWait });
   const $ = (s) => win.document.querySelector(s);
-  await waitFor(() => $("#pico-say")?.textContent);
+  await startKids($);
   return { win, db, $, $$: (s) => [...win.document.querySelectorAll(s)] };
 }
 const kidCards = (db) => db.data.get("progress/en").kidsCards ?? {};

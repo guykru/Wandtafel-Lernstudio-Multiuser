@@ -55,7 +55,7 @@ test("B-4: gesperrt mit «Pico darf auch die übrigen Lektionen verwenden» öff
   await waitFor(() => $('[data-act="pico-teach"][data-id="a"]'));
   assert.ok(win.document.documentElement.classList.contains("kids-locked"));
   $('[data-act="pico-teach"][data-id="a"]').click();
-  await waitFor(() => win.location.hash === "#lektion" && /FSLogix/.test($("#view").textContent));
+  await waitFor(() => win.location.hash === "#lektion" && !$(".pico-page") && $('[data-act="play"]') && /FSLogix/.test($("#view").textContent));
   assert.ok($('[data-act="play"]'));
   assert.ok(win.document.documentElement.classList.contains("kids-locked"), "die Sperre bleibt");
   // Neuladen mit gemerkter Lektion: bleibt offen; andere Ansichten bleiben zu
@@ -71,7 +71,7 @@ test("B-4: ohne die Freigabe bleibt die Lektion der Erwachsenen gesperrt, die Le
   assert.ok(!a.$('[data-act="play"]'));
   assert.doesNotMatch(a.$("#view").textContent, /FSLogix/);
   a.$('[data-act="pico-teach"][data-id="k"]').click();
-  await waitFor(() => a.win.location.hash === "#lektion" && /Schmetterling/.test(a.$("#view").textContent));
+  await waitFor(() => a.win.location.hash === "#lektion" && !a.$(".pico-page") && /Schmetterling/.test(a.$("#view").textContent));
 });
 test("B-4: die Sperre rechnet mit der ungefilterten Liste wie Pico; unbekannte Lektionen öffnen sich nie", () => {
   const list = [{ id: "k", audience: "kids" }, { id: "a" }];

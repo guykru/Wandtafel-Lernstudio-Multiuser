@@ -13,7 +13,7 @@ import { purposeOf, modeView } from "../src/modes.js";
 import { cardKey } from "../src/review.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, fakeTts, noWait } from "./fakes.js";
-import { sampleLesson, waitFor } from "./helpers.js";
+import { sampleLesson, waitFor, startKids } from "./helpers.js";
 
 const NOW = () => new Date("2026-12-06T09:00:00Z");
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -32,6 +32,8 @@ async function boot({ settings = {}, hash = "", progress = true, lessons = null,
   if (hash) win.location.hash = hash;
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]), ...(tts ? { tts } : {}) })[n] ?? null }, document: win.document, now, wait: noWait, shrink: async (f) => f, undoMs: 25 });
   await tick(60);
+  const now2 = db.data.get("settings/main") ?? {};
+  if (!hash && now2.purpose === "kids" && now2.kidsOn) await startKids((s) => win.document.querySelector(s));
   return { win, db, $: (s) => win.document.querySelector(s), $$: (s) => [...win.document.querySelectorAll(s)] };
 }
 const go = (win, hash) => { win.location.hash = hash; win.dispatchEvent(new win.HashChangeEvent("hashchange")); };
@@ -282,7 +284,7 @@ test("Grenze gilt für den Tag: zweiter Besuch am selben Tag ohne Fragen, nach d
   assert.doesNotMatch(a.$("#pico-say").textContent, /alles/, "Pico behauptet nicht, alles zu wissen: es sind noch Karten fällig");
   await waitFor(() => askedToday(db.data.get("settings/main"), NOW()).length === 3);
   go(a.win, "#karte"); await waitFor(() => !a.$("#pico-say"));
-  go(a.win, "#kinder"); await waitFor(() => a.$("#pico-say"));
+  go(a.win, "#kinder"); await startKids(a.$);
   assert.equal(a.$$('[data-act="pico-choice"]').length, 0, "selbes Fenster, zweiter Besuch: keine neue Runde");
   assert.match(a.$(".pico-done").textContent, /Heute geschafft/);
   const b = await boot({ settings: null, db, progress: false }); // neues Fenster am selben Tag (Einstellungen aus der Datenbank)
@@ -530,7 +532,7 @@ test("CSS: falsche Antwort bleibt voll lesbar (nur durchgestrichen); Lesehilfe m
   assert.match(css, /\.pico-choice\.nope, \.pico-choice\.nope\[aria-disabled="true"\] \{ opacity: 1; text-decoration: line-through;/);
   assert.doesNotMatch(css, /\.pico-choice\.nope \{ opacity: \.55/);
   // seit der dreizehnten Prüfung (C) auch auf der Wandtafel für Kinder und in Knöpfen und Feldern
-  assert.match(css, /\.pico\.read-help, \.pico-wall\.read-help \{ letter-spacing: 0\.1em; word-spacing: 0\.25em; \}/);
+  assert.match(css, /:is\(\.pico, \.pico-wall, \.pico-home, \.pico-play\)\.read-help \{ letter-spacing: 0\.1em; word-spacing: 0\.25em; \}/);
   assert.match(css, /\.read-help :is\(button, textarea, input\) \{ letter-spacing: inherit; word-spacing: inherit; \}/);
 });
 
@@ -559,7 +561,7 @@ test("Nachprüfung 10: Tageszähler vereinigt den Stand eines zweiten Geräts, s
   // «Gerät B» hat inzwischen zwei Karten gefragt
   const other = [cardKey(BUTTERFLY[0]), cardKey(BUTTERFLY[1])].map((k) => `s/${k}`);
   db.data.set("settings/main", { ...db.data.get("settings/main"), kidsDay: `${dayKey(NOW())}|${other.join(",")}` });
-  go(x.win, "#kinder");
+  go(x.win, "#kinder"); await startKids(x.$);
   await waitFor(() => x.$(".pico-count")?.textContent);
   assert.match(x.$(".pico-count").textContent, /Frage 1 von 1/, "nur noch eine Frage bis zur Grenze von 3");
   await playSmall(x, 1);

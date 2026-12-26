@@ -41,3 +41,9 @@ export async function startStepwise(startApp, opts) {
   }
   return startApp(opts);
 }
+
+// Kindermodus seit 25.12.2026: zuerst die Startseite, die Fragen beginnen mit «Pico fragt» bzw. «Ehrlicher Spiegel».
+export async function startKids($) {
+  await waitFor(() => $("#kids-home"));
+  if (!$("#kids-home").hidden) $('[data-act="kids-ask"]').click();
+}

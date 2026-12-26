@@ -57,7 +57,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
       return true;
     },
     // Eine Sitzung für eine Lektion. mayOpen(): die Person ist noch dort, wo sie die Lektion bestellt hat.
-    start({ mayOpen = () => true } = {}) {
+    start({ mayOpen = () => true, play = true, onReady = null } = {}) { // onReady(id): gespeichert, Schritt 1 lässt sich ansehen
       let id = null, last = null, opened = false, chain = Promise.resolve(), over = false; // over: finish() ist bestellt, kein Entwurf mehr (B-1)
       const then = (fn) => { chain = chain.then(fn, fn); chain.catch(() => {}); return chain; };
       const gone = () => id !== null && building.get(id)?.cancelled;
@@ -69,7 +69,8 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           if (id === null) {
             id = await keepLesson({ ...lesson, building: true, buildingAt: new Date(clock()).toISOString() }); // building: andere Fenster sehen, dass die Lektion noch entsteht
             building.set(id, { outline, wait: () => chain });
-            if (mayOpen()) { opened = true; await openLesson(id, { play: true }); }
+            onReady?.(id);
+            if (mayOpen()) { opened = true; await openLesson(id, { play }); }
             return;
           }
           if (outline.length) building.get(id).outline = outline;

@@ -5,6 +5,7 @@ import { cardKey } from "./review.js";
 import { cleanIncident } from "./incident.js";
 import { sceneOf } from "./schema.js";
 import { cleanLearn2, mergeLearn2, learn2Empty } from "./lernideen.js";
+import { cleanOrder } from "./kids-order.js";
 import { cleanLearn4, mergeLearn4, learn4Empty } from "./ideen4.js"; // vierte Ideenrunde (16.12.2026)
 
 export const MAX_NOTES = 40;
@@ -35,6 +36,14 @@ export function cleanQuiz(raw) {
 }
 // sig: Stand der Lektion, zu dem die Fragen geschrieben wurden (für den Hinweis, wenn sie sich seither geändert hat).
 export const setQuiz = (extras, quiz, sig = "") => cleanExtras({ ...cleanExtras(extras), quiz, quizSig: sig });
+// Kindermodus (25.12.2026): Quiz und «Selber legen» entstehen in einem Aufruf (kids-make.js).
+// Eigenes Feld: das Quiz der Erwachsenen bleibt unberührt, und Kinder sehen nur Fragen mit Altersregel (Prüfung PR 311, A-2, B-4).
+export const setKidsPlay = (extras, { quiz, order }, sig = "") => cleanExtras({ ...cleanExtras(extras), kids: { quiz, order, sig } });
+function cleanKids(raw) {
+  if (!isObj(raw) || !str(raw.sig)) return {}; // ohne Stand der Lektion gilt nichts: es könnte zu einer anderen Fassung gehören
+  const quiz = cleanQuiz(raw.quiz), order = cleanOrder(raw.order);
+  return quiz.length || order ? { kids: { quiz, order, sig: raw.sig.slice(0, 160) } } : {};
+}
 
 // Fingerabdruck eines Schritts (Titel und Beschriftungen seiner Tafel): Ein Übungsergebnis gilt nur für dieselbe Tafel.
 // Nach «Neu erzeugen» passt es nicht mehr oder gehört zu einem Schritt an anderer Stelle.
@@ -146,7 +155,8 @@ export function cleanExtras(raw) {
   const drill = cleanDrill(r.drill);
   const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play), tiles = cleanTiles(r.tiles), feel = cleanFeel(r.feel), plan = cleanPlan(r.plan); const learn2 = cleanLearn2(r.learn2); // Lernideen Paket 2 (lernideen.js)
   const learn4 = cleanLearn4(r.learn4), l2 = learn2Empty(learn2) ? {} : { learn2 }, l4 = learn4Empty(learn4) ? {} : { learn4 };
-  return { ...l2, ...l4, ...(tiles ? { tiles } : {}), ...(feel.length ? { feel } : {}), ...(plan ? { plan } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const more = { ...l2, ...l4, ...cleanKids(r.kids) };
+  return { ...more, ...(tiles ? { tiles } : {}), ...(feel.length ? { feel } : {}), ...(plan ? { plan } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
@@ -154,6 +164,7 @@ export function mergeExtras(mine, theirs) {
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
     play: a.play ?? b.play,
+    kids: a.kids ?? b.kids,
     tiles: newerTiles(a.tiles, b.tiles),
     learn2: mergeLearn2(a.learn2, b.learn2),
     feel: [...(a.feel ?? []), ...(b.feel ?? []).filter((f) => !(a.feel ?? []).some((x) => x.at === f.at))], plan: a.plan ?? b.plan,
@@ -165,7 +176,7 @@ export function mergeExtras(mine, theirs) {
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
 export const isEmpty = (x) => !x || (!x.tiles && !x.feel && !x.plan && !x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill
-  && learn2Empty(x.learn2) && learn4Empty(x.learn4));
+  && !x.kids && learn2Empty(x.learn2) && learn4Empty(x.learn4));
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.

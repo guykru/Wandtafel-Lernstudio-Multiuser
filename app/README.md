@@ -164,6 +164,15 @@ Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind 
 
 ![Kopfzeile mit den vier Schaltern Entdecken, Lernen, Kinder und Firma](docs/bilder/kopfzeile-vier-modi.png)
 
+**Startseite:** Pico wartet nicht mit einer Frage, das Kind wählt selbst: «Pico fragt», «Quiz», «Karten», «Selber legen» oder «Ansehen». «Picos Wand» zeigt je Thema ein Bild zum Antippen.
+
+![Startseite für Kinder: Pico mit Landschaft, fünf Knöpfe und Picos Wand mit Bildern](docs/bilder/kinder-start.png)
+
+| | |
+|---|---|
+| ![Quiz mit vier Antworten in Farbe und Form](docs/bilder/kinder-quiz.png) **Quiz:** jede Antwort hat Farbe und Form; ab 9 Jahren stehen Lösung und Grund sofort da. | ![Karte zum Umdrehen](docs/bilder/kinder-karten.png) **Karten:** zuerst überlegen, dann umdrehen. |
+| ![Teile in die richtige Reihenfolge legen](docs/bilder/kinder-selber-legen.png) **Selber legen:** Teile in die richtige Reihenfolge tippen, bei Themen mit einem Ablauf. | Quiz, Karten und Selber legen sind freies Üben: Antworten werden nicht gespeichert, Picos Fragen des Tages bleiben gleich viele. |
+
 **Drei Altersgruppen** (Einstellung «Altersgruppe»):
 
 | | |
@@ -173,7 +182,7 @@ Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind 
 
 **Pro Tag** 3 (6–8), 5 (9–12) oder 7 (12–18) Fragen; danach «Heute geschafft». Pico fragt nur Lektionen, die im Modus «Kinder» entstanden sind (einfache Sprache, immer Schnellversion ohne Recherche und ohne Websuche); wer die übrigen Lektionen auch verwenden will, schaltet «Pico darf auch die übrigen Lektionen verwenden» ein.
 
-**Weiterlernen:** Sind die Fragen des Tages geschafft, fragt Pico «Was zeigst du mir als Nächstes?» und bietet die angefangene Lektion, Folgethemen und ein eigenes Thema an. Neue Lektionen entstehen nach dem Antippen, ohne Grenze am Tag; mit Eltern-Sperre steht nur die angefangene Lektion da.
+**Weiterlernen:** Sind die Fragen des Tages geschafft, fragt Pico «Was zeigst du mir als Nächstes?» und bietet die angefangene Lektion, Folgethemen und ein eigenes Thema an. Neue Lektionen entstehen nach dem Antippen, ohne Grenze am Tag, und öffnen sich ab dem ersten fertigen Schritt; bis dahin steht eine Ratefrage da. Mit Eltern-Sperre steht nur die angefangene Lektion da.
 
 ![Pico bietet nach den Fragen neue Themen an](docs/bilder/kinder-weiterlernen.png)
 
