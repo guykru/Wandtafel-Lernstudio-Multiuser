@@ -18,6 +18,8 @@ const els = (l) => l.steps[0].scene.elements;
 const KIDS = {
   buildPlayPrompt: ["playground.js", (lesson, profile) => ({ lesson, profile })],
   buildQuizPrompt: ["mc.js", (lesson, profile) => ({ lesson, profile })],
+  buildKidsPlayPrompt: ["kids-make.js", (lesson, profile) => ({ lesson, profile })],
+  buildGuessPrompt: ["kids-make.js", (lesson, profile) => ({ topic: "Raupen", profile }), "profile"],
   buildIncidentPrompt: ["incident.js", (lesson, profile) => ({ lesson, profile })],
   buildWhatIfPrompt: ["what-if.js", (lesson, profile) => ({ lesson, stepIndex: 0, elements: els(lesson), id: "a", profile })],
   buildExplainPrompt: ["explain.js", (lesson, profile) => ({ lesson, text: "Mein Text dazu.", profile })],

@@ -12,7 +12,7 @@ import { topicStep, weekView } from "../src/ideen4.js";
 import { cardKey } from "../src/review.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, noWait, fakeTts } from "./fakes.js";
-import { sampleLesson, waitFor } from "./helpers.js";
+import { sampleLesson, waitFor, startKids } from "./helpers.js";
 
 const NOW = () => new Date("2026-12-24T21:00:00Z");
 const S = sampleLesson();
@@ -42,7 +42,7 @@ async function boot({ lessons = [kid("en", "Englisch")], progress = [DONE], sett
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   await startApp({ claude: { use: async (n) => ({ db, sample, ...(tts ? { tts } : {}) })[n] ?? null }, document: win.document, now: NOW, wait: noWait });
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
-  await waitFor(() => $("#pico-say"));
+  await startKids($);
   return { win, db, sample, tts, $, $$ };
 }
 const finish = async ({ $ }) => { // die eine Karte der Beispiel-Lektion beantworten
@@ -79,7 +79,8 @@ test("Thema antippen: Kinder-Lektion mit Altersregel und Bezug entsteht, wird ve
   a.sample.open(); await waitFor(() => a.win.location.hash === "#lektion");
   const made = [...a.db.data.entries()].filter(([k, l]) => k.startsWith("lessons/") && l.title === "Zahlen von 1 bis 20");
   assert.equal(made.length, 1, "Doppelklick erzeugt nur eine"); assert.equal(made[0][1].audience, "kids");
-  assert.match(a.sample.prompts[0], /9 bis 12 Jahren/); assert.match(a.sample.prompts[0], /Englisch/);
+  assert.ok(a.sample.prompts.every((p) => /9 bis 12 Jahren/.test(p)));
+  assert.match(a.sample.prompts.find((p) => !/<<<THEMA/.test(p)), /Englisch/); // der erste Auftrag ist die Ratefrage
   await waitFor(() => a.db.data.has(`edges/en_${made[0][1].id}`));
 });
 test("ein Titel, den es nur bei den Erwachsenen gibt, öffnet deren Lektion nicht", async () => {

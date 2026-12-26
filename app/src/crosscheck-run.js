@@ -120,8 +120,10 @@ export function createCrossCheck({ mcp, store, win, now, state = null, lessons =
         const tries = Number.isInteger(e.tries) && e.tries >= 0 ? e.tries : 0;
         if (e.status === "done") {
           const r = await store.applyCrossCheck(lid, today); if (Number.isInteger(r?.open)) applied = true;
-          if (r?.changed) { const m = await store.markCrossCheck(lid, { again: true }); if (m) { waiting++; due++; } else await store.dropCrossCheck(lid); }
-          else if (r?.invalid || r?.open) await again(lid, tries); // ungültiges Ergebnis zählt als Versuch (W1)
+          // Ein anderes Fenster hat das Ergebnis schon übernommen: seinen neuen Versuch nie löschen, sonst beginnt der Zähler von vorn
+          if (!r) { waiting++; continue; }
+          if (r.changed) { const m = await store.markCrossCheck(lid, { again: true }); if (m) { waiting++; due++; } else await store.dropCrossCheck(lid); }
+          else if (r.invalid || r.open) await again(lid, tries); // ungültiges Ergebnis zählt als Versuch (W1)
           else await store.dropCrossCheck(lid);
         } else if (e.status === "error") await again(lid, tries);
         else if (e.status === "gave_up") { // neu recherchiert oder bearbeitet: neu vormerken (W5); nichts mehr offen: weg

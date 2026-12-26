@@ -967,7 +967,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Ergebnis eintragen (B2): Eintrag und Lektion frisch lesen, nur bei gleichem Fingerabdruck; geschrieben werden nur steps, sources, crossCheck.
     // Direkt vor dem Schreiben nochmals lesen (W4): hat ein anderes Fenster oder die Recherche die Lektion inzwischen geändert, wird nichts geschrieben.
     // { open } = eingetragen; { changed } = Lektion anders oder weg (neu vormerken); { invalid } = Ergebnis gilt nicht (zählt als Versuch);
-    // null = kein Ergebnis.
+    // null = nichts zu tun: kein Ergebnis mehr da, oder ein anderes Fenster ist daran. Der Eintrag bleibt.
     applyCrossCheck(id, today) { return inTurn(`claims:${id}`, () => this.applyCrossNow(id, today)); },
     async applyCrossNow(id, today) {
       if (!ready || !crossId(id)) return null;
@@ -977,7 +977,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!done) return { changed: true };
       if (done.invalid) return { invalid: true };
       const again = await one(`lessons/${id}`), same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-      if (!again || again.editedAt !== raw.editedAt || !same(again.steps, raw.steps) || !same(again.sources, raw.sources)) return { changed: true };
+      // Aussagen gleich: ein anderes Fenster trägt dasselbe Ergebnis ein. Kein neuer Auftrag, sonst begänne der Zähler der Versuche von vorn
+      if (!again || again.editedAt !== raw.editedAt || !same(again.steps, raw.steps) || !same(again.sources, raw.sources))
+        return again && again.editedAt === raw.editedAt && claimsPrint(again) === entry.print ? null : { changed: true };
       // Zuerst das Fehlerprotokoll: Scheitert danach die Lektion, trägt der nächste Lauf beides nochmals gleich ein
       if (done.reports.length) await this.changeReports((list) => list.map((r) => { const d = r.lessonId === id && r.state !== "withdrawn"
         && done.reports.find((x) => x.at === r.at || (r.state === "open" && x.text === r.text));

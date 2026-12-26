@@ -39,7 +39,7 @@ FIX = "Math.random = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 
 def boot(b, theme, age, vp, extra=None):
     page = b.new_page(viewport={"width": vp[0], "height": vp[1]}, device_scale_factor=2)
     page.add_init_script(FIX + "localStorage.setItem('wandtafel.theme', %s); window.__seed = %s;" % (json.dumps(theme), json.dumps(seed(age, extra, theme))) + rb.STUB)
-    page.goto(rb.url); page.wait_for_selector("#pico-say", timeout=15000); page.wait_for_timeout(500)
+    page.goto(rb.url); page.click('[data-act="kids-ask"]', timeout=15000); page.wait_for_selector("#pico-say"); page.wait_for_timeout(500)
     return page
 
 def shot(page, name):

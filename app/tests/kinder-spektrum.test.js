@@ -11,7 +11,7 @@ import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { cardKey } from "../src/review.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, fakeTts, noWait } from "./fakes.js";
-import { sampleLesson, waitFor } from "./helpers.js";
+import { sampleLesson, waitFor, startKids } from "./helpers.js";
 
 const NOW = () => new Date("2026-12-06T09:00:00Z"); // Sonntag
 const C = (front, back) => ({ front: { text: front, language: "de" }, back: { text: back, language: "de" } });
@@ -25,6 +25,7 @@ async function boot(settings, { hash = "", db = fakeDb(), cards = CARDS, progres
   if (hash) win.location.hash = hash;
   const claude = { use: async (n) => ({ db, sample: fakeSample([]), ...(tts ? { tts } : {}) })[n] ?? null };
   await startApp({ claude, document: win.document, now: NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
+  if (!hash) await startKids((s) => win.document.querySelector(s));
   return { win, db, $: (s) => win.document.querySelector(s), $$: (s) => [...win.document.querySelectorAll(s)] };
 }
 const prompt = (settings) => buildLessonPrompt({ topic: "Vulkane", profile: profileOf({ ...KID, ...settings }) });
