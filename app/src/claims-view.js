@@ -3,7 +3,8 @@
 import { claimLevel, claimSummary, newRule, staleCheck, claimOpts } from "./claims.js";
 import { levelWords } from "./lesson-links.js";
 import { proves, stepOpts, translatedClaims } from "./schema.js";
-import { crossState } from "./crosscheck-run.js";
+import { crossState, toCheck } from "./crosscheck-run.js";
+import { crossResult } from "./crosscheck-settings.js";
 import { claimReports } from "./report-view.js";
 import { warnedLesson } from "./refuted.js";
 import { kidsMode } from "./pico.js";
@@ -18,18 +19,20 @@ export const WHY = { review: "gesicherter Stand: Übersichtsarbeit", primary: "P
   // Gegenprüfung (Prüfung PR 285, B3/B5): Urteil sichtbar an der Aussage; der Text der Lektion bleibt, wie er ist
   tooStrong: "die Quelle trägt die Aussage so nicht", crossFail: "an der Quelle nicht gefunden",
   outranked: "eine bessere Quelle sagt etwas anderes",
-  unreachable: "Quelle nicht erreichbar, neuer Versuch folgt", noTask: "Gegenprüfung nicht eingerichtet (Einstellungen)",
+  unreachable: "Quelle war nicht lesbar; «Jetzt prüfen» versucht es nochmals", noTask: "Gegenprüfung nicht eingerichtet (Einstellungen)",
   held: "aus einer Sicherung eingelesen, wartet auf «Jetzt prüfen» (Einstellungen → Gegenprüfung)", // dreizehnte Prüfung, A-1
   confirm: "Gegenprüfung auf diesem Gerät noch nicht bestätigt (Einstellungen → Gegenprüfung)", // A-5
   // Ehrlicher Zustand (Prüfung PR 287, W5)
-  noStart: "Gegenprüfung startet nicht (Einstellungen → Gegenprüfung)", gaveUp: "nach 3 Versuchen nicht geprüft; «Jetzt prüfen» in den Einstellungen" };
+  gaveUp: "letzte Prüfung ohne Ergebnis; «Jetzt prüfen» versucht es nochmals",
+  // Nur auf ausdrücklichen Wunsch (Entscheid Guy, 26.12.2026)
+  ready: "wartet auf «Jetzt prüfen»" };
 const fmt = (d) => { const [y, m, t] = String(d).split("-"); return `${t}.${m}.${y}`; };
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ""; } };
 
 // Probe 24.12.2026: eine nicht bestätigte Aussage zeigt nie «gegengeprüft am» (die Belegstelle stammt dann aus der Recherche)
 const HELD_LESS = " · an der Seite gefunden, aber von einer besseren Quelle übertroffen";
 export const NOT_HELD = " · Belegstelle aus der Recherche, von der Gegenprüfung nicht bestätigt";
-const RECHECK = " · wird nochmals geprüft, weil ihre Quelle in einer gemeldeten Aussage steht";
+const RECHECK = " · zum Mitprüfen vorgemerkt, weil ihre Quelle in einer gemeldeten Aussage steht";
 // reports: melden und zurücknehmen (report-view.js) oder null (ohne Datenbank, Modus «Kinder»)
 // kids(): Modus «Kinder» (dreizehnte Prüfung, A-4): nur Aussage, Stufe und Name der Quelle. Wörtliche Stellen fremder Seiten prüft keine Altersregel.
 export function claimsPart(h, lesson, { label = (i) => String(i + 1), today: day, reports = null, kids = () => false } = {}) { // today: Tag oder Funktion
@@ -91,6 +94,30 @@ export function claimsPart(h, lesson, { label = (i) => String(i + 1), today: day
   return { el, step };
 }
 
+// «Jetzt prüfen» in der Lektion (Entscheid Guy, 26.12.2026): Die Gegenprüfung startet nur mit einem Klick. Sichtbar, solange etwas zu prüfen ist.
+const askText = (n) => (n === 1 ? "1 Aussage wartet auf die Gegenprüfung." : `${n} Aussagen warten auf die Gegenprüfung.`);
+const RUNNING = "Die Gegenprüfung läuft. Das dauert einige Minuten.";
+export function crossAsk(h, { api, lesson, say, box }) {
+  let starting = false;
+  const text = h("span", {}), btn = h("button", { type: "button", "data-act": "cross-check", text: "Jetzt prüfen" });
+  const el = h("div", { class: "cross-ask", hidden: "" }, text, btn);
+  const set = (t) => { if (text.textContent !== t) text.textContent = t; };
+  const show = () => {
+    const n = api.isOn() ? toCheck(lesson) : 0, runs = crossState(lesson) === "on", had = el.contains(el.ownerDocument.activeElement);
+    if (n) set(runs ? RUNNING : askText(n));
+    // aria-disabled statt disabled: Der Fokus bleibt auf dem Knopf
+    if (runs || starting) btn.setAttribute("aria-disabled", "true"); else btn.removeAttribute("aria-disabled");
+    el.hidden = !n;
+    if (!n && had) box()?.querySelector("summary")?.focus({ preventScroll: true });
+  };
+  btn.addEventListener("click", async () => {
+    if (btn.getAttribute("aria-disabled") === "true") return;
+    starting = true; show();
+    try { say(crossResult(await api.check(lesson.id))); } catch { say(crossResult("failed")); } finally { starting = false; show(); }
+  });
+  return { el, show };
+}
+
 // Für die Lektionsansicht: bei einem offenen Entwurf zählt der gespeicherte Schritt (originalIndex), die Nummer wie in der Schrittliste.
 export function claimsFor(h, cur, lesson, { stepLabel, originalIndex, now = () => new Date(), state = {}, store = null }) {
   const today = () => now().toISOString().slice(0, 10); // UTC wie der Task (W3)
@@ -101,7 +128,8 @@ export function claimsFor(h, cur, lesson, { stepLabel, originalIndex, now = () =
   const reports = api ? claimReports(h, { api, lesson: saved, redraw, box: () => part.el, say: (t) => cur.notice?.(t),
     pause: () => cur.player?.pause(), idle: () => cur.tryIdle?.() }) : null;
   const kids = () => kidsMode(state.settings);
-  const part = claimsPart(h, saved, { label, today, reports, kids }), show = (i) => { at = i; part.step(originalIndex(cur, i) ?? -1);
+  const ask = api?.check ? crossAsk(h, { api, lesson: saved, say: (t) => cur.notice?.(t), box: () => part.el }) : null;
+  const part = claimsPart(h, saved, { label, today, reports, kids }), show = (i) => { at = i; part.step(originalIndex(cur, i) ?? -1); ask?.show();
     cur.player?.warn?.(warnedLesson(lesson).steps); }; // Hinweis am Schritt an Ort und Stelle, auch in der Pause
-  return { el: part.el, show, busy: () => reports?.busy() === true };
+  return { el: part.el, ask: ask?.el ?? null, show, busy: () => reports?.busy() === true };
 }

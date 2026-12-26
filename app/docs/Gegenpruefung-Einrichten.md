@@ -28,10 +28,10 @@ Neue Aussagen nach der neuen Regel entstehen nur mit dem neuen Recherche-Auftrag
 3. **Stand notieren:** Version der App (heute live: 1798074993-583c) und deinen Verbrauch in claude.ai (Einstellungen → Nutzung).
 4. **Einschalten (Claude, nach deinem Ja):** Stufe 2 zusammenführen und veröffentlichen, mit Datenbank-Regel `crosscheck` in der Deklaration, Recherche-Auftrag neu setzen. Danach schaltest du in den Einstellungen «Gegenprüfung jeder Aussage einschalten (Probe)» ein, trägst die ID der Gegenprüfung ein (Teil A, Schritt 5) und drückst einmal «Jetzt prüfen». Erwartet: «Keine Lektion wartet auf die Gegenprüfung.» Der Task-Lauf auf claude.ai/code sagt «kein offener Eintrag».
 5. **2–3 Lektionen recherchieren:** am besten **neue Themen** («Gründlich»), z. B. eines mit klarer Behörde (BAG) und eines mit Studien. «Aktualisieren» einer alten Lektion schreibt sie ganz neu. Die App sichert vorher die heutige Fassung, und du kannst sie mit «Frühere Fassung zurückholen» wiederherstellen; gesehene Schritte beginnen in der neuen Fassung neu.
-6. **Gegenprüfung:** startet von selbst (höchstens alle 10 Minuten) oder über «Jetzt prüfen». Nach 5–10 Minuten zeigt die Lektion je Aussage «belegt», «eine Quelle», «noch nicht erwiesen», «in Prüfung» oder «nicht belegt» mit Grund.
+6. **Gegenprüfung:** startet nur mit «Jetzt prüfen», in der Lektion oder in den Einstellungen (seit 26.12.2026; vorher auch von selbst). Nach 5–10 Minuten zeigt die Lektion je Aussage «belegt», «eine Quelle», «noch nicht erwiesen», «nicht geprüft» oder «nicht belegt» mit Grund.
    - «Gegenprüfung nicht eingerichtet»: ID fehlt oder ist auf diesem Gerät nicht bestätigt.
-   - «Gegenprüfung startet nicht»: Der Start scheiterte, oder der Task kam dreimal nicht voran. Lauf auf claude.ai/code ansehen, dann «Jetzt prüfen».
-   - «nach 3 Versuchen nicht geprüft»: «Jetzt prüfen» versucht es nochmals.
+   - «letzte Prüfung ohne Ergebnis»: Der Start scheiterte, oder der Lauf brach ab. Lauf auf claude.ai/code ansehen, dann «Jetzt prüfen».
+   - «Quelle war nicht lesbar»: «Jetzt prüfen» versucht es nochmals und liest nur die fehlenden Quellen.
 7. **Ansehen:** Stimmen die Stufen? Steht bei «nicht belegt» ein verständlicher Grund? Blieb dein Lernstand erhalten?
 8. **Kosten messen:** Verbrauch wieder ablesen; Dauer je Lauf auf claude.ai/code unter den geplanten Tasks. Claude rechnet daraus die Kosten für alle Lektionen hoch (am 24.12.2026 rund 112).
 9. **Entscheiden:** Passt es, bleibt alles so. Sonst der Rückweg unten.

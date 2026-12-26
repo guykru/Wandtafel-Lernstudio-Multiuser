@@ -106,20 +106,19 @@ test("B-4: unmögliches Datum im Ergebnis zählt als ungültig statt zu werfen",
   assert.ok(cleanResult({ at: "2028-02-29", items: [] }, []));
 });
 
-test("B-4: der Eintrag wird dreimal versucht und dann aufgegeben, statt ewig zu warten", async () => {
+test("B-4: ein unbrauchbares Ergebnis lässt nichts ewig warten: sofort sichtbar ohne Ergebnis", async () => {
   const db = fakeDb(), l = lesson(); db.data.set("lessons/l1", l); db.data.set("settings/crosscheck", { task: "trig_crossAAAA11", on: true });
-  const m = new Map(), store = createStore(db, { now: () => NOW }); let t = NOW.getTime();
+  const m = new Map([["wandtafel.crossTask", "trig_crossAAAA11"]]), store = createStore(db, { now: () => NOW }); let t = NOW.getTime();
   const cross = createCrossCheck({ mcp: { callTool: async () => ({}) }, store, now: () => (t += 700000), lessons: () => [l],
     win: { localStorage: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) } } });
-  await cross.update(false);
-  for (let i = 0; i < 3; i++) { const e = db.data.get("crosscheck/l1");
+  for (let i = 0; i < 3; i++) { assert.equal(await cross.retry(), "started"); const e = db.data.get("crosscheck/l1");
     db.data.set("crosscheck/l1", { ...e, status: "done", result: { at: "2026-13-01", print: claimsPrint(l), items: [] } }); await cross.update(false); }
-  assert.equal(db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(cross.status(), "error");
+  assert.equal(db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(cross.problems(), 1);
 });
 
 test("B-5: «Jetzt prüfen» während der Task arbeitet meldet keinen Fehlschlag", async () => {
   const doc = makeDom().document;
-  for (const state of ["running", "stalled"]) {
+  for (const state of ["running", "started"]) {
     const el = crossBox(h(doc), { taskId: () => "trig_crossAAAA11", trusted: () => true, known: () => "", isOn: () => true, pending: () => 1, load: async () => "trig_crossAAAA11", retry: async () => state });
     const btn = el.querySelector('[data-act="cross-start"]'); btn.click(); await waitFor(() => btn.getAttribute("aria-disabled") !== "true");
     const text = el.querySelector("#set-cross-msg").textContent;
@@ -177,7 +176,7 @@ test("B-9: eine Abfrage-Runde liest den Schalter und die Task-ID höchstens zwei
   let reads = 0; const doc = db.doc.bind(db);
   db.doc = (p) => { const r = doc(p); return p === "settings/crosscheck" ? { ...r, get: () => { reads++; return r.get(); } } : r; };
   const store = createStore(db, { now: () => NOW }), cross = createCrossCheck({ mcp: { callTool: async () => ({}) }, store, now: () => NOW.getTime(), lessons: () => [l], win: {} });
-  await cross.update(false); db.data.get("crosscheck/l1").status = "working"; db.data.get("crosscheck/l1").startedAt = NOW.toISOString();
+  await store.markCrossCheck("l1"); db.data.get("crosscheck/l1").status = "working"; db.data.get("crosscheck/l1").startedAt = NOW.toISOString();
   reads = 0; assert.equal(await cross.update(false), "running"); assert.ok(reads <= 2, `${reads} Lesezugriffe`);
 });
 

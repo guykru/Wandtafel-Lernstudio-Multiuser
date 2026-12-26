@@ -115,15 +115,21 @@ export function picoRound(lessons, progress, now, age, rnd = Math.random, { aske
   return [...known, ...fresh].slice(0, Math.max(0, roundSize(age, short) - gone.size));
 }
 
+// Antworten vergleichen (auch kids-play.js): nur Wörter, mit Rand. Steckt eine in der anderen («Raupe», «Die Raupe»), könnte sie auch stimmen.
+export const flatSide = (v) => ` ${textOf(v).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+export const nested = (a, b) => a.includes(b) || b.includes(a);
+
 // Auswahl für 6–8 Jahre: die richtige Antwort und bis zu zwei andere, zuerst aus derselben Lektion. Reihenfolge gemischt.
+// Auch die falschen sind ausgelost: Blieben es immer die ersten zwei Karten, verriete der Ausschluss die richtige (26.12.2026, B-6).
 export function choicesFor(item, lessons, rnd = Math.random) {
-  const right = textOf(item?.card?.back);
-  const norm = (t) => t.toLowerCase();
-  const pool = (l) => (Array.isArray(l?.cards) ? l.cards : []).map((c) => c?.back).filter((b) => textOf(b) && norm(textOf(b)) !== norm(right));
+  const mix = (list) => list.map((b) => ({ b, r: rnd() })).sort((a, b) => a.r - b.r).map((x) => x.b);
+  const norm = (b) => (flatSide(b).trim() ? flatSide(b) : textOf(b)); // nur Zeichen («+»): der Text selbst
+  const right = norm(item?.card?.back);
+  const pool = (l) => (Array.isArray(l?.cards) ? l.cards : []).map((c) => c?.back).filter((b) => textOf(b) && !nested(norm(b), right));
   const own = (lessons ?? []).find((l) => l.id === item?.lessonId);
-  const others = [...pool(own), ...(lessons ?? []).filter((l) => l !== own).flatMap(pool)];
-  const seen = new Set([norm(right)]), wrong = [];
-  for (const b of others.map((b) => ({ b, r: rnd() }))) { const k = norm(textOf(b.b)); if (!seen.has(k) && wrong.length < 2) { seen.add(k); wrong.push(b.b); } }
+  const others = [...mix(pool(own)), ...mix((lessons ?? []).filter((l) => l !== own).flatMap(pool))];
+  const seen = new Set(), wrong = [];
+  for (const b of others) { const k = norm(b); if (!seen.has(k) && wrong.length < 2) { seen.add(k); wrong.push(b); } }
   return [{ side: item.card.back, right: true }, ...wrong.map((side) => ({ side, right: false }))].map((c) => ({ ...c, r: rnd() })).sort((a, b) => a.r - b.r).map(({ r: _r, ...c }) => c); // eslint-disable-line no-unused-vars
 }
 

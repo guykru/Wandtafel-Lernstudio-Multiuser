@@ -30,7 +30,11 @@ export function createTranslator(root, dict = new Map(), patterns = []) {
   let on = false, observer = null;
 
   // Ersatz immer über eine Funktion: Zeichen wie $& im Seitentext bleiben wörtlich.
-  const translate = (s) => { const k = s.trim(), en = k ? lookup(dict, patterns, k) : null; return en === null ? null : s.replace(k, () => en); };
+  // data-context am Element: dasselbe deutsche Wort heisst hier anders («Recherche» als Zeile einer Tabelle: "Tabelle|Recherche"; 26.12.2026, B-9)
+  const translate = (s, context) => {
+    const k = s.trim(), en = k ? (context && dict.get(`${context}|${k}`)) || lookup(dict, patterns, k) : null;
+    return en === null ? null : s.replace(k, () => en);
+  };
   // .name-first: der erste Teil des App-Namens in der Kopfzeile («Wandtafel Lernstudio») ist ein Eigenname, nicht der Reiter «Wandtafel» (elfte Prüfung, C-7)
   const skipped = (el) => !el || !!el.closest?.('[translate="no"], .name-first');
 
@@ -38,7 +42,7 @@ export function createTranslator(root, dict = new Map(), patterns = []) {
     if (skipped(n.parentElement)) return;
     const known = texts.get(n);
     if (known && n.nodeValue === known.en) return; // unsere eigene Änderung
-    const en = translate(n.nodeValue ?? "");
+    const en = translate(n.nodeValue ?? "", n.parentElement?.getAttribute("data-context"));
     if (en === null) { texts.delete(n); return; }
     texts.set(n, { de: n.nodeValue, en });
     n.nodeValue = en;

@@ -15,8 +15,9 @@ const SRC = { title: "Amt", url: "https://www.bag.admin.ch/k", kind: "vendor", g
 const lesson = (checked = false) => { const l = sampleLesson();
   return validateLesson({ ...l, id: "l1", language: "de", status: "researched", sourceType: "research", asOf: D, trust: 2, sources: [SRC], steps: l.steps.map((s, i) => (i ? s
     : { ...s, claims: [{ text: "Das Amt nennt 400 mg.", ...(checked ? { checked: D } : {}), cites: [{ url: SRC.url, quote: "Bis zu 400 mg am Tag.", firm: true }] }] })) }).lesson; };
-async function boot(cross) {
-  const db = fakeDb(); db.data.set("lessons/l1", lesson()); if (cross) db.data.set("settings/crosscheck", cross);
+async function boot(cross, run = false) {
+  const db = fakeDb(); db.data.set("lessons/l1", lesson()); if (run) db.data.set("crosscheck/l1", { lessonId: "l1", status: "working", startedAt: NOW.toISOString(), items: [] }); // gestartet
+  if (cross) db.data.set("settings/crosscheck", cross);
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, lastBackup: "2026-12-23" });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" }), $ = (q) => win.document.querySelector(q); win.localStorage.setItem("wandtafel.crossTask", "trig_crossAAAA11"); // schon bestätigt (A-5)
   await startApp({ claude: { use: async (n) => ({ db, mcp: { callTool: async () => ({}) } })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
@@ -27,7 +28,7 @@ async function boot(cross) {
 const ON = { task: "trig_crossAAAA11", on: true };
 
 test("Karte: offene Gegenprüfung steht am Punkt und im Vorlesetext, danach nicht mehr", async () => {
-  const app = await boot(ON);
+  const app = await boot(ON, true);
   await waitFor(() => /Recherchiert · Gegenprüfung läuft/i.test(app.node().getAttribute("aria-label")));
   assert.equal(app.node().querySelector(".check-mark text").textContent, "Prüfung läuft");
   await app.finish(); await waitFor(() => !app.node().querySelector(".check-mark"));
@@ -39,7 +40,7 @@ test("Karte: Schalter aus heisst «nicht geprüft»", async () => {
   assert.match(app.node().getAttribute("aria-label"), /recherchiert · nicht gegengeprüft$/);
 });
 test("Lektion: ohne Haken (Klasse pending), solange Aussagen offen sind; danach mit", async () => {
-  const app = await boot(ON); app.node().dispatchEvent(new app.win.MouseEvent("click", { bubbles: true }));
+  const app = await boot(ON, true); app.node().dispatchEvent(new app.win.MouseEvent("click", { bubbles: true }));
   const badge = () => app.$(".lesson-meta > .badge");
   await waitFor(() => badge()?.textContent === BUSY); assert.ok(badge().classList.contains("pending"));
   await app.finish(); await waitFor(() => badge().textContent === "Recherchiert"); assert.ok(!badge().classList.contains("pending")); assert.ok(badge().classList.contains("researched"));

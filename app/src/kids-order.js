@@ -1,17 +1,18 @@
 // «Selber legen» im Kindermodus (25.12.2026): eine Reihenfolge aus der Lektion, z. B. Ei, Raupe, Puppe, Schmetterling.
 // Die KI schreibt sie zusammen mit dem Quiz (kids-make.js); gespeichert in «extras». Hier nur Prüfen, ohne Oberfläche.
+import { cleanShown } from "./claims.js";
+
 const list = (v) => (Array.isArray(v) ? v : []);
 const flat = (v) => ` ${String(v ?? "").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-const str = (v) => (typeof v === "string" ? v.trim() : "");
 export const MIN_ITEMS = 3, MAX_ITEMS = 5;
 
 export function cleanOrder(raw) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.items)) return null;
-  const q = str(raw.q).slice(0, 200), items = raw.items.map(str);
+  const q = cleanShown(raw.q, 200), items = raw.items.map((t) => cleanShown(t)); // ohne unsichtbare Zeichen (26.12.2026, A-4)
   if (!q || items.length < MIN_ITEMS || items.length > MAX_ITEMS || items.some((t) => !t || t.length > 60)) return null;
   const words = items.map(flat); // verschieden, und keines steckt im anderen («Raupe» und «kleine Raupe» wären nicht zu unterscheiden)
   if (words.some((a, i) => !a.trim() || words.some((b, k) => i !== k && b.includes(a)))) return null;
-  return { q, items, why: str(raw.why).slice(0, 300) };
+  return { q, items, why: cleanShown(raw.why, 300) };
 }
 
 // Steht jedes Stück in der Lektion? Wörtlich, oder (bei mehreren Wörtern) alle längeren Wörter im selben Schritt. Erfundenes legt niemand.

@@ -4,7 +4,9 @@ import { costOf, validPrice } from "./usage.js";
 import { compareBox } from "./tier-compare-view.js";
 const HEAD = [["Funktion"], ["Aufrufe", "num"], ["gesendet", "num wide"], ["empfangen", "num wide"], ["ca. Tokens", "num"],
   ["Ø Tokens je Aufruf", "num wide"]];
-const fmt = (n) => (n >= 1000 ? `${Math.round(n / 1000)} k` : String(n));
+const fmt = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1000 ? `${Math.round(n / 1000)} k` : String(n));
+const fr = (n) => `CHF ${n.toFixed(2)}`; // nicht «Fr.»: sonst steht vor dem Satzpunkt «Fr..» (C-3)
+const TASK_ROWS = [["research", "Recherche"], ["cross", "Gegenprüfung"]];
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const TASK_GROUPS = [[["research", "refresh"], "Lektion", "Lektionen"], [["check", "verify"], "Prüfung", "Prüfungen"], [["url"], "Website", "Websites"], [["pdf"], "PDF", "PDFs"]];
 
@@ -33,9 +35,20 @@ export function usageBox({ h, usage, sample = null, lessons = () => [], storage 
   const reset = h("button", { type: "button", "data-act": "usage-reset", text: "Zähler zurücksetzen",
     onclick: (ev) => { usage.reset(); draw(); status.textContent = "Zähler zurückgesetzt."; ev.currentTarget.focus(); } });
   const cell = (tag, text, cls, scope) => h(tag, { ...(cls ? { class: cls } : {}), ...(scope ? { scope } : {}), text });
-  const row = (name, r) => h("tr", {}, cell("th", name, null, "row"),
-    cell("td", String(r.calls), "num"), cell("td", fmt(r.sent), "num wide"), cell("td", fmt(r.recv), "num wide"), cell("td", fmt(r.tokens), "num"),
-    cell("td", fmt(r.avg ?? 0), "num wide"));
+  const row = (name, r) => h("tr", {}, h("th", { scope: "row", "data-context": "Tabelle", text: name }),
+    cell("td", String(r.calls), "num"), cell("td", chars(r.sent), "num wide"), cell("td", chars(r.recv), "num wide"), cell("td", fmt(r.tokens), "num"),
+    cell("td", fmt(r.avg ?? 0), "num wide"), ...(r.chf === null ? [] : [cell("td", r.chf.toFixed(2), "num")]));
+  // Die Tasks (Guy, 26.12.2026) stehen als eigene Zeilen dabei: Zeichen sieht die App dort nicht, Tokens und Kosten sind ein Richtwert je Lauf
+  const chars = (n) => (n === null ? "–" : fmt(n));
+  function table(s, p) {
+    const jobs = TASK_ROWS.map(([key, name]) => ({ name, ...s.tasks[key] })).filter((t) => t.n > 0);
+    const rows = [...s.rows.map((r) => ({ ...r, chf: costOf(r.tokens, p) })),
+      ...jobs.map((t) => ({ ...t, calls: t.n, sent: null, recv: null, avg: Math.round(t.tokens / t.n), chf: p === null ? null : t.chf }))]
+      .sort((a, b) => b.tokens - a.tokens || b.calls - a.calls);
+    const extra = (key) => jobs.reduce((n, t) => n + t[key], 0), calls = s.total.calls + extra("n"), tokens = s.total.tokens + extra("tokens");
+    const chf = p === null ? null : (costOf(s.total.tokens, p) ?? 0) + extra("chf");
+    return { rows, total: { ...s.total, calls, tokens, avg: calls ? Math.round(tokens / calls) : 0, chf } };
+  }
   // Preis (Vorschlag 3, 16.12.2026): von Hand eingetragen, nur auf diesem Gerät; daraus Kosten im Zeitraum und je Aufruf «Lektion»
   // (B-5: der Durchschnitt gilt je Aufruf, nicht je fertige Lektion).
   // Textfeld mit Dezimal-Tastatur: ein Zahlenfeld machte aus «3,5» je nach Browser 35 (Prüfung PR 268, C-6)
@@ -54,29 +67,27 @@ export function usageBox({ h, usage, sample = null, lessons = () => [], storage 
     usage.setPrice(priceInput.value); priceInput.value = usage.price() ?? ""; draw();
   });
   const cost = h("p", { id: "usage-cost-box", class: "meta", role: "status" }); // wird nach dem Eintragen angesagt (C-6)
-  const fr = (n) => `CHF ${n.toFixed(2)}`; // nicht «Fr.»: sonst steht vor dem Satzpunkt «Fr..» (C-3)
-  function drawCost(s) {
-    const p = usage.price(), all = costOf(s.total.tokens, p);
+  function drawCost(s, p, all) {
     if (all === null) { cost.replaceChildren(); return; }
     const lesson = s.rows.find((r) => r.name === "Lektion");
     cost.replaceChildren(h("span", { text: "Geschätzte Kosten in diesem Zeitraum:" }), " ", h("b", { id: "usage-cost", text: fr(all) }),
       ...(lesson ? [". ", h("span", { text: "Ø je Aufruf «Lektion»:" }), " ", h("b", { id: "usage-lesson", text: fr(costOf(lesson.avg, p)) }), ". "]
         : [". "]),
-      h("span", { text: "Der Recherche-Task ist nicht eingerechnet." }));
+      h("span", { text: "Recherche und Gegenprüfung sind mit einem Richtwert je Lauf eingerechnet (API-Preis, Stand 26.12.2026)." }));
   }
   function draw() {
     for (const b of toggles) b.setAttribute("aria-pressed", String(Number(b.dataset.days) === days));
-    const s = usage.summary(days);
-    if (!s.rows.length) body.replaceChildren(h("p", { class: "meta", text: "Noch keine Aufrufe in diesem Zeitraum." }));
+    const s = usage.summary(days), p = usage.price(), t = table(s, p);
+    if (!t.rows.length) body.replaceChildren(h("p", { class: "meta", text: "Noch keine Aufrufe in diesem Zeitraum." }));
     else {
       body.replaceChildren(h("div", { class: "usage-scroll" }, h("table", { class: "usage-table" },
         h("caption", { class: "sr-only", text: "Verbrauch je Funktion, nach geschätzten Tokens sortiert" }),
-        h("thead", {}, h("tr", {}, ...HEAD.map(([t, c]) => cell("th", t, c, "col")))),
-        h("tbody", {}, ...s.rows.map((r) => row(r.name, r))),
-        h("tfoot", {}, row("Summe", s.total)))));
+        h("thead", {}, h("tr", {}, ...[...HEAD, ...(p === null ? [] : [["ca. CHF", "num"]])].map(([t, c]) => cell("th", t, c, "col")))),
+        h("tbody", {}, ...t.rows.map((r) => row(r.name, r))),
+        h("tfoot", {}, row("Summe", t.total)))));
     }
-    drawCost(s);
-    task.replaceChildren(...taskParts(s.task).map(([t, tr]) => (tr ? h("span", { text: t }) : t)));
+    drawCost(s, p, t.total.chf);
+    task.replaceChildren(...taskParts(s.task).map(([x, tr]) => (tr ? h("span", { text: x }) : x)));
   }
   draw();
   const where = usage.persistent() ? "Gezählt auf diesem Gerät." : "Gezählt wird nur diese Sitzung: Der Browser-Speicher ist hier nicht verfügbar.";

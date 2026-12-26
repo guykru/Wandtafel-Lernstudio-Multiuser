@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { claimLevel, stepLevelOf, cleanClaims } from "../src/claims.js";
-import { crossItems, claimsPrint, applyResult, cleanResult, MAX_TRIES } from "../src/crosscheck-apply.js";
+import { crossItems, claimsPrint, applyResult, cleanResult } from "../src/crosscheck-apply.js";
 import { createCrossCheck, crossState, needsCheck } from "../src/crosscheck-run.js";
 import { createStore } from "../src/store.js";
 import { validateLesson, stepClaimLevel } from "../src/schema.js";
@@ -65,7 +65,7 @@ test("B3: «nicht erreichbar» ist kein Urteil: Aussage bleibt in Prüfung, nich
   assert.equal(c.cites[0].quote, "Stelle der Recherche A");
   const v = validateLesson(r.lesson).lesson;
   assert.deepEqual(claimLevel(v.steps[0].claims[0], v.sources, X), { level: "wait", why: "unreachable" });
-  assert.deepEqual(crossItems(r.lesson).map((x) => x.step), [0], "beim nächsten Versuch nur diese Aussage");
+  assert.deepEqual(crossItems(r.lesson).map((x) => x.step), [0], "beim nächsten Lauf nur diese Aussage");
 });
 
 test("B8: Einstufung nur nach unten: «firm», Art der Quelle, «erste Befunde», Widerspruch", () => {
@@ -93,51 +93,51 @@ const fakeRun = async ({ lessons, task = "trig_crossAAAA11", storage, fail } = {
   return { db, store, calls, cross, m, tick: (ms) => { t += ms; } };
 };
 
-test("B5: Ergebnis wird eingetragen und der Eintrag entfernt; nicht erreichbar → neuer Versuch, nach drei aufgegeben und gemeldet", async () => {
+test("B5: Ergebnis wird eingetragen und der Eintrag entfernt; nicht erreichbar → ohne Ergebnis, sichtbar, bis «Jetzt prüfen»", async () => {
   const s = await fakeRun({ lessons: [raw()] });
-  assert.equal(await s.cross.update(false), "started");
+  assert.equal(await s.cross.retry(), "started");
   const e = s.db.data.get("crosscheck/l1");
   s.db.data.set("crosscheck/l1", { ...e, status: "done", result: { at: "2026-12-24", print: e.print, items: [ok(0, REVIEW.url), { step: 1, k: 0, verdict: "unreachable", cites: [] }] } });
   s.tick(1000); await s.cross.update(false);
   assert.equal(s.db.data.get("lessons/l1").steps[0].claims[0].checked, "2026-12-24");
-  assert.equal(s.db.data.get("crosscheck/l1").tries, 1, "neuer Versuch für die nicht erreichbare Aussage");
-  assert.equal(s.db.data.get("crosscheck/l1").items.length, 1);
-  for (let i = 1; i < MAX_TRIES; i++) {
+  assert.equal(s.db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(s.calls.length, 1, "kein neuer Start von selbst");
+  for (let i = 0; i < 2; i++) {
+    assert.equal(await s.cross.retry(), "started"); assert.equal(s.db.data.get("crosscheck/l1").items.length, 1, "nur die nicht erreichbare Aussage");
     const x = s.db.data.get("crosscheck/l1");
     s.db.data.set("crosscheck/l1", { ...x, status: "done", result: { at: "2026-12-24", print: x.print, items: [{ step: 1, k: 0, verdict: "unreachable", cites: [] }] } });
     s.tick(1000); await s.cross.update(false);
   }
-  assert.equal(s.db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(s.cross.problems(), 1); assert.equal(s.cross.status(), "error");
+  assert.equal(s.db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(s.cross.problems(), 1);
   await s.cross.retry();
   assert.equal(s.db.data.get("crosscheck/l1").status, "open", "«Jetzt prüfen» versucht es nochmals");
 });
 
-test("B5: Fehler mit neuen Versuchen; Sperre von 10 Minuten bleibt nach dem Neuladen und gilt auch nach einem gescheiterten Start", async () => {
+test("B5: gescheiterter Start und Fehler des Tasks: sichtbar, ohne neuen Start von selbst, auch nach dem Neuladen", async () => {
   const s = await fakeRun({ lessons: [raw()], fail: { code: "permission_denied" } });
-  assert.equal(await s.cross.update(false), "failed"); assert.equal(s.calls.length, 1);
-  const again = createCrossCheck({ mcp: { callTool: async () => { s.calls.push(1); } }, store: s.store,
+  assert.equal(await s.cross.retry(), "failed"); assert.equal(s.calls.length, 1); assert.equal(s.cross.problems(), 1);
+  const again = createCrossCheck({ mcp: { callTool: async () => { s.calls.push(1); } }, store: s.store, timers: { set: () => 0, clear() {} },
     win: { localStorage: { getItem: (k) => s.m.get(k) ?? null, setItem: (k, v) => s.m.set(k, v) } }, now: () => Date.parse("2026-12-24T08:00:05Z"), lessons: () => [validateLesson(raw()).lesson] });
-  assert.equal(await again.update(false), "recent", "neu geladen: keine Startflut"); assert.equal(s.calls.length, 1);
+  assert.equal(await again.update(false), "none"); assert.equal(s.calls.length, 1);
+  assert.equal(await again.retry(), "started");
   s.db.data.set("crosscheck/l1", { ...s.db.data.get("crosscheck/l1"), status: "error", error: "x" });
-  await again.update(false);
-  assert.equal(s.db.data.get("crosscheck/l1").status, "open"); assert.equal(s.db.data.get("crosscheck/l1").tries, 1);
+  await again.update(false); assert.equal(s.db.data.get("crosscheck/l1").status, "gave_up"); assert.equal(s.calls.length, 2);
 });
 
-test("B5/B9: ohne Task sichtbar «nicht eingerichtet»; Eintrag ohne Lektion verschwindet; geänderte Lektion wird neu vorgemerkt", async () => {
+test("B5/B9: ohne Task sichtbar «nicht eingerichtet»; Eintrag ohne Lektion verschwindet; geänderte Lektion wartet neu", async () => {
   const s = await fakeRun({ lessons: [raw()], task: "" });
-  assert.equal(await s.cross.update(false), "no_task"); assert.equal(crossState(), "off");
+  assert.equal(await s.cross.retry(), "no_task"); await s.cross.update(false); assert.equal(crossState(), "off");
   const { h, doc } = mk(), part = claimsPart(h, validateLesson(raw({ crossCheck: undefined })).lesson, { today: D });
   doc.body.append(part.el); part.step(0);
   assert.match(part.el.textContent, /Gegenprüfung nicht eingerichtet/);
   s.db.data.set("crosscheck/weg", { lessonId: "weg", status: "open" });
   await s.cross.update(false); assert.equal(s.db.data.has("crosscheck/weg"), false);
-  const t = await fakeRun({ lessons: [raw()] }); await t.cross.update(false);
+  const t = await fakeRun({ lessons: [raw()] }); await t.cross.retry();
   const e = t.db.data.get("crosscheck/l1"), l = t.db.data.get("lessons/l1");
   t.db.data.set("lessons/l1", { ...l, asOf: D, steps: l.steps.map((st, i) => (i === 0 ? { ...st, claims: [{ ...st.claims[0], text: said(st, 1) }] } : st)) });
   t.db.data.set("crosscheck/l1", { ...e, status: "done", result: { at: D, print: e.print, items: [ok(0, REVIEW.url)] } });
   t.tick(1000); await t.cross.update(false);
   assert.equal(t.db.data.get("lessons/l1").steps[0].claims[0].checked, undefined, "nichts auf eine andere Fassung übertragen");
-  await t.cross.update(false);
+  assert.equal(t.db.data.has("crosscheck/l1"), false); await t.cross.retry();
   assert.equal(t.db.data.get("crosscheck/l1").print, claimsPrint(t.db.data.get("lessons/l1")), "neu vorgemerkt");
   assert.equal(needsCheck(validateLesson(t.db.data.get("lessons/l1")).lesson), true);
 });

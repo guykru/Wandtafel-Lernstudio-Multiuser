@@ -213,7 +213,7 @@ test("Aussagen im Schritt: Summe, Stufe mit Wort und Form, Grund, Belegstelle al
   doc.body.append(part.el);
   part.step(1);
   assert.equal(part.el.hidden, false);
-  assert.match(part.el.textContent, /1 belegt · 1 eine Quelle · 0 noch nicht erwiesen · 0 in Prüfung · 0 nicht belegt/);
+  assert.match(part.el.textContent, /1 belegt · 1 eine Quelle · 0 noch nicht erwiesen · 0 nicht geprüft · 0 nicht belegt/);
   const items = [...part.el.querySelectorAll(".claim")];
   assert.equal(items.length, 2);
   assert.equal(items[0].dataset.level, "ok"); assert.match(items[0].textContent, /belegt · Primärquelle in eigener Sache/);

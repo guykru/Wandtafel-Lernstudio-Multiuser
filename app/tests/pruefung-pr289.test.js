@@ -77,7 +77,7 @@ test("W2: kam nichts Neues heraus, behauptet keine Meldung eine Prüfung; bei ei
     now.crossCheck = { at: D, checked: 0, confirmed: 0, weakened: 0, removed: 0 }; await app.db.doc("lessons/l1").update({ steps: now.steps, crossCheck: now.crossCheck }); };
   const before = app.msg();
   await put((n) => { n.steps[0].claims[0].cross = "unreachable"; });
-  await waitFor(() => /Quelle nicht erreichbar/.test(app.$("details.claims").textContent)); assert.equal(app.msg(), before);
+  await waitFor(() => /Quelle war nicht lesbar/.test(app.$("details.claims").textContent)); assert.equal(app.msg(), before);
   await put((n) => { delete n.steps[0].claims[0].cross; n.steps[0].claims[0].checked = D; });
   await waitFor(() => app.msg() === CROSS_PART); assert.doesNotMatch(CROSS_PART, /folgt/);
 });
@@ -95,23 +95,22 @@ function rig({ entries, fail = false, apply = null }) {
   let reads = 0, polls = 0, timer = null, t = 1e12; const doc = new EventTarget(); doc.visibilityState = "visible";
   const mem = new Map([["wandtafel.crossTask", "trig_crossAAAA11"]]), localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
   const store = { ready: true, getCross: async () => ({ task: "trig_crossAAAA11", on: true }), listCrossChecks: async () => { reads++; return structuredClone(entries); },
-    applyCrossCheck: async () => apply, dropCrossCheck: async () => { entries.length = 0; }, markCrossCheck: async () => null, hasLesson: async () => true, pollWatchers: async () => { polls++; } };
+    applyCrossCheck: async () => apply, dropCrossCheck: async () => { entries.length = 0; }, markCrossCheck: async () => null, hasLesson: async () => true, crossPrint: async () => "p", setCrossCheck: async () => {}, pollWatchers: async () => { polls++; } };
   const cross = createCrossCheck({ mcp: { callTool: async () => { if (fail) throw new Error("x"); return {}; } }, store, win: { localStorage, document: doc }, now: () => t, lessons: () => [{ id: "l1" }],
     timers: { set: (f, ms) => (timer = { f, ms }), clear: () => { timer = null; } } });
   return { cross, doc, reads: () => reads, polls: () => polls, timer: () => timer, pass: (ms) => { t += ms; },
     fire: async () => { const x = timer; timer = null; x.f(); await tick(5); } };
 }
-const OPEN = () => [{ id: "l1", status: "open", createdAt: "2026-12-24T09:00:00Z" }];
+const OPEN = () => [{ id: "l1", status: "open", print: "p", createdAt: new Date(1e12).toISOString() }]; // die Uhr von rig
 test("W4: verborgen liest die Gegenprüfung nicht; zurück im Fenster sofort", async () => {
   const r = rig({ entries: OPEN() }); await r.cross.update(false); assert.equal(r.timer().ms, 30000);
   r.doc.visibilityState = "hidden"; const n = r.reads(); await r.fire(); assert.equal(r.reads(), n); assert.equal(r.timer(), null);
   r.doc.visibilityState = "visible"; r.doc.dispatchEvent(new Event("visibilitychange")); await tick(5);
   assert.ok(r.reads() > n); assert.equal(r.timer().ms, 30000);
 });
-test("W4: startet der Task nicht oder kommt er nicht voran, nur noch alle 3 Minuten", async () => {
-  const f = rig({ entries: OPEN(), fail: true }); await f.cross.update(false); assert.equal(f.timer().ms, 180000);
-  const s = rig({ entries: OPEN() }); let last; for (let i = 0; i < 4; i++) { last = await s.cross.update(false); s.pass(700000); }
-  assert.equal(last, "stalled"); assert.equal(s.timer().ms, 180000);
+test("W4: läuft nichts mehr, fragt auch nichts mehr nach", async () => {
+  const f = rig({ entries: [] }); await f.cross.update(false); assert.equal(f.timer(), null);
+  const s = rig({ entries: [{ id: "l1", status: "open", createdAt: "2001-01-01T00:00:00Z" }] }); assert.equal(await s.cross.update(false), "none"); assert.equal(s.timer(), null);
 });
 test("W3: nur ein eingetragenes Ergebnis liest die Lektionen neu, das Warten auf die Gegenprüfung nicht", async () => {
   const { liveBusy } = await import("../src/live-refresh.js"); assert.equal(liveBusy([], 1e12), false);

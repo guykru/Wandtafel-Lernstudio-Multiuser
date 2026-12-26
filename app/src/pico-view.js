@@ -148,6 +148,7 @@ export async function showPico(ctx) {
   view.replaceChildren(page);
 
   const missedAt = new Map(), sureAt = new Map(); // je Frage: falsch gewählte Antworten (6–8), Schätzung (Spiegel). «Zurück» löscht sie nicht.
+  const choicesAt = new Map(); // je Frage dieselbe Auswahl, auch nach «Zurück»: Sonst verschwände die gesperrte falsche Antwort (B-6, 26.12.2026)
   const saves = [], answered = new Set(); // answered: Fragen dieser Runde, die schon beantwortet sind (für «Zurück» und wieder hinein)
   const failed = () => { saveNote.hidden = false; };
   // Heute gefragt: zählt zur Grenze des Tages und kommt heute nicht nochmals (Tageszähler in den Einstellungen, pico.js)
@@ -196,7 +197,8 @@ export async function showPico(ctx) {
     memory.replaceChildren(h("span", { text: literal ? "Wie gut du es weisst: " : "Picos Erinnerung: " }), h("strong", { "data-memory": mem, text: (literal ? MEMORY_LITERAL : MEMORY)[mem] }));
     const question = () => h("p", { class: "pico-question" }, own(q));
     answer.replaceChildren();
-    const choices = choicesFor(x, lessons), lesson = lessons.find((l) => l.id === x.lessonId);
+    const choices = choicesAt.get(x) ?? choicesFor(x, lessons), lesson = lessons.find((l) => l.id === x.lessonId);
+    choicesAt.set(x, choices);
     if (small && choices.length > 1) {
       // 6–8: grosse Antworten, jede mit eigenem Vorlesen
       setPico("ask", k === 0 && mem !== "new" ? say.hello + " " : mem === "new" ? say.fresh : say.forgot, question());

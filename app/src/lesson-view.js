@@ -445,7 +445,7 @@ export function showLesson(ctx) {
             h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, shareBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
             h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft die KI auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile))))),
       regenBox, sheetBox, shareBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
-      tabs.panel("text", predict.box, spoken, claims.el, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
+      tabs.panel("text", predict.box, spoken, claims.el, claims.ask, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
     ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox })].filter(Boolean));

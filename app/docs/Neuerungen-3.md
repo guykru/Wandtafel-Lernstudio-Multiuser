@@ -2010,3 +2010,66 @@ Die App versucht nicht erreichbare Aussagen höchstens dreimal. War sie in zwei 
 - Tests: `tests/gegenpruefung-zwei-fenster.test.js`, beide vorher rot. Bedienung, Datenbank-Regeln und Task-Text unverändert.
 - **Veröffentlicht** am 26.12.2026 mit Guys Ja, Version `1798294365-cd10`.
 - **Nicht geprüft:** zwei echte Geräte an der echten Datenbank.
+
+## Verbrauch: Recherche und Gegenprüfung in den Kosten (PR 316, 26.12.2026)
+
+Anlass (Guy): «Der Recherche-Task ist nicht eingerechnet, soll auch eingerechnet werden und auch die Gegenprüfung.» Entscheid per Karte nach Ansicht des Bildes.
+
+- **Tabelle:** eigene Zeilen «Recherche» und «Gegenprüfung». Mit eingetragenem Preis neue Spalte «ca. CHF» je Zeile; Summe und Gesamtkosten rechnen beide ein.
+- **Richtwert je Lauf:** Recherche CHF 2.40, nur prüfen CHF 1.65, Gegenprüfung CHF 2.10 (API-Listenpreis Opus 5.6, `TASK_COST` in `src/usage.js`). Der eingetragene Mischpreis gilt für sie nicht: Die Tasks lesen das meiste günstig aus dem Zwischenspeicher.
+- **Grenzen:** je an einem einzigen echten Lauf gemessen, die Gegenprüfung an einer kurzen Nachprüfung. Aktualisieren, Unterlage prüfen, Website und PDF zählen wie eine Recherche. Die Gegenprüfung zählt erst ab dieser Fassung und nur Läufe, die dieses Gerät startet.
+- **Handy:** Der Verbrauch steht bei 390 px nicht mehr seitlich über.
+- **Tests:** `tests/usage-tasks.test.js`; Bilder mit `tests/smoke/verbrauch_bilder.cjs` (Chromium, 1280 und 390 px).
+- **Veröffentlicht** am 26.12.2026 mit Guys Ja, Version `1798294762-2f92`.
+
+## Gegenprüfung nur auf Klick, Wiederholung nur für fehlende Quellen (PR 318, 26.12.2026)
+
+Anlass (Guy): «das ist ziemlich teuer», danach «Die Gegenprüfung soll nur ausdrücklich vom User gestartet werden». Entscheid per Karte: «Weniger Wiederholungen».
+
+- **Start nur mit «Jetzt prüfen»:** Die App startet die Gegenprüfung nie mehr von selbst, weder nach einer Recherche noch als Wiederholung oder nach «Fehler melden». Vorher startete sie, sobald eine Lektion wartete, und bei nicht lesbaren Quellen bis zu dreimal.
+- **In der Lektion:** Unter «Aussagen» steht neu, wie viele Aussagen warten, mit dem Knopf «Jetzt prüfen». Er prüft nur diese Lektion. In den Einstellungen prüft ein Klick höchstens 3 Lektionen, so viele wie ein Lauf schafft.
+- **Nochmals prüfen:** War eine Quelle nicht lesbar, merkt sich die App das Teilergebnis. Der nächste Klick liest nur die fehlenden Quellen dieser Aussagen und legt beide Teile zusammen; abweichende Stellen und Belegstellen aus dem ersten Lauf bleiben. Ist das Teilergebnis älter als 30 Tage oder hat sich die Aussage geändert, wird wieder alles gelesen.
+- **Anzeige:** «nicht geprüft · wartet auf «Jetzt prüfen»» statt «in Prüfung», solange nichts läuft. «in Prüfung» steht nur, während ein Lauf arbeitet.
+- **Gründlichkeit:** Der erste Lauf prüft unverändert alle Quellen. Weniger Aussagen heissen aber «belegt», solange niemand prüft.
+- **Behoben:** Trug ein letzter Versuch nur einen Teil der Aussagen ein, galt die Lektion danach als geändert, und die Versuche begannen von vorn.
+- **Technik:** neu `src/crosscheck-again.js`; Eintrag in `crosscheck` mit Feld `before` (nur für die App, der Auftrag wertet es nicht aus). Kein Eintrag bleibt offen, den niemand gestartet hat. Auftragstext der Gegenprüfung geändert (`task/build-crosscheck.js`): nach dem Veröffentlichen im Task ersetzen. Keine neuen Berechtigungen.
+- **Tests:** `tests/gegenpruefung-auf-klick.test.js`, einer in `tests/sicherheit.test.js`; ältere Tests an das neue Verhalten angepasst. Bilder: `node tests/smoke/klick_bilder.cjs` (Chromium, 1280 und 390 px).
+- **Nicht geprüft:** ein echter Lauf mit dem neuen Auftragstext und die Ersparnis in Franken.
+- **Veröffentlicht** am 26.12.2026 mit Guys Ja, Version `1798297369-c806` (12 Dateien; Rückweg `1798294762-2f92`). Auftragstext im Task «Wandtafel Gegenprüfung» ersetzt.
+
+## Vierzehnte Prüfung der ganzen App (PR 320, 26.12.2026)
+
+Veröffentlicht am 26.12.2026 (Version 1798302402-bacd, Rückweg 1798297369-c806); der Task «Wandtafel Gegenprüfung» hat den neuen Auftragstext.
+
+Drei unabhängige Prüfer (Sicherheit und Kinderschutz, Logik und Daten, echter Browser) auf Stand 69692c1, ein vierter für PR 318 auf Stand c244f75 (`main` mit PR 318 und 319), danach eine Nachprüfung; alle mit Fable 5.2. 18 Befunde der drei Prüfer (0 hoch, 5 mittel, 13 niedrig), 3 neue aus der Prüfung von PR 318 (0 hoch, 1 mittel, 2 niedrig) und 4 Nachbefunde (alle niedrig). Durch PR 318 überholt: A-1 und B-3. In neuer Form behoben: A-2/B-1 und B-2. Offen ist nur C-2. Tests: `tests/pruefung-14-gegenpruefung.test.js`, `tests/pruefung-14-befunde.test.js`, `tests/pruefung-14-nachpruefung.test.js`, zwei Bereiche in `tests/sicherheit.test.js`.
+
+- **Gegenprüfung, Urteil:**
+  - D-1 (mittel): Beim Zusammenlegen zweier Läufe zählt als Beleg nur eine Stelle aus einem Lauf, der die Aussage selbst bestätigt hat. Vorher konnte «belegt» stehen, wo «eine Quelle» richtig war.
+  - V-3: Geht die Uhr des Geräts über Mitternacht UTC vor, gilt das Ergebnis vom Tag davor trotzdem.
+- **Gegenprüfung, Start und Eintrag:**
+  - D-2: Ein Klick überschreibt kein fertiges Ergebnis, das sich gerade nicht eintragen lässt.
+  - D-3: Antwortet der Start nicht innert 20 Sekunden, bleiben die Einträge offen, der Lauf zählt im Verbrauch, und die Meldung sagt «unklar».
+  - A-2/B-1: Zwei Fenster und ein gemischtes Ergebnis: Eintrag und Teilergebnis bleiben (Vermerk `applied` im Eintrag).
+  - B-2: Klicken zwei Fenster gleichzeitig, startet nur eines.
+  - B-4: Ändert sich die Lektion vor dem Lauf, trägt der offene Eintrag die neuen Aussagen.
+  - B-5: Eine Startzeit weit in der Zukunft blockiert «Jetzt prüfen» nicht mehr.
+  - B-8: Task-ID speichern schaltet die Gegenprüfung nicht mehr still aus, wenn das Lesen davor scheitert.
+- **Nachbefunde:**
+  - N-1: Die App wertet einen Eintrag erst ab 12 Stunden in der Zukunft als liegen geblieben (vorher 15 Minuten). Eine Uhr, die 20 Minuten falsch geht, schliesst keinen laufenden Eintrag mehr. Im Auftrag bleiben es 15 Minuten, dort stammen beide Zeiten von derselben Uhr.
+  - N-2: Ein fertiger Eintrag mit kaputten Feldern schliesst ohne Ergebnis. Scheitert das Eintragen länger als einen Tag (Feld `failedAt`: erster Fehlschlag), darf der Klick das Ergebnis ersetzen. Vorher war «Jetzt prüfen» für diese Lektion dauerhaft gesperrt.
+  - N-3: Trennzeichen teilen in Quiz, «Selber legen» und Ratefrage keine Wörter mehr, zusammengesetzte Emojis bleiben ganz (`cleanShown` in `src/claims.js`).
+  - N-4: Die Meldung nach einem unklaren Start nennt 45 Minuten, so lange bleibt der Eintrag offen.
+  - Härtung: `applied` gilt nur mit ganzer Zahl ab 0 und einer Liste als Teilergebnis.
+- **Auftrag der Gegenprüfung (V-1, B-5):** Der Werkzeug-Satz nennt die Ausnahme der Nachricht aufs Handy. Ohne Uhrzeit: keine Änderung, eine Nachricht. Höchstens eine Nachricht je Lauf: wenn der Lauf abbricht oder ein Eintrag über den Fehlerweg endet (wie in PR 313 entschieden), nie wegen unlesbarer Quellen. Schritt 1 zählt Einträge mit ungültiger oder zu später Startzeit als offen.
+- **Quellen und KI-Texte:** Weitere Kopien und Kurzlinks sind gesperrt (A-3). Quiz, Reihenfolge und Ratefrage der KI ohne unsichtbare Zeichen und Richtungszeichen; erst danach werden Antworten verglichen (A-4).
+- **Pico und Verbrauch:** Die falschen Antworten bei 6–8 wechseln, und keine steckt in der richtigen (B-6). Je Frage bleibt die Auswahl dieselbe, auch nach «Zurück». Der Verbrauch zählt abgebrochene Läufe der Recherche mit (höchstens 3 je Auftrag) und einen Lauf mit falschem Datum spätestens heute (B-7). Englisch heisst die Zeile «Research» statt «research» (B-9).
+- **Darstellung im Kindermodus:** Unterzeile der grossen Knöpfe unter dem Zeiger mit genügend Kontrast (C-1). «Vorlesen» und «Für Eltern» auch mit Maus mindestens 44 Pixel hoch (C-3), ebenso zwei Knöpfe im Kopf der Lektion auf dem Handy (C-4). Ist die neue Lektion fertig, sagt das auch die Sprechblase (C-5).
+- **Offen, Entscheid Guy:**
+  - C-2 (mittel, sichtbar): Schrift im Lektionsbild und auf der Tafel bei 390 Pixel Breite unter 12 Pixel (9.3 bis 11.3) in den Designs paper, slate, modern und flexunite. Die Kreidetafel ist in Ordnung.
+  - C V-1: Soll «Ruhig und vorhersehbar» auch das Drehen der Karte abstellen (heute 0.38 s)?
+  - C V-2: Escape in der PIN-Abfrage setzt den Fokus auf den Hauptbereich statt auf «Für Eltern».
+  - A V-2: Der Recherche-Task hat keine Regel zu Nachrichten aufs Handy.
+- **Hinweise ohne Befund, offen:** Knöpfe der Lektions-Kopfzeile im Kindermodus mit Maus 38 Pixel hoch. Pico 6–8 kann bei Lektionen in zwei Sprachen Antworten mischen. `validateLesson` lässt unsichtbare Zeichen in Titeln stehen. Der Connector-Fehler «server_unavailable» gilt beim Start der Gegenprüfung als gescheitert, beim Recherche-Start als unklar.
+- **Technik:** Neue Felder `applied` und `failedAt` in `crosscheck/{id}`, nur für die App. Datenbank-Regeln unverändert, keine neuen Berechtigungen. Auftragstext der Gegenprüfung geändert: nach dem Veröffentlichen im Task «Wandtafel Gegenprüfung» ersetzen (`node task/build-crosscheck.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`).
+- **Nicht geprüft:** echte Plattform (Datenbank, KI, Connector, Vorlesen, zwei echte Geräte), ein echter Lauf mit dem neuen Auftragstext, Safari, Firefox, echte Geräte, echte Vorleseprogramme. Nicht Zeile für Zeile gelesen: Abspielen und Stimme, Wandtafel, Editor, Poster, Teilen, Übersetzen, Lernziele, Warteschlange und Recherche-Task von Anfang bis Ende, Firmen-Modus, Migrationen alter Daten (Dateilisten im Bericht). Im Browser nicht gemessen: Textgrösse «gross», Zoom 200 %, Querformat, Hochkontrast.
+- **Bericht:** `pruefungen/pruefung-2026-12-26-vierzehnte.md` in den Projektdateien.

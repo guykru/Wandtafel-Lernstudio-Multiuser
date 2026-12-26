@@ -1,4 +1,4 @@
-// Meldung Guy, 24.12.2026 (Lektion «Fusionskraftwerk»): 38 von 39 Aussagen geprüft, eine Quelle nach drei Versuchen nicht lesbar. Das Abzeichen sagte
+// Meldung Guy, 24.12.2026 (Lektion «Fusionskraftwerk»): 38 von 39 Aussagen geprüft, eine Quelle nicht lesbar. Das Abzeichen sagte
 // «nicht gegengeprüft», der Kasten «noch in Prüfung», obwohl nichts mehr lief, und die Striche zählten Schritte statt Aussagen.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ test("aufgegeben: Karte, Abzeichen und Kasten nennen den wahren Stand, nirgends 
   await waitFor(() => badge()?.textContent === PART); assert.ok(badge().classList.contains("pending"), "kein Haken");
   await waitFor(() => /1 nicht geprüft/.test(app.$("#sources")?.textContent ?? "")); const box = app.$("#sources").textContent;
   assert.match(box, /Nicht geprüft: Schritt 1/);
-  assert.match(box, /2 von 2 Aussagen an der Quelle bestätigt\. 1 Aussage nach 3 Versuchen nicht geprüft\./);
+  assert.match(box, /2 von 2 Aussagen an der Quelle bestätigt\. 1 Aussage nicht geprüft\./);
   assert.doesNotMatch(box, /in Prüfung/i);
   const claims = app.$("details.claims").textContent; assert.match(claims, /1 nicht geprüft/); assert.doesNotMatch(claims, /in Prüfung/i);
 });
@@ -63,5 +63,5 @@ test("Geteilte Datei nennt die Zahl; Englisch übersetzt", () => {
   assert.ok(badge().startsWith(PART)); assert.ok(badge({ partly: en(DEFAULT_LABELS.partly) }).startsWith("Researched · 2 of 3 checked"));
   for (const [de, want] of [[PART, "Researched · 2 of 3 checked"], ["2/3 geprüft", "2/3 checked"], ["Lektion A – recherchiert · 2 von 3 geprüft", "Lektion A – researched · 2 of 3 checked"],
     ["1 nicht geprüft", "1 not checked"], ["nicht geprüft:", "not checked:"], ["Nicht geprüft: Schritt 1, 4", "Not checked: step 1, 4"],
-    ["1 Aussage nach 3 Versuchen nicht geprüft.", "1 claim(s) not checked after 3 attempts."], ["2 Aussagen nicht geprüft.", "2 claim(s) not checked."]]) assert.equal(en(de), want, de);
+    ["2 Aussagen nicht geprüft.", "2 claim(s) not checked."]]) assert.equal(en(de), want, de);
 });

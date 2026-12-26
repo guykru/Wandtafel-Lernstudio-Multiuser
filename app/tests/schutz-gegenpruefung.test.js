@@ -25,10 +25,10 @@ const lesson = (id = "l1", over = {}) => { const l = sampleLesson();
 const dump = (...lessons) => ({ app: "wandtafel-lernstudio", version: 2, lessons, edges: [], map: [], progress: [], extras: [], queue: [], queueText: [] });
 const mem = (id) => { const m = new Map(id ? [[CROSS_KEY, id]] : []); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 const world = (db = fakeDb(), { storage = mem(ID), noStorage = false, mcp } = {}) => {
-  const store = createStore(db, { now: () => NOW, later: () => {} }), calls = [], notices = []; let list = null, t = 1e12;
+  const store = createStore(db, { now: () => NOW, later: () => {} }), calls = [], notices = []; let list = null, t = NOW.getTime();
   const read = () => [...db.data].filter(([k]) => k.startsWith("lessons/")).map(([, v]) => ({ ...validateLesson(v).lesson, editedAt: v.editedAt }));
   const cross = createCrossCheck({ mcp: mcp === undefined ? { callTool: async (...a) => { calls.push(a); return {}; } } : mcp, store, win: noStorage ? {} : { localStorage: storage },
-    now: () => (t += 700000), lessons: () => (list ??= read()), onChange() {}, notice: (x) => notices.push(x), timers: { set: () => 0, clear() {} } });
+    now: () => (t += 60000), lessons: () => (list ??= read()), onChange() {}, notice: (x) => notices.push(x), timers: { set: () => 0, clear() {} } });
   return { db, store, cross, calls, notices, storage, reload: () => { list = null; } };
 };
 const on = (db, task = ID) => db.data.set("settings/crosscheck", { task, on: true });
@@ -45,8 +45,8 @@ test("A-1: eine eingelesene Lektion startet nichts, auch nach dem Neuladen und i
   assert.equal(await a.cross.update(false), "none"); assert.equal(a.calls.length, 0); assert.equal(a.db.data.has("crosscheck/datei"), false);
   const b = world(a.db); assert.equal(await b.cross.update(false), "none", "neu geladen oder zweites Fenster"); assert.equal(b.calls.length, 0);
   a.db.data.set("lessons/eigen", lesson("eigen")); b.reload();
-  assert.equal(await b.cross.update(false), "started"); assert.ok(a.db.data.has("crosscheck/eigen")); assert.equal(a.db.data.has("crosscheck/datei"), false);
-  assert.equal(b.cross.pending(), 1); assert.equal(b.cross.held(), 1);
+  assert.equal(await b.cross.check("eigen"), "started"); assert.ok(a.db.data.has("crosscheck/eigen")); assert.equal(a.db.data.has("crosscheck/datei"), false);
+  assert.equal(b.cross.pending(), 0); assert.equal(b.cross.held(), 1);
 });
 
 test("A-1: der Vermerk hält auch gegen ein Fenster mit altem Stand, einen alten Eintrag und eine Meldung", async () => {
@@ -103,7 +103,7 @@ test("A-4: im Modus «Kinder» steht keine wörtliche Stelle, nur Aussage, Stufe
   const done = structuredClone(base); done.steps[0].claims[0].checked = D; done.crossCheck = { at: D, checked: 1, confirmed: 1 };
   for (const l of [base, weak, done]) for (const audience of [undefined, "kids"]) {
     const el = show({ kidsOn: true, purpose: "kids", kidsAge: "6-8" }, { ...l, audience });
-    assert.doesNotMatch(el.outerHTML, /400 mg am Tag|unbedenklich|Fremder Wortlaut|«/, "auch nicht in title oder aria-label");
+    assert.doesNotMatch(el.outerHTML.replace("«Jetzt prüfen»", ""), /400 mg am Tag|unbedenklich|Fremder Wortlaut|«/, "auch nicht in title oder aria-label");
     assert.match(el.textContent, /Das Amt nennt 400 mg/); assert.match(el.textContent, /Amt \(www\.bag\.admin\.ch\)/); assert.match(el.textContent, /Uni \(www\.uni\.example\.edu\)/);
     assert.match(el.textContent, /Eine andere Quelle nennt etwas anderes/); assert.ok(el.querySelector(".claim-why").textContent);
     assert.equal(el.querySelector(".claim-src"), null, "keine leere Klappe"); assert.doesNotMatch(el.textContent, /Belegstelle/);
@@ -121,29 +121,29 @@ test("A-4: ein Wechsel in den Modus «Kinder» gilt beim nächsten Zeichnen", ()
 
 test("A-5: neues Gerät übernimmt Task-ID und Schalter nicht still; nach einmal Bestätigen startet es und fragt nie mehr", async () => {
   const w = world(undefined, { storage: mem() }); on(w.db); w.db.data.set("lessons/l1", lesson());
-  assert.equal(await w.cross.update(false), "unconfirmed"); assert.equal(w.calls.length, 0); assert.equal(w.storage.getItem(CROSS_KEY), null, "nichts still gemerkt");
+  assert.equal(await w.cross.update(false), "none"); assert.equal(w.calls.length, 0); assert.equal(w.storage.getItem(CROSS_KEY), null, "nichts still gemerkt");
   assert.equal(isTrustOn(), false); assert.equal(crossState(lesson()), "confirm"); assert.deepEqual(w.notices.at(-1), CONFIRM_NOTICE);
   const q = () => [...w.db.data].filter(([k]) => k.startsWith("queue/")).map(([, v]) => v);
   await w.store.enqueue({ type: "research", topic: "Vorher" }); assert.equal(q().find((x) => x.topic === "Vorher").trust, undefined);
   assert.equal(await w.cross.retry(), "unconfirmed"); assert.equal(w.calls.length, 0);
   assert.equal(await w.cross.report("l1", { step: 0, text: "Das Amt nennt 400 mg (l1).", kind: "number", note: "" }), "confirm");
-  w.cross.confirm(ID); assert.equal(await w.cross.update(false), "started"); assert.equal(isTrustOn(), true); assert.equal(w.notices.at(-1), null, "der Hinweis verschwindet");
+  w.cross.confirm(ID); assert.equal(await w.cross.retry(), "started"); assert.equal(isTrustOn(), true); assert.equal(w.notices.at(-1), null, "der Hinweis verschwindet");
   await w.store.enqueue({ type: "research", topic: "Nachher" }); assert.equal(q().find((x) => x.topic === "Nachher").trust, 2);
-  const again = world(w.db, { storage: w.storage }); w.storage.removeItem("wandtafel.crossAt"); await again.cross.update(false); assert.equal(again.cross.asks(), "", "bestätigt bleibt bestätigt"); assert.equal(again.notices.filter(Boolean).length, 0);
+  const again = world(w.db, { storage: w.storage }); await again.cross.update(false); assert.equal(again.cross.asks(), "", "bestätigt bleibt bestätigt"); assert.equal(again.notices.filter(Boolean).length, 0);
   setTrustOn(false);
 });
 
 test("A-5: ein Gerät, das die ID schon gemerkt hat, wird nicht gefragt; eine geänderte ID schon", async () => {
-  const w = world(); on(w.db); w.db.data.set("lessons/l1", lesson()); assert.equal(await w.cross.update(false), "started"); assert.equal(w.cross.asks(), "");
-  on(w.db, "trig_fremdeIDx99"); assert.equal(await w.cross.update(false), "task_changed"); assert.equal(w.calls.length, 1); assert.equal(w.cross.asks(), "changed");
+  const w = world(); on(w.db); w.db.data.set("lessons/l1", lesson()); assert.equal(await w.cross.retry(), "started"); assert.equal(w.cross.asks(), "");
+  on(w.db, "trig_fremdeIDx99"); assert.equal(await w.cross.retry(), "task_changed"); assert.equal(w.calls.length, 1); assert.equal(w.cross.asks(), "changed");
   setTrustOn(false);
 });
 
 test("A-5: ohne Browser-Speicher gilt die Bestätigung für diese Sitzung; ID selbst eintragen oder selbst einschalten zählt als Bestätigung", async () => {
   const w = world(undefined, { noStorage: true }); on(w.db); w.db.data.set("lessons/l1", lesson());
-  assert.equal(await w.cross.update(false), "unconfirmed"); w.cross.confirm(ID); assert.equal(await w.cross.update(false), "started");
+  assert.equal(await w.cross.retry(), "unconfirmed"); w.cross.confirm(ID); assert.equal(await w.cross.retry(), "started");
   const s = world(undefined, { storage: mem() }); s.db.data.set("lessons/l1", lesson()); await s.cross.setOn(true); assert.equal(isTrustOn(), true); assert.equal(s.cross.asks(), "");
-  await s.cross.save(ID); assert.equal(await s.cross.update(false), "started");
+  await s.cross.save(ID); assert.equal(await s.cross.retry(), "started");
   const x = world(undefined, { storage: mem() }); on(x.db, ""); await x.cross.update(false); assert.equal(isTrustOn(), false, "Schalter ohne ID: auch nicht still"); assert.equal(x.cross.asks(), "new");
   x.cross.confirm(""); assert.equal(isTrustOn(), true); assert.equal(x.cross.asks(), "");
   setTrustOn(false);
@@ -157,7 +157,7 @@ test("A-5: Einstellungen zeigen Grund, ID und «Bestätigen»; der Fokus bleibt 
   assert.doesNotMatch(note.textContent, /wurde geändert|Bisher/);
   box.querySelector('[data-act="cross-start"]').click(); await waitFor(() => /Bestätige/.test(box.querySelector("#set-cross-msg").textContent)); assert.equal(w.calls.length, 0);
   box.querySelector('[data-act="confirm-cross"]').click(); assert.equal(note.hidden, true); assert.equal(doc.activeElement, box.querySelector("#set-cross-task"));
-  await waitFor(() => w.calls.length === 1); setTrustOn(false);
+  box.querySelector('[data-act="cross-start"]').click(); await waitFor(() => w.calls.length === 1); setTrustOn(false);
 });
 
 test("Neue Texte: Englisch vorhanden, anbieter-neutral, Schweizer Schreibweise", () => {
@@ -181,7 +181,7 @@ test("Prüfer S-1: das Fehlerprotokoll einer Sicherung lässt keine eigene Lekti
   const w = world(); on(w.db); w.db.data.set("lessons/eigen", judged("eigen")); await w.store.importAll(dump(lesson("datei"))); w.reload();
   assert.equal(await w.cross.report("datei", { step: 0, text: claimText("datei"), kind: "number", note: "" }), "held"); w.reload();
   await w.cross.update(false); assert.equal(w.calls.length, 0);
-  assert.equal(await w.cross.retry(), "started"); w.reload(); await w.cross.update(false); assert.ok(w.db.data.has("crosscheck/eigen"));
+  assert.equal(await w.cross.retry(), "started"); w.reload(); await w.cross.update(false); w.reload(); await w.cross.retry(); assert.ok(w.db.data.has("crosscheck/eigen"));
 });
 
 test("Prüfer S-2: «Jetzt prüfen» sagt, warum eine eingelesene Lektion noch wartet", async () => {
@@ -223,7 +223,7 @@ test("App, A-5: neues Gerät zeigt oben den Hinweis und startet nichts; ein best
   const db = fakeDb(); on(db); db.data.set("lessons/l1", lesson()); db.data.set("settings/main", main());
   const a = await boot(db); await waitFor(() => a.$("#cross-band")); assert.match(a.$("#cross-band").textContent, /auf diesem Gerät noch nicht bestätigt/); assert.equal(a.calls.length, 0);
   await a.open(); await waitFor(() => /Gegenprüfung auf diesem Gerät noch nicht bestätigt/.test(a.$("details.claims").textContent));
-  const b = await boot(db, ID); await waitFor(() => b.calls.length === 1); assert.equal(b.$("#cross-band"), null);
+  const b = await boot(db, ID); await new Promise((r) => setTimeout(r, 30)); assert.equal(b.calls.length, 0, "startet nur mit einem Klick"); assert.equal(b.$("#cross-band"), null);
   const kid = fakeDb(); on(kid); kid.data.set("lessons/l1", { ...lesson(), audience: "kids" }); kid.data.set("settings/main", main({ kidsOn: true, purpose: "kids", kidsAge: "6-8" }));
   const c = await boot(kid, null, "#app"); await new Promise((r) => setTimeout(r, 60)); assert.equal(c.$("#cross-band"), null); assert.equal(c.calls.length, 0);
 });
@@ -232,5 +232,5 @@ test("App, A-1: «Jetzt prüfen» in einem anderen Fenster führt die offene Lek
   const db = fakeDb(); on(db); await createStore(db, { now: () => NOW }).importAll(dump(lesson())); db.data.set("settings/main", main());
   const a = await boot(db, ID); await a.open(); await waitFor(() => /aus einer Sicherung eingelesen/.test(a.$("details.claims").textContent)); assert.equal(a.calls.length, 0);
   const other = createStore(db, { now: () => NOW }); assert.equal(await other.releaseCross("l1", db.data.get("lessons/l1").editedAt), true);
-  await waitFor(() => /wird an der Quelle gegengeprüft/.test(a.$("details.claims").textContent)); assert.doesNotMatch(a.$("#lesson-msg")?.textContent ?? "", /Fassung/);
+  await waitFor(() => /wartet auf «Jetzt prüfen»Belegstelle/.test(a.$("details.claims").textContent)); assert.doesNotMatch(a.$("#lesson-msg")?.textContent ?? "", /Fassung/);
 });

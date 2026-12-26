@@ -13,7 +13,8 @@ import { cleanOutdated, cleanTerms, cleanNoClaim } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
 import { CROSS_ID } from "./crosscheck-run.js";
-import { crossItems, crossSources, claimsPrint, applyResult } from "./crosscheck-apply.js"; import { withoutChecks, newRule, reportOf } from "./claims.js";
+import { crossItems, crossSources, claimsPrint, applyResult } from "./crosscheck-apply.js";
+import { narrow } from "./crosscheck-again.js"; import { withoutChecks, newRule, reportOf } from "./claims.js";
 import { cleanReports, makeReport, claimAt, sameSource, followLog, mustReopen, orphans, dropSpread } from "./reports.js";
 // Kennung eines Eintrags der Gegenprüfung: wie eine Lektion, nie ein Name aus dem Objekt-Bauplan (B9)
 const crossId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id) && !["__proto__", "constructor", "prototype"].includes(id);
@@ -923,7 +924,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async getCrossTask() { return (await this.getCross()).task; },
     async saveCrossTask(id) {
       if (!ready) NO_DB();
-      await db.doc("settings/crosscheck").set({ task: CROSS_ID.test(id) ? id : "", on: await this.getCrossOn().catch(() => false) });
+      const on = await this.getCrossOn(); // scheitert das Lesen: Fehler statt still «aus» (26.12.2026, B-8)
+      await db.doc("settings/crosscheck").set({ task: CROSS_ID.test(id) ? id : "", on });
     },
     // Schalter «Gegenprüfung» (Entscheid Guy, 24.12.2026): Standard aus; nur mit on === true bekommen neue Recherchen "trust": 2
     // Task-ID und Schalter in einem Lesezugriff (dreizehnte Prüfung, B-9)
@@ -936,22 +938,31 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       await db.doc("settings/crosscheck").set({ task: CROSS_ID.test(String(cur.task ?? "")) ? cur.task : "", on: on === true });
     },
     // Vormerken, nur einmal je Lektion; true = neu vorgemerkt, false = stand schon da. Der Eintrag trägt nur die Aussagen (blind, B2),
-    // gelesen aus dem gespeicherten Dokument, dazu dessen Fingerabdruck (B7). again: Eintrag für einen neuen Versuch ersetzen (tries).
-    // ifChanged: nur ersetzen, wenn sich die Aussagen seit dem Eintrag geändert haben (aufgegebener Eintrag, W5); null = nichts zu prüfen.
-    async markCrossCheck(id, { again = false, tries = 0, ifChanged = false } = {}) {
+    // gelesen aus dem gespeicherten Dokument, dazu dessen Fingerabdruck (B7). again: einen Eintrag ersetzen; null = nichts zu prüfen.
+    // before: Teilergebnis des letzten Laufs, dann nur die fehlenden Quellen (crosscheck-again.js)
+    // keep(Eintrag): true = nicht ersetzen (läuft, oder sein Ergebnis wartet), dann false. Lesen und Schreiben unter der kurzen Sperre:
+    // Klicken zwei Fenster gleichzeitig, merkt nur eines vor (26.12.2026, B-2)
+    async markCrossCheck(id, { keep = null, ...how } = {}) {
       if (!ready || !crossId(id)) return null;
-      const old = !again || ifChanged ? await one(`crosscheck/${id}`) : null;
-      if (!again && old) return false;
+      if (!keep) return this.markCrossNow(id, how);
+      return locked(db.doc(`crosscheck/${id}`), async () => { const cur = await one(`crosscheck/${id}`);
+        return cur && keep(cur) ? false : this.markCrossNow(id, { ...how, before: cur?.before }); });
+    },
+    async markCrossNow(id, { again = false, before = [] } = {}) {
+      if (!again && (await one(`crosscheck/${id}`))) return false;
       const raw = await one(`lessons/${id}`); if (raw?.crossHold === true) return null; // aus einer Sicherung: erst nach «Jetzt prüfen» (A-1)
       const noted = raw && crossItems(raw).some((x) => x.report);
       const items = raw ? crossItems(raw, noted ? new Map((await this.getReports()).map((r) => [r.at, r.note])) : undefined) : [];
       if (!items.length) return null;
-      if (ifChanged && old && old.print === claimsPrint(raw)) return false;
-      const entry = { lessonId: id, status: "open", createdAt: now().toISOString(), asOf: raw.asOf ?? "", print: claimsPrint(raw), items,
-        sources: crossSources(raw), tries };
+      const at = now().toISOString(), part = narrow(items, before, at.slice(0, 10));
+      const entry = { lessonId: id, status: "open", createdAt: at, asOf: raw.asOf ?? "", print: claimsPrint(raw), items: part.items,
+        sources: part.all ? crossSources(raw) : [], tries: part.kept.length ? 1 : 0, ...(part.kept.length ? { before: part.kept } : {}) };
       await db.doc(`crosscheck/${id}`).set(clone(entry));
       return true;
     },
+    // Fingerabdruck der Aussagen, solange etwas zu prüfen ist; null = nichts mehr zu prüfen, Lektion weg oder aus einer Sicherung
+    async crossPrint(id) { const raw = crossId(id) ? await one(`lessons/${id}`) : null;
+      return raw && raw.crossHold !== true && crossItems(raw).length ? claimsPrint(raw) : null; },
     // «Jetzt prüfen» gibt eine eingelesene Lektion frei (A-1), aber nur die Fassung, die dieses Fenster kennt. true = freigegeben
     async releaseCross(id, editedAt) {
       if (!ready || !crossId(id)) return false;
@@ -966,27 +977,39 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     setCrossCheck: (id, patch) => (ready && crossId(id) ? db.doc(`crosscheck/${id}`).update(clone(patch)) : Promise.resolve()),
     // Ergebnis eintragen (B2): Eintrag und Lektion frisch lesen, nur bei gleichem Fingerabdruck; geschrieben werden nur steps, sources, crossCheck.
     // Direkt vor dem Schreiben nochmals lesen (W4): hat ein anderes Fenster oder die Recherche die Lektion inzwischen geändert, wird nichts geschrieben.
-    // { open } = eingetragen; { changed } = Lektion anders oder weg (neu vormerken); { invalid } = Ergebnis gilt nicht (zählt als Versuch);
+    // { open, before, print } = eingetragen, mit dem Teilergebnis zu den offenen Aussagen; { changed } = Lektion anders oder weg;
+    // { invalid } = Ergebnis gilt nicht (zählt als Versuch);
     // null = nichts zu tun: kein Ergebnis mehr da, oder ein anderes Fenster ist daran. Der Eintrag bleibt.
     applyCrossCheck(id, today) { return inTurn(`claims:${id}`, () => this.applyCrossNow(id, today)); },
     async applyCrossNow(id, today) {
       if (!ready || !crossId(id)) return null;
       const [entry, raw] = await Promise.all([one(`crosscheck/${id}`), one(`lessons/${id}`)]);
       if (entry?.status !== "done") return null;
-      const done = raw && raw.crossHold !== true ? applyResult(raw, entry, today) : null;
+      // Die Lektion trägt dieses Ergebnis schon: Ein anderes Fenster ist daran. Ging es vor dem Vermerk zu, holt dieses ihn nach (26.12.2026, A-2/B-1)
+      // Nur in der Form, die die App selbst schreibt: Der Eintrag steht in der Datenbank, auch der Task könnte das Feld schreiben
+      const note = entry.applied, put = Number.isInteger(note?.open) && note.open >= 0 && Array.isArray(note.before) ? note : null;
+      if (raw && raw.crossHold !== true && put && put.print !== entry.print && put.print === claimsPrint(raw))
+        return Math.abs(now().getTime() - Date.parse(put.at)) < 120000 ? null : { open: put.open, before: put.before, print: put.print };
+      let done = null;
+      // Kaputte Felder im Eintrag (items: [null]): ungültig, sonst bliebe er für immer stehen (N-2). Fehler beim Lesen und Schreiben fallen nicht darunter
+      try { if (raw && raw.crossHold !== true) done = applyResult(raw, entry, today); } catch { return { invalid: true }; }
       if (!done) return { changed: true };
       if (done.invalid) return { invalid: true };
       const again = await one(`lessons/${id}`), same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       // Aussagen gleich: ein anderes Fenster trägt dasselbe Ergebnis ein. Kein neuer Auftrag, sonst begänne der Zähler der Versuche von vorn
       if (!again || again.editedAt !== raw.editedAt || !same(again.steps, raw.steps) || !same(again.sources, raw.sources))
-        return again && again.editedAt === raw.editedAt && claimsPrint(again) === entry.print ? null : { changed: true };
+        return again && again.editedAt === raw.editedAt && (claimsPrint(again) === entry.print
+          || (same(again.steps, done.lesson.steps) && same(again.sources, done.lesson.sources))) ? null : { changed: true };
       // Zuerst das Fehlerprotokoll: Scheitert danach die Lektion, trägt der nächste Lauf beides nochmals gleich ein
       if (done.reports.length) await this.changeReports((list) => list.map((r) => { const d = r.lessonId === id && r.state !== "withdrawn"
         && done.reports.find((x) => x.at === r.at || (r.state === "open" && x.text === r.text));
         if (d) return { ...r, state: d.state, doneAt: entry.result.at, ...(d.byLevel ? { byLevel: true } : {}) };
         return r.lessonId === id && r.state === "confirmed" && done.reports.some((x) => x.text === r.text) ? { ...r, settled: true } : r; }));
+      // Vor der Lektion vermerken, welche Fassung daraus wird: Daran erkennt ein anderes Fenster das eigene Ergebnis
+      const print = claimsPrint(done.lesson);
+      await this.setCrossCheck(id, { applied: { print, open: done.open, before: done.before, at: now().toISOString() } });
       await db.doc(`lessons/${id}`).update(clone({ steps: done.lesson.steps, sources: done.lesson.sources, crossCheck: done.lesson.crossCheck }));
-      return { open: done.open };
+      return { open: done.open, before: done.before, print };
     },
     // «Fehler melden» (Entscheid Guy, 24.12.2026): Fehlerprotokoll in settings/reports, an der Aussage nur Zeitpunkt und Art.
     async getReports() { return cleanReports((await one("settings/reports"))?.items); },

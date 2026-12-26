@@ -1,8 +1,7 @@
 // Gegenprüfung in zwei Fenstern (26.12.2026): Ein Fenster mit altem Stand löschte den neuen Versuch des anderen. Der Zähler begann
-// wieder bei 0, der Task startete endlos für Quellen, die sich nicht lesen lassen.
+// wieder bei 0, der Task startete endlos für Quellen, die sich nicht lesen lassen. Seit dem 26.12.2026 startet nur noch «Jetzt prüfen».
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TRIES } from "../src/crosscheck-apply.js";
 import { createCrossCheck } from "../src/crosscheck-run.js";
 import { createStore } from "../src/store.js";
 import { validateLesson } from "../src/schema.js";
@@ -29,23 +28,19 @@ async function setup() {
   return s;
 }
 
-test("Zwei Fenster: Das eine liest die Liste, bevor das andere den neuen Versuch vormerkt; nach drei Versuchen ist Schluss", async () => {
+test("Zwei Fenster: Das eine liest die Liste, bevor das andere das Ergebnis einträgt; das Teilergebnis bleibt, nichts startet von selbst", async () => {
   const s = await setup(), first = s.open();
   let between = null;
   const second = s.open((store) => { const list = store.listCrossChecks;
     store.listCrossChecks = async () => { const r = structuredClone(await list()), go = between; between = null; if (go) await go(); return r; }; });
-  const tries = [];
-  for (let i = 0; i < 8; i++) {
-    between = () => first.update(false); await second.update(false);
-    const e = s.db.data.get(KEY); tries.push(`${e?.status}/${e?.tries}`); if (!s.unreachable()) break;
-  }
-  assert.deepEqual(tries, ["open/0", "open/1", "open/2", "gave_up/2"]);
-  assert.ok(s.starts <= 2 * MAX_TRIES, `${s.starts} Starts`);
+  await first.check("l1"); s.unreachable();
+  between = () => first.update(false); await second.update(false);
+  for (let i = 0; i < 4; i++) { await second.update(false); await first.update(false); s.t += 660000; }
+  const e = s.db.data.get(KEY); assert.equal(e.status, "gave_up"); assert.equal(e.before.length, 1); assert.equal(s.starts, 1);
 });
 
-test("Zwei Fenster: Trägt das andere dasselbe Ergebnis während des Eintragens ein, beginnt der Zähler nicht von vorn", async () => {
-  const s = await setup(), first = s.open(); await first.update(false);
-  const e = s.db.data.get(KEY); s.db.data.set(KEY, { ...e, tries: 1 }); s.unreachable();
+test("Zwei Fenster: Trägt das andere dasselbe Ergebnis während des Eintragens ein, geht das Teilergebnis nicht verloren", async () => {
+  const s = await setup(), first = s.open(); await first.check("l1"); s.unreachable();
   const second = s.open((store) => { const apply = store.applyCrossNow.bind(store);
     store.applyCrossNow = async (...a) => { // das andere Fenster schreibt zwischen den beiden Lesungen der Lektion
       const doc = s.db.doc; let n = 0;
@@ -53,5 +48,5 @@ test("Zwei Fenster: Trägt das andere dasselbe Ergebnis während des Eintragens 
         return { ...d, get: async () => { if (++n === 2) { s.db.doc = doc; await first.update(false); } return d.get(); } }; };
       try { return await apply(...a); } finally { s.db.doc = doc; } }; });
   await second.update(false);
-  assert.equal(s.db.data.get(KEY).tries, 2);
+  assert.equal(s.db.data.get(KEY).status, "gave_up"); assert.equal(s.db.data.get(KEY).before.length, 1);
 });

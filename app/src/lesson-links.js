@@ -21,14 +21,14 @@ const NO_PROOF = Object.values(BLOCK_TEXT);
 // Stufen je Aussage (claims.js): Wort, Klasse der Ampel (Form und Farbe wie bisher, dazu «noch nicht erwiesen» als gestrichelter Ring)
 export const CLAIM_WORDS = [["ok", "belegt", "ok"], ["one", "eine Quelle", "unsure"], ["new", "noch nicht erwiesen", "new"], ["wait", "in Prüfung", "wait"],
   ["open", "nicht belegt", "open"]];
-// «in Prüfung» nur, solange die Gegenprüfung läuft; sonst (aufgegeben, aus, startet nicht) «nicht geprüft» (Meldung Guy, 24.12.2026)
+// «in Prüfung» nur, solange die Gegenprüfung läuft; sonst (nicht gestartet, ohne Ergebnis, aus) «nicht geprüft» (Meldung Guy, 24.12.2026)
 export const levelWords = (state) => CLAIM_WORDS.map(([lv, w, cls]) => [lv, lv === "wait" && state !== "on" ? "nicht geprüft" : w, cls]);
 const aus = (n) => (n === 1 ? "1 Aussage" : `${n} Aussagen`);
 // «13 von 14 Aussagen an der Quelle bestätigt. 1 Aussage entfernt, weil sie nicht in der genannten Quelle stand.»
 export const crossText = (cc, state = "on") => [`${cc.confirmed} von ${aus(cc.checked)} an der Quelle bestätigt.`, cc.weakened ? `${aus(cc.weakened)} nicht bestätigt (bei der Aussage vermerkt).` : "",
   cc.noHint ? `${cc.noHint === 1 ? "1 bestätigte Aussage zählt" : `${cc.noHint} bestätigte Aussagen zählen`} als nicht belegt, `
     + "weil «noch nicht erwiesen» im Satz fehlt." : "",
-  cc.wait ? `${aus(cc.wait)} ${state === "on" ? "noch in Prüfung" : state === "gaveUp" ? "nach 3 Versuchen nicht geprüft" : "nicht geprüft"}.` : "",
+  cc.wait ? `${aus(cc.wait)} ${state === "on" ? "noch in Prüfung" : "nicht geprüft"}.` : "",
   cc.removed ? `${aus(cc.removed)} entfernt, weil sie nicht in der genannten Quelle ${cc.removed === 1 ? "stand" : "standen"}.` : ""].filter(Boolean).join(" ");
 const LEVELS = [["ok", "belegt"], ["unsure", "unsicher"], ["open", "nicht belegt"]];
 const fmtDate = (d) => { const [y, m, t] = String(d).split("-"); return t ? `${t}.${m}.${y}` : m ? `${m}/${y}` : y; }; // wie «Stand 30.11.2026», mit führenden Nullen

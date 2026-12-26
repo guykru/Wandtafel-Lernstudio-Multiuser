@@ -51,6 +51,13 @@ const HINT = new RegExp(["noch nicht (?:\\S+ )?(?:erwiesen|gesichert|bestätigt|
   "(?:study|studies|research|data|evidence|findings?) suggests?\\b", "early (?:evidence|findings?|study)"].join("|"), "i");
 const CTRL = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/gu; // auch Tag-Zeichen (B9)
 export const clean = (v, n) => (typeof v === "string" ? v.normalize("NFC").replace(CTRL, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
+// Kurze KI-Texte, die nur angezeigt und verglichen werden (Quiz, «Selber legen», Ratefrage; Nachprüfung vom 26.12.2026, N-3): Trennzeichen fallen ohne
+// Leerzeichen weg, sonst zerfiele «Rau(U+00AD)pe» in zwei Wörter. U+200D bleibt nur zwischen zwei Bildzeichen (Familie, Regenbogenfahne).
+// Für Aussagen gilt weiterhin clean: Ihr Fingerabdruck hängt daran.
+const JOINERS = new RegExp("[\\u00ad\\u200b\\u200c\\u2060\\ufeff]|(?<!\\p{Extended_Pictographic}[\\ufe0f\\u{1f3fb}-\\u{1f3ff}]?)\\u200d"
+  + "|\\u200d(?!\\p{Extended_Pictographic})", "gu");
+export const cleanShown = (v, n) => (typeof v === "string" ? v.replace(JOINERS, "").normalize("NFC").replace(CTRL, (c) => (c === "\u200d" ? c : " "))
+  .replace(/\s+/g, " ").trim().slice(0, n).replace(/\u200d?[\ud800-\udbff]?$/, "") : ""); // nie mitten in einem Bildzeichen enden
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 export const realDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)
   && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
@@ -163,12 +170,11 @@ export function claimLevel(claim, sources, opts = {}) {
   if (!checkedOk(claim, cross)) return { level: "wait", why: waitWhy(claim, opts.state) };
   return { level, why };
 }
-const reportWhy = (state) => ({ off: "reportedOff", held: "held", confirm: "confirm", failed: "noStart", gaveUp: "gaveUp" })[state] ?? "reported";
-// Warum «in Prüfung» (W5): ehrlicher Zustand der Gegenprüfung. state aus crossState: off, failed, gaveUp, held, confirm, on
+const reportWhy = (state) => ({ off: "reportedOff", held: "held", confirm: "confirm", ready: "ready", gaveUp: "gaveUp" })[state] ?? "reported";
+// Warum «in Prüfung» (W5): ehrlicher Zustand der Gegenprüfung. state aus crossState: off, gaveUp, held, confirm, on, ready
 function waitWhy(claim, state) {
-  if (state === "gaveUp") return "gaveUp";
-  if (claim?.cross === "unreachable") return "unreachable";
-  return state === "held" || state === "confirm" ? state : state === "off" ? "noTask" : state === "failed" ? "noStart" : "unchecked";
+  if (claim?.cross === "unreachable" && state !== "on") return "unreachable";
+  return ["held", "confirm", "ready", "gaveUp"].includes(state) ? state : state === "off" ? "noTask" : "unchecked";
 }
 // Eine Meldung bleibt: Sie stuft nur herab.
 // Prüffelder aus fremder Hand (Prüfung PR 287, W10): eine eingelesene Sicherung bringt kein «bestätigt» mit; die Gegenprüfung prüft neu.

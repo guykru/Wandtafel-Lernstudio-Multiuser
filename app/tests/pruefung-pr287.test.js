@@ -89,12 +89,10 @@ const fakeRun = async ({ lessons, task = "trig_crossAAAA11", fail, idle } = {}) 
 };
 const plain = () => base((s) => [{ text: said(s), cites: [{ url: REVIEW.url, quote: "Stelle der Recherche A", firm: true }] }], [{ title: "R", ...REVIEW }]);
 
-test("W1: ungültiges Ergebnis zählt als Versuch und endet nach MAX_TRIES", async () => {
+test("W1: ungültiges Ergebnis: ohne Ergebnis, sichtbar, bis «Jetzt prüfen»", async () => {
   const s = await fakeRun({ lessons: [plain()] });
-  await s.cross.update(false);
   for (const at of ["24.12.2026", "2026-12-24T08:05:00Z", undefined]) {
-    const e = s.db.data.get("crosscheck/l1");
-    if (!e) break;
+    assert.equal(await s.cross.retry(), "started"); const e = s.db.data.get("crosscheck/l1");
     s.db.data.set("crosscheck/l1", { ...e, status: "done", result: { ...(at ? { at } : {}), print: e.print, items: [] } });
     s.tick(11 * 60000); await s.cross.update(false);
   }
@@ -102,7 +100,7 @@ test("W1: ungültiges Ergebnis zählt als Versuch und endet nach MAX_TRIES", asy
   assert.equal(crossState({ id: "l1" }), "gaveUp");
 });
 
-test("W2: neunte Aussage, Fehler ohne Offenes und null in claims laufen nicht endlos; Task ohne Fortschritt wird nach 3 Starts angehalten", async () => {
+test("W2: neunte Aussage, Fehler ohne Offenes und null in claims laufen nicht endlos; ein Task ohne Fortschritt startet nie von selbst neu", async () => {
   const nine = base((s) => Array.from({ length: 9 }, (_, i) => ({ text: `${said(s)} ${i}`, cites: [{ url: REVIEW.url, quote: "Stelle der Recherche A" }] })), [{ title: "R", ...REVIEW }]);
   const items = crossItems(nine);
   assert.equal(items.length, 8);
@@ -111,24 +109,23 @@ test("W2: neunte Aussage, Fehler ohne Offenes und null in claims laufen nicht en
   const withNull = plain(); withNull.steps[0].claims.push(null);
   assert.doesNotThrow(() => applyResult(withNull, entry(withNull, [{ step: 0, k: 0, verdict: "confirmed", cites: [{ url: REVIEW.url, quote: Q }] }]), D));
   const s = await fakeRun({ lessons: [plain()] });
-  await s.cross.update(false);
+  await s.cross.retry();
   const l = s.db.data.get("lessons/l1"); l.steps[0].claims[0].checked = D; s.db.data.set("lessons/l1", { ...l, crossCheck: { at: D } });
   s.db.data.set("crosscheck/l1", { ...s.db.data.get("crosscheck/l1"), status: "error" });
   s.tick(11 * 60000); await s.cross.update(false);
   assert.equal(s.db.data.has("crosscheck/l1"), false, "Fehler, aber nichts mehr offen: Eintrag weg");
   const t = await fakeRun({ lessons: [plain()] });
-  for (let i = 0; i < 6; i++) { await t.cross.update(false); t.tick(11 * 60000); }
-  assert.equal(t.calls.length, 3, "höchstens 3 Starts ohne Fortschritt");
-  assert.equal(t.cross.status(), "failed"); assert.equal(crossState(), "failed");
-  await t.cross.retry(); assert.equal(t.calls.length, 4, "«Jetzt prüfen» startet trotzdem");
+  await t.cross.retry(); for (let i = 0; i < 6; i++) { await t.cross.update(false); t.tick(11 * 60000); }
+  assert.equal(t.calls.length, 1); assert.equal(crossState({ id: "l1" }), "gaveUp");
+  await t.cross.retry(); assert.equal(t.calls.length, 2, "nur «Jetzt prüfen» startet");
 });
 
-test("W2: Eintrag «working» und jünger als 45 Minuten: kein neuer Start", async () => {
+test("W2: Eintrag «working» und jünger als 45 Minuten: auch «Jetzt prüfen» startet nicht doppelt", async () => {
   const s = await fakeRun({ lessons: [plain()] });
-  await s.cross.update(false); assert.equal(s.calls.length, 1);
+  await s.cross.retry(); assert.equal(s.calls.length, 1);
   s.db.data.set("crosscheck/l1", { ...s.db.data.get("crosscheck/l1"), status: "working", startedAt: new Date(Date.parse("2026-12-24T08:00:00Z")).toISOString() });
-  s.tick(20 * 60000); assert.equal(await s.cross.update(false), "running"); assert.equal(s.calls.length, 1);
-  s.tick(30 * 60000); await s.cross.update(false); assert.equal(s.calls.length, 2, "liegen geblieben: neuer Start");
+  s.tick(20 * 60000); assert.equal(await s.cross.retry(), "running"); assert.equal(s.calls.length, 1);
+  s.tick(30 * 60000); await s.cross.update(false); assert.equal(s.calls.length, 1); await s.cross.retry(); assert.equal(s.calls.length, 2, "liegen geblieben: wieder möglich");
 });
 
 test("W3: Datum in UTC wie der Task, mit einem Tag Toleranz; Untergrenze auch ohne Tagesdatum in asOf", async () => {
@@ -136,7 +133,7 @@ test("W3: Datum in UTC wie der Task, mit einem Tag Toleranz; Untergrenze auch oh
   assert.ok(applyResult(l, e, D).lesson);
   const odd = { ...plain(), asOf: "12/2026" }, eo = entry(odd, [{ step: 0, k: 0, verdict: "confirmed", cites: [{ url: REVIEW.url, quote: Q }] }]);
   assert.deepEqual(applyResult(odd, { ...eo, result: { ...eo.result, at: "2020-01-01" } }, D), { invalid: true });
-  const s = await fakeRun({ lessons: [plain()] }); await s.cross.update(false);
+  const s = await fakeRun({ lessons: [plain()] }); await s.cross.retry();
   const x = s.db.data.get("crosscheck/l1");
   s.db.data.set("crosscheck/l1", { ...x, status: "done", result: { at: "2026-12-25", print: x.print, items: [{ step: 0, k: 0, verdict: "confirmed", cites: [{ url: REVIEW.url, quote: Q }] }] } });
   s.tick(17 * 3600000); await s.cross.update(false); // 2026-12-25T01:00Z
@@ -144,7 +141,7 @@ test("W3: Datum in UTC wie der Task, mit einem Tag Toleranz; Untergrenze auch oh
 });
 
 test("W4: leere Lektionsliste löscht keine Ergebnisse; Änderung kurz vor dem Schreiben wird nicht überschrieben; Ergebnis braucht den Fingerabdruck", async () => {
-  const s = await fakeRun({ lessons: [plain()] }); await s.cross.update(false);
+  const s = await fakeRun({ lessons: [plain()] }); await s.cross.retry();
   const e = s.db.data.get("crosscheck/l1");
   s.db.data.set("crosscheck/l1", { ...e, status: "done", result: { at: D, print: e.print, items: [{ step: 0, k: 0, verdict: "confirmed", cites: [{ url: REVIEW.url, quote: Q }] }] } });
   s.list.value = []; s.tick(1000); await s.cross.update(false);
@@ -159,17 +156,14 @@ test("W4: leere Lektionsliste löscht keine Ergebnisse; Änderung kurz vor dem S
   assert.deepEqual(r, { changed: true }); assert.equal(db.data.get("lessons/l1").steps[0].claims[0].checked, undefined);
 });
 
-test("W5: ehrlicher Zustand an der Aussage: aufgegeben, Start gescheitert; neu recherchiert nach Aufgeben wird neu vorgemerkt", async () => {
+test("W5: ehrlicher Zustand an der Aussage: aufgegeben, Start gescheitert; neu recherchiert wartet wieder auf «Jetzt prüfen»", async () => {
   const s = await fakeRun({ lessons: [plain()], fail: { code: "x" } });
-  await s.cross.update(false); assert.equal(crossState(), "failed");
+  assert.equal(await s.cross.retry(), "failed"); assert.equal(crossState({ id: "l1" }), "gaveUp");
   const { h, doc } = mk(), part = claimsPart(h, validateLesson(plain()).lesson, { today: D }); doc.body.append(part.el); part.step(0);
-  assert.match(part.el.textContent, /Gegenprüfung startet nicht/);
-  s.db.data.set("crosscheck/l1", { ...s.db.data.get("crosscheck/l1"), status: "gave_up" });
-  s.tick(11 * 60000); await s.cross.update(false);
-  part.step(0); assert.match(part.el.textContent, /nach 3 Versuchen nicht geprüft/);
+  assert.match(part.el.textContent, /letzte Prüfung ohne Ergebnis/);
   const l = s.db.data.get("lessons/l1"); s.db.data.set("lessons/l1", { ...l, asOf: D });
   s.tick(11 * 60000); await s.cross.update(false);
-  assert.equal(s.db.data.get("crosscheck/l1").status, "open"); assert.equal(s.db.data.get("crosscheck/l1").asOf, D);
+  assert.equal(s.db.data.has("crosscheck/l1"), false); part.step(0); assert.match(part.el.textContent, /wartet auf «Jetzt prüfen»/);
 });
 
 test("W6: Sprache der Aussagen gilt nur mit übersetztem Original und fällt bei einer neuen Recherche weg", async () => {

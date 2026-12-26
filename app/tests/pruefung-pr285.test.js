@@ -111,7 +111,7 @@ test("A6: Unterlektion und Quellenliste rechnen nach neuer Regel; wartende Schri
   assert.equal(waiting.verdict, "partly"); assert.equal(waiting.single, true);
   const l = validateLesson(lesson({ steps: lesson().steps.map((s, i) => ({ ...s, claims: i < 2 ? [{ text: said(s), cites: [cite(REVIEW, "Stelle im Text A")], ...(i ? {} : { checked: D }) }] : [] })) })).lesson;
   const { h } = mk(), box = sourcesPart(h, l.sources, { steps: l.steps, sourceType: l.sourceType, lesson: l });
-  assert.match(box.textContent, /In Prüfung: Schritt 2/);
+  assert.match(box.textContent, /Nicht geprüft: Schritt 2/);
   assert.doesNotMatch(box.textContent, /nur einer Quelle: Schritt 2/);
 });
 

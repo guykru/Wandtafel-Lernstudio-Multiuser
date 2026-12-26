@@ -3,6 +3,7 @@ import { buildQuizPrompt, parseQuiz, closing, MIN_QUIZ } from "./mc.js";
 import { cleanOrder, orderFits } from "./kids-order.js";
 import { audienceOf, ruleOf } from "./pico.js";
 import { flat } from "./explain.js";
+import { cleanShown } from "./claims.js";
 import { cleanExtras, setKidsPlay } from "./extras.js";
 import { quizReady, playSig } from "./kids-play.js";
 
@@ -58,9 +59,8 @@ export const buildGuessPrompt = ({ topic, profile, language = "de" }) => [
 ].join("\n");
 
 export function parseGuess(text) {
-  const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
   for (const o of objects(String(text ?? "").slice(0, MAX_ANSWER))) {
-    const q = str(o?.q, 200), why = str(o?.why, 300), options = Array.isArray(o?.options) ? o.options.map((t) => str(t, 120)) : [];
+    const q = cleanShown(o?.q, 200), why = cleanShown(o?.why, 300), options = Array.isArray(o?.options) ? o.options.map((t) => cleanShown(t, 120)) : [];
     const ok = q && why && options.length === 3 && options.every(Boolean) && new Set(options.map((t) => t.toLowerCase())).size === 3;
     if (ok && Number.isInteger(o.correct) && o.correct >= 0 && o.correct < 3) return { q, options, correct: o.correct, why };
   }

@@ -755,7 +755,7 @@ test("Gegenprüfung: Start nur mit auf dem Gerät bestätigter ID; Auftrag schre
   const storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   const lesson = { id: "l1", status: "researched", trust: 2, steps: [{ claims: [{ text: "A", cites: [] }] }] };
   const cc = createCrossCheck({ mcp: { callTool: async (...a) => calls.push(a) }, store, win: { localStorage: storage }, now: () => 0, lessons: () => [lesson] });
-  assert.equal(await cc.update(false), "task_changed"); assert.equal(calls.length, 0);
+  assert.equal(await cc.retry(), "task_changed"); assert.equal(calls.length, 0);
   const p = readFileSync(new URL("../task/crosscheck-prompt.md", import.meta.url), "utf8");
   assert.match(p, /Schreibe nur in die Collection "crosscheck", und dort nur in den Eintrag, den du bearbeitest/);
   assert.match(p, /Lies und ändere nie lessons, settings, progress, queue, queueText, extras, former, edges oder map/);
@@ -839,4 +839,66 @@ test("Kinder-Modus: eine kaputte Lektion (Text statt Liste) leert die Startseite
   for (const steps of ["x", null, [null], [{ lines: "abc" }], [{ scene: { elements: "x" } }], [{ scene: "x", lines: [null] }]]) assert.equal(orderFits({ steps }, o), false);
   assert.deepEqual(playCards({ id: "k", cards: "x" }, {}), []); assert.deepEqual(quizFor({ id: "k", cards: "x" }, {}, null, { age: "6-8" }), []);
   const t = performance.now(); for (const f of [parseOrder, parseGuess, parseQuiz]) f("{".repeat(100000)); assert.ok(performance.now() - t < 1500);
+});
+test("Gegenprüfung, Teilergebnis «before» aus der Datenbank: bringt keine fremde Adresse, keine Aufstufung und keinen überlangen Text in die Lektion", async () => {
+  const { applyResult, claimsPrint, crossItems } = await import("../src/crosscheck-apply.js"), at = "2026-12-26";
+  const A = "https://a.example.org/1", B = "https://b.example.net/2", text = "Der Reaktor misst 30 Meter.";
+  const lesson = { id: "l1", status: "researched", sourceType: "research", asOf: at, trust: 2, sources: [{ title: "A", url: A, kind: "science", grade: "study" }, { title: "B", url: B, kind: "science" }],
+    steps: [{ lines: [{ text }], claims: [{ text, cites: [{ url: A, quote: "Stelle der Recherche" }, { url: B, quote: "Stelle der Recherche" }] }] }] };
+  const print = claimsPrint(lesson), items = crossItems(lesson).map((x) => ({ ...x, cites: x.cites.slice(1) }));
+  const go = (before) => applyResult(lesson, { status: "done", createdAt: `${at}T08:00:00Z`, tries: 1, print, items, sources: [], before,
+    result: { at, print, items: [{ step: 0, k: 0, verdict: "unreachable", cites: [{ url: B, unread: true }] }] } }, at);
+  const evil = go([{ step: 0, k: 0, text, at, verdict: "confirmed", cites: [{ url: "https://evil.example/x", quote: "Der Reaktor misst genau 30 Meter.", firm: true },
+    { url: A, quote: `Der Reaktor misst 30 Meter. ${"x".repeat(5000)}`, firm: true, grade: "review" }], differs: [{ url: "https://evil.example/y", quote: "Böse Stelle" }] }]);
+  assert.doesNotMatch(JSON.stringify(evil.lesson), /evil\.example/); assert.equal(evil.lesson.sources[0].grade, "study"); assert.equal(evil.lesson.steps[0].claims[0].cites[0].firm, undefined);
+  assert.ok(evil.lesson.steps[0].claims[0].cites[0].quote.length <= 400);
+  for (const before of ["x", { 0: 1 }, [null], [{}], [{ step: 0, k: 0, verdict: "confirmed", cites: "x" }], [{ step: 9, k: 9, text, at, verdict: "confirmed", cites: [] }]])
+    assert.equal(go(before).lesson.steps[0].claims[0].checked, undefined, JSON.stringify(before));
+});
+
+test("Gegenprüfung, zwei Läufe: Als Beleg zählt nur eine Stelle aus einem Lauf, der selbst «confirmed» sagte (26.12.2026, D-1)", async () => {
+  const { applyResult, claimsPrint, crossItems } = await import("../src/crosscheck-apply.js"), at = "2026-12-26", quote = "Der Reaktor misst hier genau 30 Meter.";
+  const A = "https://a.example.org/1", B = "https://b.example.net/2", text = "Der Reaktor misst 30 Meter.";
+  const lesson = { id: "l1", status: "researched", sourceType: "research", asOf: at, trust: 2, sources: [A, B].map((url) => ({ title: url, url, kind: "science" })),
+    steps: [{ lines: [{ text }], claims: [{ text, cites: [A, B].map((url) => ({ url, quote: "Stelle der Recherche" })) }] }] };
+  const print = claimsPrint(lesson), items = crossItems(lesson).map((x) => ({ ...x, cites: x.cites.slice(1) }));
+  const go = (first, second) => applyResult(lesson, { status: "done", createdAt: `${at}T08:00:00Z`, tries: 1, print, items, sources: [],
+    before: [{ step: 0, k: 0, text, at, verdict: first, cites: [{ url: A, quote }, { url: B, unread: true }] }],
+    result: { at, print, items: [{ step: 0, k: 0, verdict: second, cites: [{ url: B, quote }] }] } }, at).lesson.steps[0].claims[0];
+  const proofs = (c) => (c.checked ? c.cites.filter((x) => x.quote).map((x) => x.url) : []);
+  assert.deepEqual(proofs(go("confirmed", "confirmed")), [A, B]);
+  assert.deepEqual(proofs(go("confirmed", "weak")), [A]);
+  for (const v of ["weak", "notfound", "unreachable"]) { assert.deepEqual(proofs(go(v, "confirmed")), [B], v); assert.deepEqual(proofs(go(v, "weak")), [], v); }
+});
+
+// Prüfung vom 26.12.2026, A-3: weitere Kopien von Stack Overflow, Reddit und Wikipedia, weitere Kurzlinks.
+test("Sperrliste: weitere Kopien und Kurzlinks zählen nie als Beleg; ähnliche freie Adressen bleiben erlaubt (26.12.2026, A-3)", () => {
+  setStore12(null); setOwn12({});
+  const never = ["https://stackprinter.com/export?question=1&service=stackoverflow", "https://www.stackprinter.com/export?question=1", "https://libredd.it/r/x",
+    "https://search.app/AbC12", "https://share.google/AbC12", "https://g.co/kgs/AbC12", "https://g.co/x", "https://urlz.fr/abc", "https://kutt.it/abc",
+    "https://alchetron.com/X", "https://www.newworldencyclopedia.org/entry/X", "https://r.jina.ai/https://alchetron.com/X", "https://example.com/out?url=g.co/kgs/x"];
+  const still = ["https://cloud.google.com/docs/x", "https://about.google/x", "https://research.google/pubs/x", "https://developers.google.com/search/docs/x",
+    "https://www.britannica.com/topic/x", "https://www.worldhistory.org/x", "https://mg.co.za/x", "https://learn.microsoft.com/x"];
+  for (const u of never) { assert.equal(blocked12(u), true, u); assert.equal(isProof12({ url: u }), false, u); }
+  for (const u of still) { assert.equal(blocked12(u), false, u); assert.equal(isProof12({ url: u }), true, `bleibt ein Beleg: ${u}`); }
+  assert.deepEqual(setOwn12({ trustHosts: "stackprinter.com\ng.co\nshare.google\ngut.example" }).trust, ["gut.example"]);
+  setOwn12({});
+});
+
+// A-4: Quiz, Reihenfolge und Ratefrage der KI ohne unsichtbare Zeichen und Richtungszeichen; Antworten danach verglichen.
+test("Quiz, Reihenfolge und Ratefrage: keine unsichtbaren Zeichen, gleich aussehende Antworten gelten als gleich (26.12.2026, A-4)", async () => {
+  const { cleanQuiz } = await import("../src/extras.js"), { cleanOrder } = await import("../src/kids-order.js"), { parseGuess } = await import("../src/kids-make.js");
+  const bad = /[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
+  const q = (options) => [{ q: "Was\u202e gilt\u0000?", options, correct: 1, why: "Weil\u200b es so\u2066 ist." }];
+  const [quiz] = cleanQuiz(q(["a\u200b", "\u202eb", "c\u0000", "d"]));
+  assert.deepEqual(quiz, { q: "Was gilt ?", options: ["a", "b", "c", "d"], correct: 1, why: "Weil es so ist." });
+  assert.deepEqual(cleanQuiz(q(["a", "b", "b\u200b", "d"])), []); assert.deepEqual(cleanQuiz(q(["a", "b", "\u200b", "d"])), []);
+  const order = cleanOrder({ q: "Was\u202e zuerst?", items: ["Ei\u200b", "\u202eRaupe", "Puppe\u0000"], why: "Da\u200brum." });
+  assert.deepEqual(order.items, ["Ei", "Raupe", "Puppe"]); assert.doesNotMatch(JSON.stringify(Object.values(order)) + order.q + order.why, bad);
+  assert.equal(cleanOrder({ q: "x", items: ["Ei", "Ei\u200b", "Puppe"], why: "" }), null);
+  assert.equal(cleanOrder({ q: "x", items: ["Ei", "Raupe", "P".repeat(61)], why: "" }), null, "zu lange Stücke fallen weg, statt gekürzt zu werden");
+  const guess = (options) => parseGuess(JSON.stringify({ q: "Was\u202e?", options, correct: 0, why: "Da\u200brum." }));
+  const g = guess(["Honig\u200b", "\u202eWachs", "Wasser"]);
+  assert.deepEqual(g.options, ["Honig", "Wachs", "Wasser"]); assert.doesNotMatch(g.q + g.why, bad);
+  assert.equal(guess(["Honig", "Honig\u200b", "Wasser"]), null);
 });

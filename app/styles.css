@@ -901,7 +901,7 @@ svg.board .gone.now { transition: none; }
 @media (pointer: coarse) { .lesson-info > .pill, .lesson-info > details > summary, .lesson-info > .outdated-wrap > .pill, .lesson-info > .outdated-wrap > details > summary, .steps.toc button, .settings-nav button { min-height: 40px; } }
 #settings-form #backup-msg:empty { margin: 0; min-height: 0; } /* Statusbereich bleibt im DOM, damit Meldungen angesagt werden */
 /* Verbrauchsanzeige (Einstellungen → Daten und Technik): Farben aus dem Design, Zahlen rechtsbündig, keine Bewegung */
-#usage { display: grid; gap: 4px; margin-top: 8px; }
+#usage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 8px; }
 #usage .usage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 #usage .usage-head h3 { margin: 0; }
 #usage .usage-range { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
@@ -918,7 +918,11 @@ svg.board .gone.now { transition: none; }
 #usage p { margin: 4px 0; }
 #usage .msg:empty { margin: 0; min-height: 0; }
 #usage .usage-price-msg:not(:empty) { display: block; }
-@media (max-width: 600px) { #usage .usage-table .wide { display: none; } } /* schmal: ohne «gesendet» und «empfangen» */
+@media (max-width: 600px) { /* schmal: ohne «gesendet», «empfangen» und Ø; enger, damit die Kosten Platz haben */
+  #usage .usage-table .wide { display: none; }
+  #usage .usage-table { font-size: 0.85rem; }
+  #usage .usage-table th, #usage .usage-table td { padding: 5px 4px; }
+}
 #settings-form #set-queue-task-hint:empty { margin: 0; min-height: 0; padding: 0; }
 
 /* Suche ruhiger: Inhaltstreffer gedämpft und abgesetzt, unter der Karte zugeklappt */
@@ -1930,6 +1934,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .frame > .head .kick { font-size: 12px; }
   .frame > .head:has(.research-top[data-state="busy"]:not([hidden])) { flex-wrap: wrap; }
   .head-acts > button.where-toggle, .lesson-info.head-acts > .research-top:not([data-state="busy"]) { font-size: 0; width: 40px; min-width: 40px; height: 40px; padding: 0; justify-content: center; border: 1.5px solid var(--line); }
+  :root.kids-mode .head-acts > :is(button.where-toggle, .research-top:not([data-state="busy"])) { width: 44px; min-width: 44px; height: 44px; } /* Kinder: 44 px (C-4) */
   .head-acts > button.where-toggle::before, .head-acts > .research-top::before { width: 19px; height: 19px; }
   .frame > .lesson-meta { font-size: 13px; }
   .lesson-info.lesson-links > .toc-toggle, .lesson-info.lesson-links > details > summary { font-size: 13.5px; padding: 6px 8px; }
@@ -2250,6 +2255,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .k-act b { display: block; font: 700 27px/1.05 var(--hand-font); } :root[data-theme]:not([data-theme="chalk"]) .k-act b { font-size: 20px; }
 .k-act :is(b, small) { overflow-wrap: anywhere; hyphens: auto; }
 .k-act small { display: block; margin-top: 3px; font-size: 15px; line-height: 1.3; color: var(--chalk-dim); }
+.k-act:hover small { color: var(--chalk); } /* auf dem helleren Grund unter dem Zeiger, wie bei .k-pic (Kontrast, 26.12.2026, C-1) */
 .k-icon { width: 58px; height: 58px; }
 .k-pic { display: grid; gap: 8px; align-content: start; text-align: left; padding: 10px 10px 12px; white-space: normal; color: var(--chalk); background: var(--board);
   border: 2px solid color-mix(in srgb, var(--c, var(--line)) 60%, var(--line)); border-radius: 16px; }
@@ -2268,7 +2274,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .k-ans { scroll-margin-bottom: 84px; hyphens: auto; display: grid; grid-template-columns: 36px minmax(0, 1fr) 24px; gap: 14px; align-items: center; min-height: 78px; white-space: normal; color: var(--chalk);
   border-color: var(--c); background: color-mix(in srgb, var(--c) var(--k-mix), var(--board)); }
 .k-mark { width: 36px; height: 36px; }
-.pico-play .pico-read { min-height: 44px; }
+.pico-page :is(.pico-read, summary) { min-height: 44px; } .pico-page summary { padding-block: 10px; box-sizing: border-box; } /* auch mit Maus (C-3) */
 .k-ans.yes { border: 4px solid var(--accent); padding: 10px 16px; font-weight: 700; background: color-mix(in srgb, var(--accent) 14%, var(--board)); } .k-ans.yes::after, .k-piece:is(.yes, .fits)::after { content: "✓"; content: "✓" / ""; font-size: 26px; font-weight: 700; line-height: 1; }
 .k-ans.nope { --c: var(--line); background: transparent; color: var(--chalk-dim); }
 [data-done] .k-ans:not(.yes, .nope) { --c: color-mix(in srgb, var(--line) 60%, transparent); background: transparent; color: var(--chalk-dim); }
@@ -2679,3 +2685,9 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
   :root:not(.focus-mode) .frame > .playbar { margin-top: calc(4px + var(--head-gap, 0px)); }
 }
 @media (width <= 600px) and (pointer: coarse) { .lesson-info.lesson-meta > .pill.head-details { min-height: 44px; } }
+/* «Jetzt prüfen» in der Lektion: Die Gegenprüfung startet nur mit einem Klick (Entscheid Guy, 26.12.2026) */
+.cross-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 8px 0 0; font-size: 14px; }
+.cross-ask[hidden] { display: none; }
+.cross-ask > button { min-height: 36px; padding: 2px 16px; border-radius: 999px; font-size: 14px; }
+.cross-ask > button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+@media (pointer: coarse) { .cross-ask > button { min-height: 44px; } }

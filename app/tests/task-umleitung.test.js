@@ -25,5 +25,9 @@ test("crosscheck-prompt.md entspricht build-crosscheck.js", () => {
 });
 test("Gegenprüfung: Nachricht aufs Handy nur, wenn der Lauf abbricht (Entscheid Guy, 26.12.2026)", () => {
   assert.match(cross, /Sende keine Push-Nachricht \(«PushNotification»\)[^.]*nicht bestätigt oder Quellen nicht erreichbar/);
-  assert.match(cross, /Einzige Ausnahme: Der Lauf bricht ab \([^)]*\)\. Dann sendest du genau eine Nachricht/);
+  assert.match(cross, /Einzige Ausnahme: Der Lauf bricht ab \([^)]*Datenbank[^)]*\), oder mindestens ein Eintrag endet über den Fehlerweg nach Schritt 7\. Dann sendest du genau eine Nachricht, also höchstens eine Nachricht je Lauf/);
+});
+test("Gegenprüfung, zweiter Lauf: nur die genannten Adressen; das Teilergebnis «before» bleibt unberührt (Entscheid Guy, 26.12.2026)", () => {
+  assert.match(cross, /Steht im Eintrag ein Feld "before", ist es ein zweiter Lauf: "items" nennt dann nur die Adressen, die beim ersten nicht lesbar waren/);
+  assert.match(cross, /"before" ist nur für die App: Werte es nie aus, ändere es nie/);
 });

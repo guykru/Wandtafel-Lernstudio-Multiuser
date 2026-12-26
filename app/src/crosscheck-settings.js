@@ -4,28 +4,31 @@ import { CROSS_ID } from "./crosscheck-run.js";
 const HINT = "Die ID beginnt mit trig_, danach 6 bis 64 Buchstaben oder Ziffern. Sie wird erst gespeichert, wenn sie stimmt.";
 const RESULT = {
   started: "Die Gegenprüfung ist gestartet. Geprüfte Aussagen erscheinen in einigen Minuten.",
-  recent: "Die Gegenprüfung wurde eben gestartet. Gib ihr ein paar Minuten.",
   running: "Die Gegenprüfung läuft schon. Geprüfte Aussagen erscheinen in einigen Minuten.",
-  stalled: "Die Gegenprüfung kommt nicht voran. Versuch es später nochmals.",
   none: "Keine Lektion wartet auf die Gegenprüfung.",
   no_task: "Trag zuerst die ID des Tasks «Wandtafel Gegenprüfung» ein.",
   task_changed: "Die Task-ID wurde geändert. Bestätige sie hier.",
   unconfirmed: "Bestätige die Gegenprüfung zuerst auf diesem Gerät.",
   held: "Eine Lektion hat sich inzwischen geändert. Tipp nochmals auf «Jetzt prüfen».",
   no_mcp: "Sofort starten ist in diesem Fenster nicht möglich.",
+  unclear: "Unklar, ob der Lauf gestartet ist. Ist in 45 Minuten nichts geprüft, versuch es nochmals.", // so lange bleibt der Eintrag offen (STALE)
   failed: "Der Start hat nicht geklappt. Versuch es später nochmals.",
   off: "Die Gegenprüfung ist ausgeschaltet.",
 };
 const OFF_NOTE = "Aus (Standard): Neue Lektionen werden wie bisher recherchiert und bewertet.";
-const ON_NOTE = "Ein: Neue Recherchen schreiben jede Aussage mit Belegstelle; ein zweiter Task prüft sie. Kostet mehr Kontingent.";
+const ON_NOTE = "Ein: Neue Recherchen schreiben jede Aussage mit Belegstelle; ein zweiter Task prüft sie, sobald du auf «Jetzt prüfen» tippst. "
+  + "Kostet mehr Kontingent.";
 // Neues Gerät (dreizehnte Prüfung, A-5): Task-ID und Schalter gelten erst nach «Bestätigen»
 const ASK = { new: "Die Gegenprüfung ist auf diesem Gerät noch nicht bestätigt. Bis dahin startet sie hier nicht.",
   changed: "Die Task-ID wurde geändert. Prüf sie und bestätige sie, damit die App diesen Task startet.",
   without: "Auch neue Recherchen laufen ohne sie.", check: "Prüf die Task-ID und bestätige sie einmal." };
 // Lektionen aus einer Sicherung (A-1): warum gewartet wird
-const HELD = "Beim Prüfen gehen Texte und Adressen aus der Datei an den Task. Darum startet das nicht von selbst.";
+const HELD = "Beim Prüfen gehen Texte und Adressen aus der Datei an den Task.";
+// Nur auf ausdrücklichen Wunsch (Entscheid Guy, 26.12.2026)
+const MANUAL = "Die Gegenprüfung startet nur mit «Jetzt prüfen», hier oder in der Lektion. Ein Klick hier prüft höchstens 3 Lektionen.";
+export const crossResult = (r) => RESULT[r] ?? RESULT.failed;
 // Neue feste Texte, für den Test der englischen Oberfläche
-export const CROSS_TEXTS = [RESULT.unconfirmed, RESULT.held, ...Object.values(ASK), HELD];
+export const CROSS_TEXTS = [RESULT.unconfirmed, RESULT.held, RESULT.unclear, ...Object.values(ASK), HELD, MANUAL, ON_NOTE];
 // Meldung nach dem Einlesen einer Sicherung (settings-view.js)
 export const heldText = (n) => `${n === 1 ? "1 Lektion daraus wird" : `${n} Lektionen daraus werden`} erst gegengeprüft, `
   + "wenn du in den Einstellungen bei «Gegenprüfung» auf «Jetzt prüfen» tippst.";
@@ -75,7 +78,7 @@ export function crossBox(h, cross) {
   const startBtn = h("button", { type: "button", "data-act": "cross-start", "aria-describedby": "set-cross-held", text: "Jetzt prüfen", onclick: async () => {
     if (startBtn.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Fokus bleibt auf dem Knopf (C-1)
     startBtn.setAttribute("aria-disabled", "true");
-    try { msg.textContent = RESULT[await (cross.retry ? cross.retry() : cross.update(false))] ?? RESULT.failed; }
+    try { msg.textContent = crossResult(await cross.retry()); }
     finally { startBtn.removeAttribute("aria-disabled"); showCount(); }
   } });
   // Schalter (Entscheid Guy, 24.12.2026): Option, Standard aus; die Felder des Tasks erscheinen erst, wenn sie eingeschaltet ist
@@ -96,5 +99,5 @@ export function crossBox(h, cross) {
       + "Erst danach steht «belegt»." }),
     h("label", { class: "check" }, onBox, "Gegenprüfung jeder Aussage einschalten (Probe)"), onNote,
     (parts.append(h("label", {}, "Geplanter Task «Wandtafel Gegenprüfung» (ID, siehe EINRICHTUNG.md)", input),
-      hint, confirmBox, count, heldBox, startBtn), parts), msg);
+      hint, confirmBox, h("p", { class: "meta", id: "set-cross-manual", text: MANUAL }), count, heldBox, startBtn), parts), msg);
 }

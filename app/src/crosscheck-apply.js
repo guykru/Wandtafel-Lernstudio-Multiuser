@@ -5,9 +5,9 @@
 import { MAX_QUOTE, MAX_CLAIM, MAX_CITES, CROSS_MARKS, clean, realDay, reportOf, stepClaims, claimLevel, claimOpts } from "./claims.js";
 import { proves, stepOpts, translatedClaims } from "./schema.js";
 import { outranked } from "./crosscheck-rank.js";
+import { partial, merge, MIN_QUOTE } from "./crosscheck-again.js";
 
-export const MAX_TRIES = 3; // so oft wird eine nicht erreichbare Quelle oder ein ungültiges Ergebnis erneut versucht
-const MIN_QUOTE = 12;
+export const MAX_TRIES = 2; // ab dem zweiten Lauf (tries 1) gilt, was da ist, auch wenn eine Quelle ungelesen blieb
 const VERDICTS = ["confirmed", "weak", "notfound", "unreachable"];
 // Erlaubte Herabstufung je Art (Prüfung PR 287, K3): Rangfolge Übersichtsarbeit > ohne Art > Einzelstudie > Preprint; nie hinauf, nie auf «ohne»,
 // wenn die Quelle Einzelstudie oder Preprint ist (ohne Art zählt eine Quelle voll für zwei unabhängige Quellen)
@@ -101,18 +101,26 @@ export function cleanResult(raw, items, more = new Set()) {
   }
   return { at: raw.at, items: out };
 }
-// Ergebnis eintragen. today: heute (UTC, JJJJ-MM-TT, wie der Task). Gibt { lesson, open } zurück: die neue Fassung (nur Prüffelder geändert) und wie viele
-// Aussagen weiter ohne Urteil sind. null, wenn die Lektion sich geändert hat (neu vormerken);
+// Ergebnis eintragen. today: heute (UTC, JJJJ-MM-TT, wie der Task). Gibt { lesson, open, before } zurück: die neue Fassung (nur Prüffelder geändert),
+// wie viele Aussagen weiter ohne Urteil sind, und ihr Teilergebnis für den nächsten Lauf (crosscheck-again.js).
+// null, wenn die Lektion sich geändert hat;
 // { invalid: true }, wenn das Ergebnis nicht gilt (zählt als Versuch, W1).
 export function applyResult(lesson, entry, today) {
   if (!isObj(lesson) || !isObj(entry) || entry.print !== claimsPrint(lesson)) return null;
   // weitere Quellen: nur solche, die im Eintrag standen und noch in der Lektion stehen
   const given = new Set(arr(entry.sources).map((s) => s?.url)), more = new Set(crossSources(lesson).map((s) => s.url).filter((u) => given.has(u)));
   const last = (entry.tries ?? 0) >= MAX_TRIES - 1, res = cleanResult(entry.result, entry.items, more);
-  const from = [lesson.asOf, String(entry.createdAt ?? "").slice(0, 10)].filter(realDay).sort().pop() ?? "";
+  // Vorgemerkt wird mit der Uhr des Geräts, geprüft mit jener des Tasks: ein Tag Toleranz, wie am oberen Rand (V-3)
+  const marked = String(entry.createdAt ?? "").slice(0, 10);
+  const before = realDay(marked) ? new Date(Date.parse(marked) - 86400000).toISOString().slice(0, 10) : "";
+  const from = [lesson.asOf, before].filter(realDay).sort().pop() ?? "";
   // Prüfdatum zwischen Stand der Recherche bzw. Vormerken und heute (A2, W3); das Ergebnis nennt den Fingerabdruck des Eintrags (W4)
   if (!res || res.at > today || (from && res.at < from) || entry.result.print !== entry.print) return { invalid: true };
-  const byKey = new Map(res.items.map((r) => [`${r.step}:${r.k}`, r]));
+  const keyed = (list) => new Map(list.map((r) => [`${r.step}:${r.k}`, r]));
+  // Teilergebnis des letzten Laufs, bereinigt wie ein frisches; es zählt nur zu den Aussagen, die markCrossCheck dazu stehen liess
+  const old = arr(entry.before).filter(isObj), had = keyed(old), sourceUrls = new Set(crossSources(lesson).map((s) => s.url));
+  const first = old.length ? cleanResult({ at: res.at, items: old }, crossItems(lesson), sourceUrls).items : [];
+  const byKey = merge(keyed(first.map((r) => ({ ...r, at: had.get(`${r.step}:${r.k}`).at }))), keyed(res.items));
   const sources = arr(lesson.sources).map((s) => (isObj(s) ? { ...s } : s)), srcOf = new Map(sources.filter(isObj).map((s) => [s.url, s]));
   const counts = new Set(pool(lesson).map((s) => s.url));
   const real = new Map(pool(lesson).map((s) => [bare(s.url), s.url])); // Adresse des Eintrags → Adresse der Quelle
@@ -177,6 +185,7 @@ export function applyResult(lesson, entry, today) {
   reports.forEach(({ step, k }, i) => { if (ended[i].state === "confirmed" && steps[step].claims[k].checked) ended[i].byLevel = true; });
   // Der Zweifel bleibt an der Aussage sichtbar: Eine falsche Quelle bestätigt auch eine falsche Aussage (S-2)
   reports.forEach(({ step, k }, i) => { if (ended[i].state === "rejected") steps[step].claims[k].doubted = res.at; });
-  return { lesson: out, open: crossItems(out).length, reports: ended }; // offen zählt nur, was ein neuer Eintrag tragen kann (W2)
+  const left = crossItems(out); // offen zählt nur, was ein neuer Eintrag tragen kann (W2)
+  return { lesson: out, open: left.length, before: partial(left, byKey, res.at), reports: ended };
 }
 export const isCrossMark = (v) => CROSS_MARKS.includes(v);
