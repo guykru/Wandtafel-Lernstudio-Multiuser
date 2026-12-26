@@ -2,6 +2,16 @@
 
 Stand: 16.12.2026 (zuletzt: Vorschläge zur Optimierung, PR 268, veröffentlicht als Version 1797415070-faa7; davor Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2).
 
+## Schrift auf dem Handy mindestens 12 px (PR 322, 26.12.2026)
+
+- Befund C-2 der vierzehnten Prüfung, Entscheid Guy («Mit Bildern zeigen»). Bis 600 px Breite wirkte die Schrift im Lektionsbild in Hell, Dunkel, Schiefertafel und fleXunite nur 8 bis 11 px gross, auf der Tafel 11,3 px.
+- Ursache: Das SVG wird auf 640 von 960 Einheiten verkleinert. Die Grössen der Kreidetafel lassen sich nicht übernehmen, weil die serifenlose Schrift breiter ist und aus den Kästen ragte.
+- Neu ist in diesen vier Designs das Lektionsbild 832 statt 640 px und die Tafel 768 statt 720 px breit (`styles.css`, letzter Abschnitt). Die Umbrüche in den Kästen bleiben gleich. Dafür ist weniger auf einmal zu sehen; seitlich schieben und Nachrücken zum besprochenen Element wie bisher.
+- Gemessen im Chromium bei 320 und 390 px: kleinste Schrift im Lektionsbild 12,1 px, auf der Tafel 12,0 px, nichts ragt aus einem Kasten.
+- Nicht geändert: Kreidetafel (die kompakte dreizeilige Unterzeile wirkt dort 9,3 px), kleine Tafeln in Übungen und Antworten, kleine Schilder unter den Lektionen der Tafel, Fenster von 601 bis 900 px.
+- Zusammengeführt und veröffentlicht am 26.12.2026, Version 1798303128-d575.
+- Tests: `tests/schrift-handy.test.js`. Nachmessen und Bilder: `node tests/smoke/schrift_messen.cjs [Bildordner]`.
+
 ## Recherche-Task mit Opus 5.6 (PR 293, 24.12.2026; ersetzt PR 279)
 
 - Der Task «Wandtafel Warteschlange» läuft neu mit Opus 5.6 statt Opus 5.5 (Entscheid Guy). Der Task selbst ist seit dem 22.12.2026 umgestellt.
@@ -2066,10 +2076,19 @@ Drei unabhängige Prüfer (Sicherheit und Kinderschutz, Logik und Daten, echter 
 - **Darstellung im Kindermodus:** Unterzeile der grossen Knöpfe unter dem Zeiger mit genügend Kontrast (C-1). «Vorlesen» und «Für Eltern» auch mit Maus mindestens 44 Pixel hoch (C-3), ebenso zwei Knöpfe im Kopf der Lektion auf dem Handy (C-4). Ist die neue Lektion fertig, sagt das auch die Sprechblase (C-5).
 - **Offen, Entscheid Guy:**
   - C-2 (mittel, sichtbar): Schrift im Lektionsbild und auf der Tafel bei 390 Pixel Breite unter 12 Pixel (9.3 bis 11.3) in den Designs paper, slate, modern und flexunite. Die Kreidetafel ist in Ordnung.
-  - C V-1: Soll «Ruhig und vorhersehbar» auch das Drehen der Karte abstellen (heute 0.38 s)?
-  - C V-2: Escape in der PIN-Abfrage setzt den Fokus auf den Hauptbereich statt auf «Für Eltern».
-  - A V-2: Der Recherche-Task hat keine Regel zu Nachrichten aufs Handy.
+  - C V-1, C V-2 und A V-2: behoben, siehe nächster Abschnitt.
 - **Hinweise ohne Befund, offen:** Knöpfe der Lektions-Kopfzeile im Kindermodus mit Maus 38 Pixel hoch. Pico 6–8 kann bei Lektionen in zwei Sprachen Antworten mischen. `validateLesson` lässt unsichtbare Zeichen in Titeln stehen. Der Connector-Fehler «server_unavailable» gilt beim Start der Gegenprüfung als gescheitert, beim Recherche-Start als unklar.
 - **Technik:** Neue Felder `applied` und `failedAt` in `crosscheck/{id}`, nur für die App. Datenbank-Regeln unverändert, keine neuen Berechtigungen. Auftragstext der Gegenprüfung geändert: nach dem Veröffentlichen im Task «Wandtafel Gegenprüfung» ersetzen (`node task/build-crosscheck.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`).
 - **Nicht geprüft:** echte Plattform (Datenbank, KI, Connector, Vorlesen, zwei echte Geräte), ein echter Lauf mit dem neuen Auftragstext, Safari, Firefox, echte Geräte, echte Vorleseprogramme. Nicht Zeile für Zeile gelesen: Abspielen und Stimme, Wandtafel, Editor, Poster, Teilen, Übersetzen, Lernziele, Warteschlange und Recherche-Task von Anfang bis Ende, Firmen-Modus, Migrationen alter Daten (Dateilisten im Bericht). Im Browser nicht gemessen: Textgrösse «gross», Zoom 200 %, Querformat, Hochkontrast.
 - **Bericht:** `pruefungen/pruefung-2026-12-26-vierzehnte.md` in den Projektdateien.
+
+## Drei Verdachtsfälle der vierzehnten Prüfung (PR 324, 26.12.2026)
+
+Entscheid Guy: «Alle drei angehen». Alle drei bestätigt und behoben, Tests `tests/pruefung-14-verdacht.test.js`.
+
+- **C V-1, Kartendrehung:** Mit «Ruhig und vorhersehbar» drehen Picos Karten nicht mehr, die Antwort steht sofort da (vorher 0.38 s Drehung). Picos Ansicht trägt dafür die Klasse `still`. Im Chromium gemessen: keine Bewegung mehr in Picos Ansicht; ohne die Anpassung dreht die Karte wie bisher. Die Animationen in den Lektionen selbst steuert weiter «Ruhige Darstellung».
+- **C V-2, Fokus nach der PIN-Abfrage:** Escape und «Zurück zu Pico» (auch aus «PIN vergessen») setzen den Fokus auf «Für Eltern» mit sichtbarem Ring. Vorher lag er ohne Ring auf dem Hauptbereich. Ursache: `route()` setzt den Fokus bei jedem Wechsel auf die Ansicht; neu fragt es zuerst `lock.refocus()`.
+- **A V-2, Nachrichten des Recherche-Tasks:** Der Auftrag verbot schon andere Werkzeuge, nannte Nachrichten aber nicht; der letzte Lauf (25.12.2026) sendete keine. Neu wie bei der Gegenprüfung: keine Nachricht aufs Handy, ausser genau einer, wenn der Lauf abbricht oder der Auftrag mit «error» endet.
+- **Auftragstext gekürzt:** Damit die Regel unter die Grenze von 64 KiB passt, sind einige Sätze kürzer, ohne andere Bedeutung. Jetzt 65 496 Bytes von höchstens 65 499: Die nächste Ergänzung braucht zuerst Platz.
+- **Veröffentlicht** am 26.12.2026, Version 1798304271-8449 (`src/app.js`, `src/kids-lock-view.js`, `src/pico-view.js`, `styles.css`; Rückweg 1798303128-d575). Text im Task «Wandtafel Warteschlange» am selben Tag ersetzt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, Modell `claude-opus-5-6` mitgeben).
+- **Nicht geprüft:** ein echter Lauf mit dem neuen Auftragstext, Safari, Firefox, echte Geräte.

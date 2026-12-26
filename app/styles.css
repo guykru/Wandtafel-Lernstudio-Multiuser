@@ -1097,7 +1097,7 @@ svg.board.narr-paused .draw text { opacity: 1 !important; }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"][data-chalk] .el.tapped { animation: chalk-mark .9s ease-out var(--hop, .4s); } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"][data-chalk="arc"] .pointer .lift.lifting { animation: chalk-lift var(--hop, .5s) cubic-bezier(.45, 0, .55, 1); } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim) svg.board[data-narr="story"] .pointer rect.chalk { transition: transform .25s ease-out; } }
-@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim) .pico-page .k-card { transition: transform .38s cubic-bezier(.3, .7, .3, 1); } } /* Karte umdrehen im Modus «Kinder» */
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim) .pico-page:not(.still) .k-card { transition: transform .38s cubic-bezier(.3, .7, .3, 1); } } /* Karte umdrehen im Modus «Kinder»; still: «Ruhig und vorhersehbar» */
 @keyframes chalk-tap-soft { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(5px, 5px); } }
 @keyframes chalk-lift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(0, calc(-1 * var(--lift, 0px))) rotate(var(--tilt, 0deg)); } }
 /* Lektionen aus eigenen Unterlagen (1.12.2026): Dokument-Symbol unten links am Punkt, Abzeichen in der Liste */
@@ -2691,3 +2691,13 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .cross-ask > button { min-height: 36px; padding: 2px 16px; border-radius: 999px; font-size: 14px; }
 .cross-ask > button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 @media (pointer: coarse) { .cross-ask > button { min-height: 44px; } }
+
+/* Schrift auf dem Handy (C-2, vierzehnte Prüfung, 26.12.2026): mindestens 12 px auch in den Designs mit serifenloser Schrift. Diese Schrift ist breiter als die
+   Kreideschrift: grössere Buchstaben passten nicht in die Kästen. Darum werden Lektionsbild und Tafel breiter (seitlich schieben wie bisher), Umbrüche bleiben gleich.
+   832 / 960 × 14 px = 12,1 px. Tafel: 768 / 960 × 15 px = 12 px. Nachmessen: node tests/smoke/schrift_messen.cjs */
+@media screen and (max-width: 600px) {
+  :root[data-theme]:not([data-theme="chalk"]) svg.board:not(.mini) { min-width: 832px; }
+  :root[data-theme]:not([data-theme="chalk"]) svg.board:not(.mini) text.sub.tight { font-size: calc(14px * var(--fit, 1)); }
+  :root[data-theme]:not([data-theme="chalk"]) svg.board:not(.mini) text.sub.tiny { font-size: calc(14px * var(--fit, 1)); }
+  :root[data-theme]:not([data-theme="chalk"]) svg.map { min-width: calc(768px * var(--zoom, 1)); }
+}

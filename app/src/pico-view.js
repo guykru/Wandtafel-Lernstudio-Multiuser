@@ -143,7 +143,7 @@ export async function showPico(ctx) {
     for (const b of [homeBox, card, playBox]) b.hidden = b !== box;
     wallBox.hidden = !wall;
   };
-  const page = h("div", { class: "pico-page" }, chalkDefs(doc), homeBox, card, playBox, wallBox);
+  const page = h("div", { class: literal ? "pico-page still" : "pico-page" }, chalkDefs(doc), homeBox, card, playBox, wallBox);
   noDoubleTap(page);
   view.replaceChildren(page);
 

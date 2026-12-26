@@ -405,7 +405,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (id === "kinder") showPico();
     else if (id === "firma") showFirma(); else if (id === "ziel") showGoalView();
     else showSettings();
-    if (routed) view.focus({ preventScroll: true }); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht, ohne dass die Seite springt
+    if (routed && !lock.refocus()) view.focus({ preventScroll: true }); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht
     routed = true;
   }
   let routed = false; view.setAttribute("tabindex", "-1");

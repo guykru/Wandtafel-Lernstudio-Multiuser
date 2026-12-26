@@ -51,6 +51,15 @@ export function createKidsLock(ctx) {
     try { win.history.back(); } catch { toPico(); return; }
     const mark = shown, t = setTimeout(() => { if (shown === mark && view.querySelector(".lock-page")) toPico(); }, 400); t?.unref?.(); // käme kein popstate: trotzdem zu Pico
   };
+  // Abgebrochen (Escape, «Zurück zu Pico») in der PIN-Abfrage: Der Fokus kehrt zum Knopf zurück, der sie öffnete, wie bei jedem Dialog
+  // (vierzehnte Prüfung, C V-2). route() fragt refocus() genau einmal je Wechsel; true: der Fokus sitzt schon.
+  let toOpener = false;
+  const cancelPage = () => { toOpener = true; leavePage(); };
+  const refocus = () => {
+    const back = toOpener && !bar.hidden; toOpener = false;
+    if (back) parentsBtn.focus({ preventScroll: true });
+    return back;
+  };
   const btn = (label, act, fn, cls = "pico-btn") => h("button", { type: "button", class: cls, "data-act": act, text: label, onclick: fn });
 
   // ---------- Kopfzeile ----------
@@ -123,7 +132,7 @@ export function createKidsLock(ctx) {
   // Solange die App auf diesem Eintrag steht, kommt kein zweiter dazu. popstate kommt auch bei einer neuen Adresse (dann zeichnet route());
   // nur beim Zurückgehen auf dieselbe Adresse zeichnet sonst niemand neu: dann führt die Sperre selbst zu Pico.
   const show = (box, focus = box) => {
-    shown++; ctx.stop?.(); relockedAt = 0;
+    shown++; ctx.stop?.(); relockedAt = 0; toOpener = false;
     pageHash = here();
     if (!pushed) { try { win.history.pushState({ lockPage: true }, "", pageHash); pushed = true; } catch { /* ohne Verlauf: wie bisher */ } }
     view.replaceChildren(box); focus.focus?.({ preventScroll: true });
@@ -230,7 +239,7 @@ export function createKidsLock(ctx) {
     const del = btn("Löschen", "lock-del", () => { if (busy) return; typed = typed.slice(0, -1); draw(); }, "lock-key lock-key-text");
     pad.append(...["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(digit), del, digit("0"));
     const box = page("lock-pin", "Für Eltern", h("p", { class: "meta", text: "Bitte die PIN eingeben. Kinder tippen hier «Zurück zu Pico»." }), dots, status, msg, pad,
-      h("p", { class: "pico-row" }, btn("Zurück zu Pico", "lock-cancel", leavePage, "pico-btn primary"), btn("PIN vergessen?", "lock-forgot", () => { clearTimeout(timer); openForgot(); })));
+      h("p", { class: "pico-row" }, btn("Zurück zu Pico", "lock-cancel", cancelPage, "pico-btn primary"), btn("PIN vergessen?", "lock-forgot", () => { clearTimeout(timer); openForgot(); })));
     const draw = () => {
       [...dots.children].forEach((d, i) => { d.className = i < typed.length ? "on" : ""; }); count.textContent = String(typed.length);
       const paused = pauseLeft(s(), ctx.now()) > 0;
@@ -263,7 +272,7 @@ export function createKidsLock(ctx) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (/^\d$/.test(ev.key)) { ev.preventDefault(); press(ev.key); }
       else if (ev.key === "Backspace") { ev.preventDefault(); del.click(); }
-      else if (ev.key === "Escape") { ev.preventDefault(); leavePage(); }
+      else if (ev.key === "Escape") { ev.preventDefault(); cancelPage(); }
     });
     show(box); draw();
   }
@@ -288,11 +297,11 @@ export function createKidsLock(ctx) {
       if (!field) { if (now() - since >= FORGOT_WAIT_MS) reveal(); else say(msg, "Noch nicht. Bitte warten."); return; }
       if (!sameSentence(field.value, uiLang())) { say(msg, "Der Satz stimmt noch nicht genau. Achte auf Gross- und Kleinschreibung und auf die Satzzeichen."); field.focus(); return; }
       clearTimeout(timer);
-      openNewPin("Neue PIN setzen", leavePage);
+      openNewPin("Neue PIN setzen", cancelPage);
     };
     const wait = h("p", { id: "lock-wait", text: "Bitte 30 Sekunden warten. Danach erscheint hier ein Satz zum Abtippen." });
     const box = page("lock-forgot", "PIN vergessen", wait, body, msg,
-      h("p", { class: "pico-row" }, btn("Weiter", "lock-check", check, "pico-btn primary"), btn("Zurück zu Pico", "lock-cancel", () => { clearTimeout(timer); leavePage(); })));
+      h("p", { class: "pico-row" }, btn("Weiter", "lock-check", check, "pico-btn primary"), btn("Zurück zu Pico", "lock-cancel", () => { clearTimeout(timer); cancelPage(); })));
     timer = setTimeout(() => { if (now() - since >= FORGOT_WAIT_MS) reveal(); }, FORGOT_WAIT_MS + 100); timer?.unref?.();
     show(box);
   }
@@ -455,5 +464,6 @@ export function createKidsLock(ctx) {
     return [row, form, msg, fixedNote];
   }
 
-  return { sync, guard, denies, keys, pages: () => shown, picoBox, relockNote, adopt, settingsBox, locked, active: () => lockActive(s()), open: () => unlocked };
+  return { sync, refocus, guard, denies, keys, pages: () => shown, picoBox, relockNote, adopt, settingsBox, locked,
+    active: () => lockActive(s()), open: () => unlocked };
 }

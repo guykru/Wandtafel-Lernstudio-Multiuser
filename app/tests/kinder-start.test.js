@@ -161,7 +161,7 @@ test("CSS: die Karte dreht nur, wenn Bewegung erlaubt ist (Ruhe, Animationen aus
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const lines = css.split("\n").filter((l) => /\.k-card/.test(l) && /transition|animation/.test(l));
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^@media \(prefers-reduced-motion: no-preference\) \{ :root:not\(\.calm\):not\(\.no-anim\) \.pico-page \.k-card \{/);
+  assert.match(lines[0], /^@media \(prefers-reduced-motion: no-preference\) \{ :root:not\(\.calm\):not\(\.no-anim\) \.pico-page:not\(\.still\) \.k-card \{/);
 });
 
 // ---------- Befunde der unabhängigen Prüfung (PR 311, Fable 5.2, 25.12.2026) ----------
