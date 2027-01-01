@@ -23,6 +23,18 @@ export function sheetData(lesson, extras = null) {
   return { outdated, fromSource: ["website", "document"].includes(lesson.sourceType), title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, notes, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
 }
 
+// Rahmen um das Tafelbild: Am Handy ist das Bild breiter und schiebt darin seitlich (fünfzehnte Prüfung, C-5). Nur dann ist er ein Halt für die
+// Tabulatortaste (Pfeiltasten schieben, siehe keys.js); wo das Bild ganz Platz hat, ist er ein gewöhnlicher Kasten.
+function rollFrame(doc, svg) {
+  const box = doc.createElement("div"); box.className = "sheet-board"; box.appendChild(svg);
+  const hold = { tabindex: "0", role: "group", "aria-label": "Tafelbild, seitlich schiebbar" };
+  const set = (on) => { for (const [k, v] of Object.entries(hold)) { if (on) box.setAttribute(k, v); else box.removeAttribute(k); } };
+  set(true);
+  const RO = doc.defaultView?.ResizeObserver;
+  if (RO) new RO(() => set(box.scrollWidth > box.clientWidth + 1 || doc.activeElement === box)).observe(box); // mit Fokus nie wegnehmen
+  return box;
+}
+
 export function buildSheet(doc, lesson, extras = null) {
   const d = sheetData(lesson, extras);
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -35,7 +47,7 @@ export function buildSheet(doc, lesson, extras = null) {
   if (best >= 0) {
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion"); svg.setAttribute("data-ui-label", ""); svg.setAttribute("translate", "no");
     renderScene(svg, sceneOf(lesson, best)); revealAll(svg); settle(svg, lesson, best);
-    root.appendChild(svg);
+    root.appendChild(rollFrame(doc, svg));
   }
   const part = (cls, heading) => { const s = el("div", cls); s.appendChild(el("h3", "", heading)); root.appendChild(s); return s; };
   const steps = part("sheet-steps", "Schritte");

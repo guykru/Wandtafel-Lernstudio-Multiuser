@@ -379,7 +379,7 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 /* In der Praxis, Regler, Modus, Wiederholen, Lernpfade */
 .practice { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
 .practice summary { cursor: pointer; font-weight: 600; }
-.practice h4 { margin: 14px 0 4px; font-size: 0.95rem; }
+.practice h3 { margin: 14px 0 4px; font-size: 0.95rem; }
 .practice ul, .practice ol { margin: 0; padding-left: 1.3em; }
 .practice .pitfall { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; margin: 8px 0; }
 .practice .pitfall p { margin: 2px 0; }
@@ -1612,6 +1612,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 :root.focus-mode .playbar.player .pb-steps.named .pb-seg > small { display: none; } /* Vollbild: die Tafel braucht die Höhe */
 /* Achte Prüfung (7.12.2026): Darstellung, im Chrome gemessen. Keine Bewegung. */
 .purpose button:focus-visible, #usage .usage-range button:focus-visible { outline-offset: -2px; } /* der Rahmen mit overflow: hidden schnitte den Ring ab */
+#usage .usage-range button[aria-pressed="true"]:focus-visible { outline-color: var(--accent-ink); } /* sonst Akzent auf Akzent: nicht zu sehen (fünfzehnte Prüfung, C-1) */
 @media screen and (max-width: 600px) {
   .compact-head .maptools #map-search-msg { flex: 1 0 100%; line-height: 20px; min-height: 20px; margin: 0; }
   .compact-head .suggest { min-width: 0; } /* so breit wie das Feld: es steht je nach Breite links oder rechts, die Liste bleibt im Fenster */ /* eigene Zeile, auch leer: die Trefferzahl verschiebt die Knöpfe darunter nicht */
@@ -2701,3 +2702,22 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
   :root[data-theme]:not([data-theme="chalk"]) svg.board:not(.mini) text.sub.tiny { font-size: calc(14px * var(--fit, 1)); }
   :root[data-theme]:not([data-theme="chalk"]) svg.map { min-width: calc(768px * var(--zoom, 1)); }
 }
+
+/* Tippflächen am Handy (C-3, fünfzehnte Prüfung, Entscheid Guy, 1.1.2027): mindestens 44 px. Mit der Maus am Computer bleibt alles, wie es ist. */
+@media screen and (pointer: coarse), screen and (max-width: 600px) {
+  .demo .slider input[type="range"], .play-slider input[type="range"] { height: 44px; margin-block: 0; }
+  #new-form .sources .chip, .compact-head #new-form :is(.new-opts, .sources) > #new-length, #new-form #new-length { min-height: 44px; }
+  #usage-price, #review-answer, .settings-page #set-search, #set-queue-task, #set-cross-task { min-height: 44px; }
+}
+/* Spickzettel am Handy (C-5, fünfzehnte Prüfung): Tafelbild lesbar (mindestens 12 px Schrift), seitlich schieben im eigenen Rahmen.
+   832 statt 640 px ohne Kreideschrift, wie beim Lektionsbild (C-2, vierzehnte Prüfung). Ausdruck und Computer bleiben unverändert. */
+@media screen and (max-width: 600px) {
+  .sheet .sheet-board { overflow-x: auto; }
+  .sheet .sheet-board > svg.board.mini { width: 640px; max-width: none; }
+  .sheet .sheet-board > svg.board.mini:has(text.sub:is(.tight, .tiny)) { width: 832px; } /* kleine Unterzeilen: auch in Kreide breiter */
+  :root[data-theme]:not([data-theme="chalk"]) .sheet .sheet-board > svg.board.mini { width: 832px; }
+  :root[data-theme]:not([data-theme="chalk"]) .sheet-board > svg.board.mini text.sub:is(.tight, .tiny) { font-size: calc(14px * var(--fit, 1)); }
+}
+/* Der Zettel selbst wie bisher (vorher über «:has(> svg.board.mini)»), auch im Druck auf schmalem Papier */
+@media (width <= 600px) { .sheet:has(> .sheet-board) { overflow-x: auto; } }
+@media print { .sheet-board { overflow: visible !important; } }

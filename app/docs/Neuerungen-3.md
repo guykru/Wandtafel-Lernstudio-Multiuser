@@ -2092,3 +2092,31 @@ Entscheid Guy: «Alle drei angehen». Alle drei bestätigt und behoben, Tests `t
 - **Auftragstext gekürzt:** Damit die Regel unter die Grenze von 64 KiB passt, sind einige Sätze kürzer, ohne andere Bedeutung. Jetzt 65 496 Bytes von höchstens 65 499: Die nächste Ergänzung braucht zuerst Platz.
 - **Veröffentlicht** am 26.12.2026, Version 1798304271-8449 (`src/app.js`, `src/kids-lock-view.js`, `src/pico-view.js`, `styles.css`; Rückweg 1798303128-d575). Text im Task «Wandtafel Warteschlange» am selben Tag ersetzt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, Modell `claude-opus-5-6` mitgeben).
 - **Nicht geprüft:** ein echter Lauf mit dem neuen Auftragstext, Safari, Firefox, echte Geräte.
+
+## Fünfzehnte Prüfung (PR 326 und PR 327)
+
+Drei unabhängige Prüfer (Sicherheit und Kinderschutz, Logik und Daten, echter Browser) mit Fable 5.2 auf Stand 9bea1ff, 1.1.2027: 11 Befunde, alle niedrig. Alle sind behoben. Acht ändern an der Bedienung nichts; drei sind am Handy sichtbar (C-3 bis C-5). Tests: `tests/pruefung-15-befunde.test.js`, `tests/handy-c3-c5.test.js`, drei in `tests/sicherheit.test.js`.
+
+- **Quellen:**
+  - A-1: Weitere Kopien von Wikipedia, Reddit und Stack Overflow, `perma.cc`, `g.page` und `getpocket.com/read/…` zählen nicht mehr als Beleg, ebenso Trefferlisten von Suchmaschinen. Der E-Mail-Schutz von Proofpoint (v2 und v3) wird aufgelöst. Liste: `docs/Sicherheit.md`.
+  - A-2: Dieselbe Quelle zählt nicht mehr doppelt: Nebenadressen von Google, Amazon und Meta; GitHub-Konto und `github.io` eines Herstellers, wenn der Name passt; Europe PMC, ResearchGate und Semantic Scholar als Sammelstellen wie PubMed; Verlag und Sammelstelle bei gleichem Titel. `cdc.gov` + `nih.gov` und zwei Bundesämter bleiben zwei. Einzelne Aussagen fallen dadurch von «belegt» auf «eine Quelle».
+- **Kinder:**
+  - A-3: In einer Lektion für Kinder sind Plattformen für Video, soziale Medien, Chat und Foren sowie Kurzlinks nie eine Quelle, auch wenn der Task sie als Hersteller oder Wissenschaft nennt.
+  - A-4: Quiz, «Selber legen» und Ratefrage entfernen alle unsichtbaren Zeichen, mit derselben Liste wie bei den Befehlen. Eine Antwort ohne sichtbares Zeichen gilt nicht. Rechen- und Satzzeichen bleiben als Antwort erlaubt («+», «·», «:»).
+- **Gegenprüfung, B-1:** Trägt das zweite Ergebnis ein früheres Datum als das erste, bleibt das spätere stehen. Vorher galten schon geprüfte Aussagen danach dauerhaft als «nicht geprüft».
+- **Englisch, B-2:** «Wenn–dann-Plan» heisst für Vorleseprogramme “If–then plan”.
+- **Barrierefreiheit:**
+  - C-1: Der gewählte Zeitraum im Verbrauch («7 Tage / 30 Tage») zeigt mit der Tastatur einen Fokusring. Kontrast im Chromium: 5.7 bis 10.9 zu 1 in allen fünf Designs (vorher 1 zu 1).
+  - C-2: Überschriften ohne Sprung: Die Wandtafel hat eine für Sehende verborgene H2, «In der Praxis» nutzt H3. Im Chromium vorher und nachher verglichen (5 Designs, 1280 und 390 px): 30 Bilder ohne Unterschied.
+- **Handy, sichtbar (PR 327; Entscheid Guy, 1.1.2027, Karte: «Alle drei, Bild schiebbar»):** Gemessen im Chromium, fünf Designs; bei 1280 px mit der Maus gleiche Masse wie vorher.
+  - C-3: Tippflächen mindestens 44 px mit Finger oder bis 600 px: Regler «Belegung» in «Ausprobieren» (vorher 16), Regler der Spielwiese (34), «Website / Text / PDF» (36), Länge, Antwortfeld beim Wiederholen, Preis, Suche und Task-IDs in den Einstellungen (37 bis 40). Begriffe im Fliesstext bleiben.
+  - C-4: Im Themenfeld steht bis 600 px kurz «Thema eingeben» (“Enter a topic”), darüber der lange Text. Gilt auch im ausführlichen Kopf; dort bleibt am Computer das bisherige Beispiel.
+  - C-5: Das Tafelbild im Spickzettel ist am Handy lesbar (kleinste Schrift 12.0 bis 12.1 px, vorher 4.3 bis 5.4) und schiebt in seinem Rahmen seitlich, auch mit Tab und Pfeiltasten; die Pfeiltasten wechseln dort nicht den Schritt. Gilt auch für dichte Bilder mit kleinen Unterzeilen (`node tests/smoke/schrift_messen.cjs`). Ausdruck unverändert (A4 als PDF verglichen).
+- **Veröffentlicht:** PR 326 (die acht Behebungen ohne sichtbare Änderung) am 1.1.2027, Version 1798821931-247d, 8 Dateien. PR 327 (Handy) am 1.1.2027, Version 1798833690-104e, 6 Dateien.
+- **Verdachtspunkte, offen:**
+  - A V-1: Der Text des Recherche-Tasks ist bei der Nachricht aufs Handy nicht eindeutig. A V-2: Eine Startzeit bis 12 Stunden voraus meldet so lange «läuft schon».
+  - B V-1: Ein Stand der Recherche einen Tag nach dem Prüfdatum macht einen Lauf ungültig. B V-2: Nicht erreichte Einträge zeigen bis 45 Minuten «läuft». B V-3: Ein aufgegebener Eintrag behält alte Notizen. B V-4: Spätes Aufräumen könnte Prüfvermerke löschen.
+  - C V-1: «Ruhig und vorhersehbar» gilt nicht für die Lektion selbst. C V-2: In den ruhigen Arten springt das Lektionsbild bei 390 px seitlich zum besprochenen Element.
+- **Offen aus A-2:** Hersteller + dessen YouTube-Kanal, Agenturtext ohne Angabe des Ursprungs, Medienmitteilung auf zwei Portalen (EurekAlert, ScienceDaily, idw) zählen weiter als zwei. Verlag und Sammelstelle werden nur am Titel erkannt. Nicht umgesetzt ist der Vorschlag, zwei Wissenschafts-Quellen ohne `authors` und `grade` nie als unabhängig zu zählen: Er würde auch echte Paare herabstufen.
+- **Technik:** Datenbank-Regeln, Berechtigungen und Auftragstexte unverändert. Ein älterer Test erlaubte `google.com/search?q=…` als Quelle; er ist an A-1 angepasst.
+- **Nicht geprüft:** echte Plattform, Safari, Firefox, echte Vorleseprogramme; ob die gesperrten Kopien heute erreichbar sind.

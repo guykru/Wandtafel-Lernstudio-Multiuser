@@ -3,6 +3,24 @@
 // Thema und «Lektion erstellen» in einem Rahmen, darunter Länge und Quellen. So gibt es kein zweites Feld.
 // open: die Eingabe ist zu Beginn offen (z. B. solange es noch keine Lektion gibt).
 const TOPIC_HINT = "Thema eingeben, z. B. Wie man die Weltherrschaft an sich reisst", TOPIC_FREE = "Thema (freiwillig)";
+const TOPIC_SHORT = "Thema eingeben"; // Handy: das Beispiel hat im Feld keinen Platz (fünfzehnte Prüfung, C-4)
+// Handybreite: je Fenster ein einziger Beobachter, der nur die jüngste Eingabe nachführt. So sammelt sich beim Neuaufbau der Tafel nichts an.
+const phones = new WeakMap();
+function phoneWidth(win, onTurn) {
+  let p = win ? phones.get(win) : null;
+  if (!p) {
+    p = { mq: win?.matchMedia?.("(max-width: 600px)") ?? null, onTurn };
+    p.mq?.addEventListener?.("change", () => p.onTurn());
+    if (win) phones.set(win, p);
+  }
+  p.onTurn = onTurn;
+  return () => !!p.mq?.matches;
+}
+// Ausführlicher Kopf: das Themenfeld behält sein Beispiel, am Handy steht auch dort der kurze Text.
+export function topicHint(topic) {
+  const long = topic.placeholder, sync = () => { topic.placeholder = narrow() ? TOPIC_SHORT : long; };
+  const narrow = phoneWidth(topic.ownerDocument?.defaultView, sync); sync();
+}
 export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, back = null, open = false }) {
   // Der Knopf ist verborgen: das Suchfeld (erste Zeile der Vorschläge) ist der Einstieg. Er bleibt als Auslöser für Schnellsuche, Ziele und Poster.
   const btn = h("button", { type: "button", class: "primary", "data-act": "new-lesson", "aria-controls": form.id, text: "Neue Lektion", hidden: "" });
@@ -12,8 +30,9 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, bac
   const filled = (f) => (f.type === "file" ? (f.files?.length ?? 0) > 0 : f.type !== "checkbox" && String(f.value ?? "").trim() !== "");
   const sync = () => {
     const source = [...form.querySelectorAll("input, textarea")].some((f) => f !== topic && filled(f));
-    go?.classList.toggle("idle", !source && !topic.value.trim()); topic.placeholder = source ? TOPIC_FREE : TOPIC_HINT;
+    go?.classList.toggle("idle", !source && !topic.value.trim()); topic.placeholder = source ? TOPIC_FREE : narrow() ? TOPIC_SHORT : TOPIC_HINT;
   };
+  const narrow = phoneWidth(form.ownerDocument?.defaultView, sync);
   const set = (on) => { form.hidden = !on; if (wrap) wrap.hidden = on; btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) sync(); };
   const close = () => { const inForm = form.contains(btn.ownerDocument?.activeElement); set(false); if (inForm) home.focus?.(); };
   // Der zweite Klick eines Doppelklicks schliesst nicht wieder (der Fokus stünde sonst im verborgenen Feld);

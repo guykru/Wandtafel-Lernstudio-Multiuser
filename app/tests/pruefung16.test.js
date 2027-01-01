@@ -361,6 +361,7 @@ test("P16-N-M5: nie eine gelöschte Lektion mit einem wartenden Auftrag (der Tas
 
 test("P16-N-M6: Sperrliste: Google Übersetzer mit Länder-Domain und Google-AMP-Adressen", () => {
   for (const u of ["https://translate.google.de/translate?u=https://en.wikipedia.org/wiki/X", "https://translate.google.ch/translate?sl=en&u=https%3A%2F%2Fwww.reddit.com%2Fr%2Fx",
-    "https://www.google.com/amp/s/www.reddit.com/r/x", "https://www.google.de/amp/s/en.m.wikipedia.org/wiki/X"]) assert.equal(blockedSource(u), true, u);
-  for (const u of ["https://translate.google.de/translate?u=https://learn.microsoft.com/x", "https://www.google.com/amp/s/learn.microsoft.com/x", "https://www.google.com/search?q=reddit"]) assert.equal(blockedSource(u), false, u);
+    "https://www.google.com/amp/s/www.reddit.com/r/x", "https://www.google.de/amp/s/en.m.wikipedia.org/wiki/X",
+    "https://www.google.com/search?q=reddit" /* Trefferliste: seit der fünfzehnten Prüfung (A-1) kein Beleg */]) assert.equal(blockedSource(u), true, u);
+  for (const u of ["https://translate.google.de/translate?u=https://learn.microsoft.com/x", "https://www.google.com/amp/s/learn.microsoft.com/x", "https://www.google.com/search/howsearchworks/?q=reddit"]) assert.equal(blockedSource(u), false, u);
 });

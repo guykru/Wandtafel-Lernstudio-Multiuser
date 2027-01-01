@@ -902,3 +902,69 @@ test("Quiz, Reihenfolge und Ratefrage: keine unsichtbaren Zeichen, gleich ausseh
   assert.deepEqual(g.options, ["Honig", "Wachs", "Wasser"]); assert.doesNotMatch(g.q + g.why, bad);
   assert.equal(guess(["Honig", "Honig\u200b", "Wasser"]), null);
 });
+
+// Fünfzehnte Prüfung (1.1.2027), A-1: weitere Kopien und Hüllen, Suchergebnis-Seiten, Proofpoint v2.
+test("Sperrliste: weitere Kopien, Hüllen und Suchergebnis-Seiten zählen nie als Beleg; freie Seiten bleiben frei (1.1.2027, A-1)", () => {
+  setStore12(null); setOwn12({});
+  const v2 = (u) => `https://urldefense.proofpoint.com/v2/url?u=${u}&d=DwMF&c=x`;
+  const never = ["https://de.linkfang.org/wiki/Kernfusion", "https://de-academic.com/dic.nsf/dewiki/1", "https://en-academic.com/dic.nsf/enwiki/1", "https://thereaderwiki.com/en/Fusion",
+    "https://hmong.wiki/wiki/Fusion", "https://gaz.wiki/wiki/en/Fusion", "https://library.kiwix.org/content/wikipedia_en_all/A/Fusion", "https://wl.vern.cc/wiki/Fusion",
+    "https://pullpush.io/x", "https://search.pullpush.io/?q=x", "https://rareddit.com/r/x", "https://arctic-shift.photon-reddit.com/x", "https://reddit.invak.id/r/x",
+    "https://qastack.com/programming/1/x", "https://stackoom.com/question/1", "https://newbedev.com/x", "https://www.it-swarm.dev/x", "https://exchangetuts.com/x",
+    "https://syntaxfix.com/question/1/x", "https://stackovergo.com/x", "https://9to5answer.com/x", "https://itecnote.com/tecnote/x", "https://www.py4u.net/discuss/1",
+    "https://perma.cc/ABCD-1234", "https://g.page/x", "https://getpocket.com/read/123", "https://app.getpocket.com/read/1",
+    v2("https-3A__en.wikipedia.org_wiki_X"), v2("https-3A__www.reddit.com_r_x"), v2("https-3A__bit.ly_abc"),
+    "https://www.google.com/search?q=site:wikipedia.org+fusion", "https://www.google.ch/search?hl=de&q=fusion", "https://google.com/?q=fusion", "https://www.bing.com/search?q=fusion",
+    "https://duckduckgo.com/?q=fusion", "https://duckduckgo.com/?t=h_&q=fusion&ia=web", "https://html.duckduckgo.com/html/?q=fusion", "https://search.brave.com/search?q=fusion",
+    "https://www.ecosia.org/search?q=fusion", "https://scholar.google.com/scholar?q=fusion", "https://web.archive.org/web/2024/https://www.google.com/search?q=fusion"];
+  const still = ["https://www.britannica.com/science/nuclear-fusion", "https://www.iaea.org/x", v2("https-3A__www.iaea.org_news_kern-2Dfusion"),
+    "https://urldefense.com/v3/__https://www.iaea.org/x__;!!abc$", "https://www.google.com/search/howsearchworks/", "https://developers.google.com/search/docs/x",
+    "https://www.google.com/url?q=https://www.iaea.org/x", "https://www.bing.com/webmasters/help/x", "https://duckduckgo.com/privacy", "https://blog.google/products/search/x",
+    "https://docs.vendor.com/search?q=reddit.com", "https://getpocket.com/explore/item/x", "https://www.kiwix.org/en/about", "https://academic.oup.com/x", "https://www.academic.com/x",
+    "https://www.proofpoint.com/us/threat-reference/x", "https://redditinc.com/policies", "https://www.nature.com/articles/wikipedia-study"];
+  for (const u of never) { assert.equal(blocked12(u), true, u); assert.equal(isProof12({ url: u }), false, u); }
+  for (const u of still) { assert.equal(blocked12(u), false, u); assert.equal(isProof12({ url: u }), true, `bleibt ein Beleg: ${u}`); }
+  assert.equal(siteOf12(v2("https-3A__www.iaea.org_x")), "iaea.org");
+  setOwn12({});
+});
+
+// A-3: Lektion für Kinder: keine Plattform für Video, soziale Medien, Chat oder Foren und kein Kurzlink als Quelle, welche Art der Task auch nennt.
+test("Lektion für Kinder: Plattformen und Kurzlinks sind nie eine Quelle, auch nicht als «vendor» oder «science» (1.1.2027, A-3)", () => {
+  const bad = ["https://www.youtube.com/watch?v=abc", "https://m.youtube.com/watch?v=abc", "https://youtu.be/abc", "https://www.youtube-nocookie.com/embed/abc", "https://vimeo.com/1",
+    "https://www.tiktok.com/@x/video/1", "https://www.twitch.tv/x", "https://www.instagram.com/p/x", "https://www.facebook.com/x", "https://x.com/a/status/1", "https://twitter.com/a",
+    "https://www.snapchat.com/add/x", "https://www.pinterest.com/pin/1", "https://www.pinterest.ch/pin/1", "https://mastodon.social/@x", "https://bsky.app/profile/x", "https://discord.gg/abc",
+    "https://discord.com/channels/1", "https://t.me/kanal", "https://wa.me/1", "https://chat.whatsapp.com/x", "https://www.4chan.org/b/", "https://boards.4chan.org/b/", "https://www.gutefrage.net/x",
+    "https://bit.ly/abc", "https://www.reddit.com/r/x", "https://web.archive.org/web/2024/https://www.youtube.com/watch?v=abc", "https://www-tiktok-com.translate.goog/@x"];
+  const good = ["https://www.iaea.org/ok", "https://www.nature.com/ok", "https://www.nationalgeographic.com/x", "https://www.nhm.ac.uk/x", "https://kids.nasa.gov/youtube.com"];
+  const all = [...bad, ...good], base = sampleLesson();
+  const make = (urls, kind, audience) => validateLesson({ ...base, status: "researched", sourceType: "research", trust: 2, ...(audience ? { audience } : {}),
+    sources: urls.map((url) => ({ url, kind, title: "Quelle", supports: [1] })),
+    steps: base.steps.map((s, i) => (i ? s : { ...s, claims: [{ text: "Eine Aussage für Kinder.", cites: urls.slice(-3).map((url) => ({ url, quote: "Eine wörtliche Stelle." })) }] })) }).lesson;
+  for (const kind of ["vendor", "science"]) for (const url of all) {
+    const lesson = make([url], kind, "kids"), ok = good.includes(url);
+    assert.deepEqual(lesson.sources.map((s) => s.url), ok ? [url] : [], `${kind} ${url}`);
+    assert.equal((lesson.steps[0].claims?.[0]?.cites ?? []).length, ok ? 1 : 0, `Aussage: ${url}`);
+  }
+  assert.deepEqual(make(["https://www.youtube.com/watch?v=abc", "https://www.iaea.org/ok"], "vendor", "kids").sources[0].supports, [1], "die Zuordnung bleibt bei der richtigen Quelle");
+  assert.equal(make(["https://www.youtube.com/watch?v=abc"], "vendor", "").sources.length, 1, "bei Erwachsenen unverändert");
+});
+
+// A-4: alle unsichtbaren Zeichen wie bei den Befehlen (visibleCode); eine leer wirkende Antwort gilt nicht.
+test("Quiz, Reihenfolge und Ratefrage: auch Füllzeichen und Variantenwähler fallen weg, leer wirkende Antworten gelten nicht (1.1.2027, A-4)", async () => {
+  const { cleanQuiz } = await import("../src/extras.js"), { cleanOrder } = await import("../src/kids-order.js"), { parseGuess } = await import("../src/kids-make.js");
+  const { cleanShown } = await import("../src/claims.js");
+  const signs = ["\u034f", "\u3164", "\u115f", "\u1160", "\uffa0", "\u2800", "\ufe0f", "\ufe00", "\u{e0100}", "\u180b", "\u17b5", "\u{1d173}", "\ufff9", "\u200b", "\u00ad", "\u200d", "\u202e", "\u2063", "\u2028"];
+  const quiz = (options) => cleanQuiz([{ q: "Was schlüpft?", options, correct: 0, why: "" }]).length, guess = (options) => parseGuess(JSON.stringify({ q: "Wer?", options, correct: 0, why: "Darum." }));
+  assert.equal(quiz(["Raupe", "Ei", "Puppe", "Falter"]), 1); assert.ok(guess(["Raupe", "Ei", "Puppe"]));
+  for (const ch of signs) {
+    const name = `U+${ch.codePointAt(0).toString(16)}`;
+    assert.equal(cleanShown(`Rau${ch}pe${ch}`, 99), ch === "\u2028" ? "Rau pe" : "Raupe", name); assert.equal(cleanShown(ch + ch, 99), "", name);
+    assert.equal(visibleCode(`rm${ch} x`), "rm x", `${name}: dieselbe Liste bei den Befehlen`);
+    assert.equal(quiz(["Raupe", `Raupe${ch}`, "Puppe", "Falter"]), 0, name); assert.equal(quiz(["Raupe", ch + ch, "Puppe", "Falter"]), 0, name);
+    assert.equal(guess(["Raupe", `Raupe${ch}`, "Puppe"]), null, name); assert.equal(cleanOrder({ q: "Ordne", items: ["Ei", `Ei${ch}`, "Falter"], why: "" }), null, name);
+  }
+  for (const e of ["❤\ufe0f", "☀\ufe0f", "1\ufe0f\u20e3", "👨\u200d👩\u200d👧", "🏳\ufe0f\u200d🌈", "👍🏽"]) assert.equal(cleanShown(e, 99), e, `Bildzeichen ${e}`);
+  assert.equal(cleanShown("❤\ufe0f\ufe0f a\ufe0f", 99), "❤\ufe0f a");
+  for (const blank of ["\u0301", " \u0301 ", "\u0000", "\ue000"]) assert.equal(cleanShown(blank, 99), "", "nichts zu sehen");
+  assert.equal(quiz(["+", "−", "·", ":"]), 1, "Rechenzeichen sieht man: sie bleiben Antworten");
+});

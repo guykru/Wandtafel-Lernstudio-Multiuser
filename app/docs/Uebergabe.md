@@ -16,6 +16,8 @@ Stand: 26.12.2026, PR 324 (drei Verdachtsfälle der vierzehnten Prüfung) mit Gu
 
 ## Stand
 
+- **PR 327** (1.1.2027, veröffentlicht, Version 1798833690-104e): drei am Handy sichtbare Befunde der fünfzehnten Prüfung (C-3 Tippflächen 44 px, C-4 kurzer Platzhalter, C-5 Spickzettel-Bild schiebbar; Entscheid Guy, 1.1.2027: «Alle drei, Bild schiebbar»). Einzelheiten «Neuerungen 3».
+- **PR 326** (1.1.2027, veröffentlicht, Version 1798821931-247d): fünfzehnte Prüfung der ganzen App, 3 Prüfer mit Fable 5.2; 11 Befunde (alle niedrig), die acht ohne sichtbare Änderung behoben mit Tests. Einzelheiten «Neuerungen 3».
 - **PR 322** (26.12.2026, zusammengeführt und veröffentlicht, Version 1798303128-d575): Schrift im Lektionsbild und auf der Tafel auf dem Handy mindestens 12 px (C-2 der vierzehnten Prüfung), nur `styles.css`. Multiuser-Übertrag offen. Einzelheiten «Neuerungen 3».
 - **PR 320** (26.12.2026, noch nicht veröffentlicht): vierzehnte Prüfung der ganzen App, 4 Prüfer und 1 Nachprüfer mit Fable 5.2; 21 Befunde (0 hoch) und 4 Nachbefunde, behoben mit Tests bis auf C-2 (Entscheid Guy). Die unabhängige Prüfung von PR 318 ist damit erledigt. Einzelheiten «Neuerungen 3», Abschnitt «Vierzehnte Prüfung».
 - **PR 318** (26.12.2026, zusammengeführt und veröffentlicht): Gegenprüfung startet nur noch mit «Jetzt prüfen»; eine Wiederholung liest nur die fehlenden Quellen. Auftragstext im Task «Wandtafel Gegenprüfung» am 26.12.2026 ersetzt. Offen: ein echter Lauf damit, unabhängige Prüfung. Einzelheiten «Neuerungen 3».
@@ -52,6 +54,8 @@ Stand: 26.12.2026, PR 324 (drei Verdachtsfälle der vierzehnten Prüfung) mit Gu
 
 ## Zu veröffentlichen
 
+- **PR 327 veröffentlicht** am 1.1.2027 (Version 1798833690-104e, 6 Dateien, Rückweg 1798821931-247d). Nichts zu veröffentlichen.
+- **PR 326 veröffentlicht** am 1.1.2027 (Version 1798821931-247d, 8 Dateien, Rückweg 1798304271-8449). Im Multiuser-Repo fehlen PR 326 und 327 noch (`--seit 9bea1ff`).
 - **Veröffentlicht: PR 324** (drei Verdachtsfälle der vierzehnten Prüfung, 26.12.2026): 4 Dateien (`src/app.js`, `src/kids-lock-view.js`, `src/pico-view.js`, `styles.css`), Version 1798304271-8449; Text im Task «Wandtafel Warteschlange» ersetzt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, Modell `claude-opus-5-6`). Multiuser-Übertrag zusammen mit PR 322 offen.
 - **Veröffentlicht: PR 320** (vierzehnte Prüfung der ganzen App, 26.12.2026, Guys Ja per Karte): Merge 921e4da, Version 1798302402-bacd. Geänderte App-Dateien gegenüber c244f75 (19; `index.html` und `vendor/` unverändert): `src/claims.js`, `src/crosscheck-again.js`, `src/crosscheck-apply.js`, `src/crosscheck-run.js`, `src/crosscheck-settings.js`, `src/extras.js`, `src/i18n-en.js`, `src/i18n.js`, `src/kids-make.js`, `src/kids-order.js`, `src/kids-play.js`, `src/pico-more.js`, `src/pico-view.js`, `src/pico.js`, `src/source-trust.js`, `src/store.js`, `src/usage-view.js`, `src/usage.js`, `styles.css`. Rückweg: Version 1798297369-c806 (PR 318).
   - **Task-Text der Gegenprüfung ersetzt** (26.12.2026, 16:27 UTC): Task «Wandtafel Gegenprüfung» mit der Ausgabe von `node task/build-crosscheck.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, Modell `claude-opus-5-6` mitgeben. Text des Recherche-Tasks unverändert.
