@@ -1,4 +1,5 @@
-// Misst die wirksame Schriftgrösse im Lektionsbild und auf der Tafel und macht Bilder davon (C-2 der vierzehnten Prüfung, 26.12.2026).
+// Misst die wirksame Schriftgrösse im Lektionsbild und auf der Tafel und macht Bilder davon (C-2 der vierzehnten Prüfung, 26.12.2026),
+// dazu im Bild des Spickzettels (C-5 der fünfzehnten Prüfung; dort zählt die Grösse auch in Kreide).
 // Aufruf: node tests/smoke/schrift_messen.cjs [Bildordner] [--breite=390] [--root=Ordner der App]   (braucht Playwright mit Chromium)
 // Fehler, wenn in den vier Designs mit serifenloser Schrift ein Text unter 12 px wirkt oder aus seinem Kasten ragt. Kreide wird nur gemeldet.
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -50,14 +51,14 @@ const measure = ([sel, kasten]) => [...document.querySelectorAll(`${sel} text`)]
   await Promise.all(["chalk", "slate", "flexunite", "modern", "paper"].map(async (theme) => {
     const seed = { "settings/main": { autoPlay: false, autoChosen: true, profileAsk: false, lastBackup: "2026-12-05T20:00:00.000Z", calm: true, voice: "off", theme },
       ...Object.fromEntries(TITLES.map((t, i) => [`lessons/l${i}`, lesson(`l${i}`, t, i % 2 === 0)])) };
-    const page = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: out ? 2 : 1 });
-    page.on("pageerror", (e) => problems.push(`${theme}: ${e.message}`));
+    const main = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: out ? 2 : 1 });
+    const page = main; page.on("pageerror", (e) => problems.push(`${theme}: ${e.message}`));
     await page.addInitScript(`localStorage.setItem('wandtafel.theme', '${theme}'); window.__seed = ${JSON.stringify(seed)};${STUB}`);
-    const check = async (where, sel, kasten) => {
+    const check = async (where, sel, kasten, strict = theme !== "chalk", page = main) => {
       const all = await page.evaluate(measure, [sel, kasten]), low = all.filter((x) => x.px < 11.95), over = all.filter((x) => x.over > 0.5);
       if (!all.length) problems.push(`${theme} ${where}: kein Text gemessen`);
       console.log(`${theme} ${where}: ${all.length} Texte, kleinster ${Math.min(...all.map((x) => x.px)).toFixed(1)} px, unter 12 px: ${low.length}, über den Kasten: ${over.length}`);
-      if (theme !== "chalk") for (const x of [...low, ...over]) problems.push(`${theme} ${where}: «${x.text}» ${x.px.toFixed(1)} px, ragt ${x.over.toFixed(1)} px hinaus`);
+      if (strict) for (const x of [...low, ...(theme === "chalk" ? [] : over)]) problems.push(`${theme} ${where}: «${x.text}» ${x.px.toFixed(1)} px, ragt ${x.over.toFixed(1)} px hinaus`);
     };
     await page.goto(url); await page.waitForSelector("svg.map .node"); await page.waitForTimeout(500);
     await check("Tafel", "svg.map", ".node");
@@ -70,6 +71,20 @@ const measure = ([sel, kasten]) => [...document.querySelectorAll(`${sel} text`)]
       if (out) await page.screenshot({ path: path.join(out, `lektion-${k + 1}-${theme}.png`) });
     }
     await page.close();
+    // Spickzettel: er zeigt das vollste Tafelbild, darum je Bild eine Lektion mit einem einzigen Schritt
+    const db = { "settings/main": seed["settings/main"] };
+    for (const k of [0, 1]) { const l = lesson(`s${k}`, TITLES[k], true); db[`lessons/s${k}`] = { ...l, steps: [l.steps[k]] }; }
+    for (const k of [0, 1]) {
+      const p = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: out ? 2 : 1 });
+      p.on("pageerror", (e) => problems.push(`${theme}: ${e.message}`));
+      await p.addInitScript(`localStorage.setItem('wandtafel.theme', '${theme}'); window.__seed = ${JSON.stringify(db)};${STUB}`);
+      await p.goto(url); await p.locator(`svg.map [data-id="s${k}"]`).click(); await p.waitForSelector("svg.board [data-el]", { state: "attached" });
+      await p.locator("#lesson-more summary").click(); await p.locator('[data-act="sheet"]').first().click(); await p.waitForSelector("#sheet svg.board"); await p.waitForTimeout(400);
+      await check(`Spickzettel ${k + 1}`, "#sheet svg.board", ".el-box", true, p);
+      const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) problems.push(`${theme} Spickzettel ${k + 1}: Seite ${wide} px zu breit`);
+      if (out) { await p.locator("#sheet .sheet-board").scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(out, `spickzettel-${k + 1}-${theme}.png`) }); }
+      await p.close();
+    }
   }));
   await browser.close(); srv.close();
   if (problems.length) { console.error(problems.join("\n")); process.exit(1); }

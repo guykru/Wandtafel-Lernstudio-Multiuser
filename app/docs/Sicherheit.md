@@ -173,6 +173,18 @@ Kein Befund «hoch» oder «mittel». Behoben (Sperrtests mit «(Prüfung 12, A-
 - **Vermerk `applied` in `crosscheck/{id}`:** kommt aus der Datenbank und gilt als fremd. `applyCrossNow` (`src/store.js`) nimmt ihn nur mit `open` als ganzer Zahl ab 0 und `before` als Liste. Wirft das Auswerten eines Eintrags mit kaputten Feldern, gilt er als ungültig und schliesst (N-2).
 - Tests: `tests/sicherheit.test.js`, `tests/pruefung-14-nachpruefung.test.js`.
 
+## Fünfzehnte Prüfung (1.1.2027), Prüfer A
+
+- **A-1, Sperrliste** (`src/source-trust.js`):
+  - `MIRRORS`, Wikipedia: `linkfang.org`, `de-academic.com`, `en-academic.com`, `thereaderwiki.com`, `hmong.wiki`, `gaz.wiki`, `library.kiwix.org`, `wl.vern.cc`. Reddit: `pullpush.io`, `rareddit.com`, `photon-reddit.com`, `reddit.invak.id`. Stack Overflow: `qastack.com`, `stackoom.com`, `newbedev.com`, `it-swarm.dev`, `exchangetuts.com`, `syntaxfix.com`, `stackovergo.com`, `9to5answer.com`, `itecnote.com`, `py4u.net`.
+  - `SHORTENERS`: `perma.cc`, `g.page`. Dazu `getpocket.com/read/<Nummer>` (`hiddenPage`): das Ziel ist nie sichtbar.
+  - Trefferlisten (`searchPage`): Google, Google Scholar, Bing, DuckDuckGo, Brave, Ecosia, Kagi, Startpage, Qwant, Yahoo, Yandex, Baidu. Nur die Liste selbst; die Suche auf der Seite eines Herstellers bleibt frei.
+  - Hüllen: `urldefense.proofpoint.com/v2/url?u=https-3A__<Seite>_<Pfad>` und `urldefense.com/v3/__https://<Seite>__;` tragen die Seite (`proofpointOf`), für Sperre und Herausgeber.
+  - Gegenprobe im Test: 18 freie Adressen bleiben ein Beleg.
+- **A-3, Lektion für Kinder:** `validateLesson` lässt keine Plattform für Video, soziale Medien, Chat oder Foren und keinen Kurzlink als Quelle zu (`kidsPlatform`, Liste `KIDS_PLATFORMS`), auch nicht hinter Archiv oder Übersetzer. Shops kennt die Liste nicht.
+- **A-4, unsichtbare Zeichen:** eine Liste (`INVISIBLE` in `src/claims.js`) für `visibleCode` und `cleanShown`. Die Variantenwahl bleibt nach Bildzeichen. Gleiche Buchstaben aus zwei Schriften (kyrillisches «а») bleiben offen.
+- Tests: `tests/sicherheit.test.js`, `tests/pruefung-15-befunde.test.js`.
+
 **Checkliste, neu:** Neuer KI-Text mit Auswahl oder Vergleich: zuerst `cleanShown`, dann vergleichen.
 
 ## Bewusst offen (6.12.2026)

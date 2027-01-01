@@ -1,7 +1,8 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
 import { cleanClaims, stepClaims, cleanCrossCheck, cleanGrade, cleanAuthors, claimSummary, claimLevel, stepLevelOf } from "./claims.js";
-import { newRule, TRUST_RULE, MAX_CLAIMS, claimOpts, checkedOk } from "./claims.js";
+import { newRule, TRUST_RULE, MAX_CLAIMS, claimOpts, checkedOk, INVISIBLE } from "./claims.js";
+import { searchPage, hiddenPage, proofpointOf, kidsPlatform } from "./source-trust.js";
 import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin, independentCount } from "./source-trust.js";
 export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
 export const GRID = { cols: 6, rows: 4 };
@@ -62,6 +63,7 @@ export const blockedSource = (url) => {
 const blockedUrl = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
+  if (searchPage(url) || hiddenPage(url)) return true; // Trefferliste oder Ziel unsichtbar: keine Seite, kein Beleg (fünfzehnte Prüfung, A-1)
   if (host === "web.archive.org" || host === "archive.org") { const m = /\/web\/[^/]*\/(?:https?:\/\/)?([^/?#]+)/i.exec(String(url).replace(/^https?:\/\/[^/]+/i, "")); if (m && blockedHost(m[1].toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, ""))) return true; }
   // Kopien bei archive.today (archive.ph/is/…) und im Google-Cache, die die gesperrte Adresse im Pfad oder in q=cache: tragen (Prüfung 15)
   let raw = String(url); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ } // auch kodierte Adressen (Nachprüfung 15)
@@ -114,6 +116,7 @@ function carriedTexts(url) {
   for (const t of [...texts]) { const found = [...t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)]; if (found.length > MAX_BING) crowded = true;
     for (const m of found.slice(0, MAX_BING)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
   }
+  const packed = proofpointOf(url); if (packed) texts.push(packed); // E-Mail-Schutz mit umgeschriebener Adresse (fünfzehnte Prüfung, A-1)
   texts.crowded = crowded;
   lastTexts = { url, texts };
   return texts;
@@ -433,7 +436,7 @@ export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).map((st)
 // Befehle eines Schritts (cmd, PowerShell, CLI …): wörtlich, getrennt vom gesprochenen Text.
 export const MAX_COMMANDS = 6;
 export const MAX_COMMAND_LENGTH = 4000;
-export const visibleCode = (t) => String(t ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\u034F\u115F\u1160\u3164\uFFA0\u2800\uFE00-\uFE0F]|\p{Cf}/gu, "").trim(); // auch Füllzeichen und Variantenwähler, wie normTerm (Prüfung 7)
+export const visibleCode = (t) => String(t ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029]/g, "").replace(INVISIBLE, "").trim(); // auch Füllzeichen und Variantenwähler, wie normTerm (Prüfung 7)
 function cleanCommands(raw) {
   // Ein abgeschnittener Befehl wäre beim Kopieren falsch: überlange fallen ganz weg.
   // Unsichtbares (Steuerzeichen ausser Zeilenumbruch und Tabulator, Richtungs- und Null-Breite-Zeichen) fällt weg: kopiert wird genau, was man sieht (Sicherheitsprüfung 12.2026).
@@ -716,7 +719,8 @@ export function validateLesson(raw) {
   };
   // Lektion für Kinder (Guy, 13.12.2026): als Quelle zählen nur Hersteller, Behörden und Wissenschaft (auch Museen, Hochschulen); keine Links
   // zum Ansehen (Videos, YouTube erst ab 16). Gilt auch, wenn der Task anderes schreibt.
-  const kidsKeep = base.audience === "kids" ? base.sources.map((x, i) => (["vendor", "science"].includes(x.kind) ? i : -1)).filter((i) => i >= 0) : null; // Stellen der erlaubten Quellen (für "supports")
+  // Plattformen für Video, soziale Medien, Chat und Foren sowie Kurzlinks fallen weg, auch als «vendor» oder «science» (fünfzehnte Prüfung, A-3).
+  const kidsKeep = base.audience === "kids" ? base.sources.map((x, i) => (["vendor", "science"].includes(x.kind) && !kidsPlatform(x.url) ? i : -1)).filter((i) => i >= 0) : null; // Stellen der erlaubten Quellen (für "supports")
   if (kidsKeep) { base.sources = kidsKeep.map((i) => base.sources[i]); base.watch = []; }
   // Prüfung 12 (A-1): dieselbe Regel für die übrigen Stellen mit Adresse oder Befehl. Der Grund der Neufassung bleibt als Text ohne Adresse;
   // veraltete Stellen (immer mit Adresse), aktuelle Probleme und Befehle zum Kopieren gibt es bei Kindern nicht, was immer der Task schreibt.

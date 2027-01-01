@@ -49,6 +49,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 - **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht die Anleitung «So funktioniert die App» ein, seit 30.11.2026 in sechs Abschnitten zum Aufklappen: Lektion erstellen, In der Lektion, Wandtafel, Entdecken und Lernen, Einstellungen und Sicherung, Tastenkürzel. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
 - **Handy (bis 600 px, seit PR 216):** oben nur «Lernstudio», Entdecken/Lernen und das Menü «…» (Anleitung, Ganzer Bildschirm; Escape schliesst). Die Reiter stehen als Leiste am unteren Rand; Karteikarten zeigt die Zahl fälliger Karten.
 - **Schrift auf dem Handy (seit PR 322):** In Hell, Dunkel, Schiefertafel und fleXunite sind Lektionsbild und Tafel bis 600 px breiter als der Bildschirm gezeichnet, damit die Schrift mindestens 12 px gross ist; seitlich schieben wie bisher.
+- **Spickzettel auf dem Handy (seit PR 327):** Das Tafelbild steht bis 600 px in lesbarer Grösse in einem eigenen Rahmen: mit dem Finger seitlich schieben, mit der Tastatur Tab und dann ← →. Der Ausdruck bleibt gleich.
 - Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
 
 ## Ansichten

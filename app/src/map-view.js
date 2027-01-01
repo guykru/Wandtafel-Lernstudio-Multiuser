@@ -21,7 +21,7 @@ import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js"; import { createDeleteHere } from "./map-delete.js";
 import { sourceChips } from "./source-chips.js";
-import { compactHead, newTopicRow, emptyHead, emptyBoard } from "./compact-head.js";
+import { compactHead, topicHint, newTopicRow, emptyHead, emptyBoard } from "./compact-head.js";
 import { saveBackup, backupSentences } from "./backup.js"; import { backupHint } from "./backup-hint.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
@@ -462,8 +462,11 @@ export function createMapView(ctx) {
     mapTools.appendChild(toolGroup(h, { views: [mapBtn, listBtn, poster.button], zoom: zoomGroup, listSel, more: moreMenu.node }));
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
+    if (!compact) topicHint(topic);
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, back: search, open: allLessons().length === 0 });
     const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, feelBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
+    // Überschrift für Vorleseprogramme: Die Kästen darunter sind H3 (fünfzehnte Prüfung, C-2)
+    view.prepend(h("h2", { class: "sr-only", text: "Wandtafel" }));
     refreshMap(); route.restore(); route.load();
   }
 

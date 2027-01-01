@@ -11,13 +11,13 @@ export function buildPractice(doc, { practice, fromSource = false, note = "", ca
   box.appendChild(el("summary", "", "In der Praxis"));
   if (note) box.appendChild(el("p", "meta", note));
   if (practice.requirements?.length) {
-    box.appendChild(el("h4", "", "Voraussetzungen und Abhängigkeiten"));
+    box.appendChild(el("h3", "", "Voraussetzungen und Abhängigkeiten"));
     const ul = own(el("ul", "practice-req"));
     for (const r of practice.requirements) ul.appendChild(el("li", "", r));
     box.appendChild(ul);
   }
   if (practice.pitfalls?.length) {
-    box.appendChild(el("h4", "", "Häufige Fehler"));
+    box.appendChild(el("h3", "", "Häufige Fehler"));
     for (const p of practice.pitfalls) {
       const row = el("div", "pitfall");
       row.appendChild(own(el("strong", "", p.symptom)));
@@ -27,7 +27,7 @@ export function buildPractice(doc, { practice, fromSource = false, note = "", ca
     }
   }
   // Anleitung
-  box.appendChild(el("h4", "", "Schritt-für-Schritt-Anleitung"));
+  box.appendChild(el("h3", "", "Schritt-für-Schritt-Anleitung"));
   const via = el("select"); via.id = "guide-via"; via.setAttribute("aria-label", "Weg der Anleitung");
   for (const [id, label] of GUIDE_WAYS) { const o = el("option", "", label); o.value = id; via.appendChild(o); }
   via.value = practice.guideVia === "cli" ? "cli" : "portal";

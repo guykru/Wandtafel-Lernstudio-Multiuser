@@ -25,7 +25,9 @@ export const SHORTENERS = ["t.co", "bit.ly", "bitly.com", "tinyurl.com", "goo.gl
   // zwölfte Prüfung (A-2): weitere Kurzlinks und Link-Sammelseiten; ghostarchive.org zeigt nur eine Kurzkennung, das Ziel bleibt unsichtbar
   "shorturl.asia", "s.id", "dub.sh", "lnk.bio", "linktr.ee", "ghostarchive.org",
   // 26.12.2026 (A-3): Teilen-Links von Google (g.co ganz, nicht nur /kgs: das Ziel ist nie sichtbar) und weitere Kurzlinks
-  "search.app", "share.google", "g.co", "urlz.fr", "kutt.it"];
+  "search.app", "share.google", "g.co", "urlz.fr", "kutt.it",
+  // fünfzehnte Prüfung (A-1): Archiv mit blosser Kennung (wie ghostarchive.org) und Kurzlinks auf Firmenprofile
+  "perma.cc", "g.page"];
 // Offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten (Prüfung 10): zählen nie als Beleg, was immer der Task dazu einträgt. Seit Prüfung 8 hier, damit auch «Immer vertrauen» sie kennt.
 export const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "stackapps.com", "quora.com", "wikipedia.de", "wikidata.org", "wikimedia.org", "wikiversity.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org"]; // Wikimedia-Projekte und stackapps.com seit Prüfung 15
 // Kurzadressen der gesperrten Seiten (Prüfung 13); seit Prüfung 16 auch wikipedia.com und Nebenadressen von Reddit
@@ -38,7 +40,23 @@ export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org"
   "wikipedia-on-ipfs.org", "wikipedia.thefreedictionary.com", "encyclopedia.thefreedictionary.com", "justapedia.org", "encycloreader.org",
   "l.opnxng.com", "troddit.com", "redditp.com",
   // 26.12.2026 (A-3): Druckansicht von Stack Overflow, Lese-Kopie von Reddit, aus Wikipedia abgeleitete Lexika
-  "stackprinter.com", "libredd.it", "alchetron.com", "newworldencyclopedia.org"];
+  "stackprinter.com", "libredd.it", "alchetron.com", "newworldencyclopedia.org",
+  // fünfzehnte Prüfung (A-1): Kopien von Wikipedia (Kiwix nur die Bibliothek), Lese-Kopien von Reddit, abgeschriebene Antworten von Stack Overflow
+  "linkfang.org", "de-academic.com", "en-academic.com", "thereaderwiki.com", "hmong.wiki", "gaz.wiki", "library.kiwix.org", "wl.vern.cc",
+  "pullpush.io", "rareddit.com", "photon-reddit.com", "reddit.invak.id",
+  "qastack.com", "stackoom.com", "newbedev.com", "it-swarm.dev", "exchangetuts.com", "syntaxfix.com", "stackovergo.com",
+  "9to5answer.com", "itecnote.com", "py4u.net"];
+// Plattformen für Video, soziale Medien, Chat und Foren: in einer Lektion für Kinder nie eine Quelle,
+// egal welche Art der Task nennt (fünfzehnte Prüfung, A-3).
+const KIDS_PLATFORMS = [
+  "youtube.com", "youtu.be", "youtube-nocookie.com", "vimeo.com", "dailymotion.com", "dai.ly", "twitch.tv", "rumble.com", "odysee.com",
+  "bitchute.com", "bilibili.com", "kick.com", "tiktok.com", "facebook.com", "fb.com", "fb.watch", "fb.me", "instagram.com", "threads.net",
+  "threads.com", "x.com", "twitter.com", "nitter.net", "snapchat.com", "pin.it", "linkedin.com", "tumblr.com", "bsky.app", "mastodon.social",
+  "mastodon.online", "vk.com", "ok.ru", "weibo.com", "bereal.com", "truthsocial.com", "gab.com", "9gag.com", "imgur.com", "onlyfans.com",
+  "discord.com", "discord.gg", "discordapp.com", "t.me", "telegram.org", "telegram.me", "whatsapp.com", "wa.me", "signal.group", "slack.com",
+  "messenger.com", "m.me", "kik.com", "line.me", "viber.com", "wechat.com", "omegle.com", "ome.tv", "chatroulette.com", "character.ai", "4chan.org",
+  "4channel.org", "8kun.top", "gutefrage.net", "wer-weiss-was.de", "ask.fm", "tellonym.me", "jodel.com", "disqus.com", "lemmy.world",
+  "news.ycombinator.com", "steamcommunity.com"];
 // Endung aus Buchstaben oder in Punycode («xn--p1ai» für .рф): Umlaut- und kyrillische Adressen werden in Punycode gespeichert (Prüfung 7)
 const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/;
 const puny = (host) => { if (/^[a-z0-9.-]*$/.test(host)) return host; try { return new URL(`https://${host}/`).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };
@@ -123,6 +141,7 @@ export const trustedUrl = (url) => { const h = hostOf(url); return !!h && under(
 const spelled = (url) => { const texts = [String(url ?? "").normalize("NFKC")];
   for (let i = 0; i < 3; i++) { const t = texts[texts.length - 1], d = t.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { return decodeURIComponent(m); } catch { return m; } }); if (d === t) break; texts.push(d); }
   for (const t of [...texts]) for (const m of [...t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)].slice(0, 4)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
+  const packed = proofpointOf(url); if (packed) texts.push(packed);
   return texts.map((t) => t.normalize("NFKC").toLowerCase()); };
 const names = (texts, list) => list.length > 0 && texts.some((t) => list.some((b) => { for (const f of new Set([b, b.replace(/\./g, "-"), b.replace(/-/g, "--").replace(/\./g, "-")])) for (let i = t.indexOf(f); i >= 0; i = t.indexOf(f, i + 1)) if (!/[a-z0-9]/.test(t[i - 1] ?? "") && !/[a-z0-9-]/.test(t[i + f.length] ?? "")) return true; return false; }));
 export const blockKind = (url) => { const h = hostOf(url); if (ownBlockedHost(h)) return "own"; if (propagandaHost(h)) return "propaganda"; const t = spelled(url); return names(t, own.block) ? "own" : names(t, PROPAGANDA) ? "propaganda" : "forum"; };
@@ -139,9 +158,18 @@ const REDIRECTS = [[/^google\.[a-z.]+$/, /^\/url\?/i, "q|url"], [/^(?:[a-z0-9-]+
 // Hostname in einer getragenen Adresse: auch mit Benutzerteil, Schlusspunkt und Port (Nachprüfung 11, N-2); new URL() liest ihn danach einheitlich.
 const IN_HOST = String.raw`(?:[^/?#@\s]*@)?(?:[a-z0-9-]+\.)+[a-z]{2,}\.?(?::\d+)?`;
 export const AMP_PATH = new RegExp(String.raw`^\/(?:c|v|i|wp)\/(?:s\/)?(${IN_HOST}(?:[/?#]\S*)?)$`, "i");
+// E-Mail-Schutz von Proofpoint: v3 trägt die Adresse im Klartext (…/v3/__https://seite/x__;…), v2 in «u=» mit «-3A» für «:» und «_» für «/»
+// (fünfzehnte Prüfung, A-1)
+export function proofpointOf(url) {
+  const s = String(url ?? ""), m = /^https?:\/\/urldefense(?:\.proofpoint)?\.com\/(?:v3\/__(https?:\/.+?)__;|v2\/url\?(?:[^#]*?&)?u=([^&#\s]+))/i.exec(s);
+  if (!m) return "";
+  if (m[1]) return m[1].replace(/^(https?):\/+/i, "$1://");
+  try { return decodeURIComponent(m[2].replace(/_/g, "/").replace(/-([0-9a-f]{2})/gi, "%$1")); } catch { return ""; }
+}
 const hostLike = (v) => /^(?:https?:\/\/)?(?:[^/@\s]*@)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+\.?(?:[:/?#]|$)/i.test(String(v ?? "")); // beginnt mit einem Hostnamen mit Punkt
 function carriedUrl(url) {
   const host = hostOf(url).replace(/^www\./, ""); let raw = String(url ?? ""); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ }
+  const packed = proofpointOf(url); if (/^https?:\/\//i.test(packed)) return packed;
   const tail = raw.replace(/^https?:\/\/[^/?#]*/i, ""), abs = (v) => (v ? (/^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`) : "");
   if (host === "web.archive.org" || host === "archive.org") return abs(/^\/web\/[^/]*\/(.+)$/i.exec(tail)?.[1]);
   if (/^archive\.(ph|is|today|li|vn|fo|md)$/.test(host)) return abs(/(https?:\/\/\S+)$/i.exec(tail)?.[1] ?? new RegExp(String.raw`^\/(?:[^/]+\/)?(${IN_HOST}(?:\/.*)?)$`, "i").exec(tail)?.[1]);
@@ -167,6 +195,22 @@ const MAX_COPY = 8;
 const ALL_PARTS = (u) => hostOf(u).replace(/^www\./, "").split(".").filter(Boolean);
 // Kopien (Archiv, Lesedienst, Übersetzer) bis zur getragenen Seite auflösen; null: zu tief verschachtelt (kein Beleg).
 function innermost(url) { let u = url; for (let n = 0; ; n++) { const inner = carriedUrl(u); if (!inner || !hostOf(inner)) return u; if (n >= MAX_COPY) return null; u = inner; } }
+// Trefferliste einer Suchmaschine: keine Seite mit einer Aussage, also kein Beleg (fünfzehnte Prüfung, A-1). Nur die Liste selbst («/search» mit Suchwort),
+// nicht die übrigen Seiten der Anbieter; auch hinter einem Archiv oder einer Umleitung.
+const SEARCHES = [[/^google\.[a-z.]+$/, /^\/(?:search\/?)?$/, "q"], [/^scholar\.google\.[a-z.]+$/, /^\/scholar\/?$/, "q"],
+  [/^(?:[a-z0-9-]+\.)?bing\.com$/, /^\/(?:(?:images|videos|news)\/)?search\/?$/, "q"], [/^(?:html\.|lite\.)?duckduckgo\.com$/, /^\/(?:html|lite)?\/?$/, "q"],
+  [/^(?:search\.brave\.com|ecosia\.org|kagi\.com)$/, /^\/search\/?$/, "q"], [/^startpage\.com$/, /^\/(?:do|sp)\/[a-z]*search\/?$/, "query"],
+  [/^qwant\.com$/, /^\/$/, "q"], [/^(?:[a-z]+\.)?search\.yahoo\.com$/, /^\/search/, "p"], [/^yandex\.[a-z.]+$/, /^\/search\/?$/, "text"],
+  [/^baidu\.com$/, /^\/s$/, "wd"]];
+export function searchPage(url) {
+  let u; try { u = new URL(innermost(String(url))); } catch { return false; }
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "").replace(/^www\./, "");
+  return SEARCHES.some(([h, path, key]) => h.test(host) && path.test(u.pathname) && u.searchParams.has(key));
+}
+// Merkliste (Pocket): zeigt eine fremde Seite nur über eine Nummer, das Ziel bleibt unsichtbar wie bei einem Kurzlink
+export const hiddenPage = (url) => /^https?:\/\/(?:www\.|app\.)?getpocket\.com\/(?:[a-z]{2}\/)?read\/\d+/i.test(String(url ?? ""));
+export const kidsPlatform = (url) => { const u = innermost(url), h = u === null ? "" : hostOf(u);
+  return u === null || under(h, KIDS_PLATFORMS) || under(h, SHORTENERS) || /(?:^|\.)pinterest\.[a-z.]{2,6}$/.test(h); };
 export function siteOf(url) {
   const u = innermost(url); if (u === null) return "";
   const parts = ALL_PARTS(u);
@@ -177,13 +221,33 @@ export function siteOf(url) {
 // Herausgeber für die Zählung (Prüfung 12.12.2026). Zweitadressen desselben Hauses zählen als ein Herausgeber (bewusst kurze, feste Liste).
 const ALIAS = { "bbc.co.uk": "bbc.com", "youtu.be": "youtube.com", "azure.com": "microsoft.com", "office.com": "microsoft.com", "windows.com": "microsoft.com", "microsoft365.com": "microsoft.com",
   "cloud.com": "citrix.com", "netscaler.com": "citrix.com", "googleblog.com": "google.com",
-  "visualstudio.com": "microsoft.com", "aka.ms": "microsoft.com", "android.com": "google.com", "fedoraproject.org": "redhat.com" }; // elfte Prüfung, A-9: häufige Nebenadressen desselben Herstellers
+  "visualstudio.com": "microsoft.com", "aka.ms": "microsoft.com", "android.com": "google.com", "fedoraproject.org": "redhat.com",
+  "amazon.science": "amazon.com", "fb.com": "meta.com", "facebook.com": "meta.com" }; // elfte (A-9) und fünfzehnte Prüfung (A-2): Nebenadressen
 // Schwestertitel eines Verlags haben eine gemeinsame Redaktion und zählen als ein Herausgeber (Entscheid Guy, 13.12.2026); bewusst kurze, feste Liste von Schweizer Verlagen.
 const HOUSES = { "tamedia.ch": ["tagesanzeiger.ch", "bernerzeitung.ch", "derbund.ch", "bazonline.ch", "20min.ch", "20minutes.ch", "24heures.ch", "tdg.ch", "lematin.ch", "sonntagszeitung.ch", "fuw.ch", "bilan.ch", "zsz.ch", "thunertagblatt.ch", "bielertagblatt.ch", "langenthalertagblatt.ch", "landbote.ch", "zuonline.ch"],
   "chmedia.ch": ["aargauerzeitung.ch", "luzernerzeitung.ch", "tagblatt.ch", "bzbasel.ch", "solothurnerzeitung.ch", "limmattalerzeitung.ch", "watson.ch", "grenchnertagblatt.ch", "oltnertagblatt.ch"],
   "ringier.ch": ["blick.ch", "handelszeitung.ch", "beobachter.ch", "schweizerillustrierte.ch"],
   "srgssr.ch": ["srf.ch", "rts.ch", "rsi.ch", "rtr.ch", "swissinfo.ch"] }; // SRG: ein Haus (elfte Prüfung, A-9)
 for (const [root, titles] of Object.entries(HOUSES)) for (const t of titles) ALIAS[t] = root;
+// Marken-Endung «.google» (blog.google, research.google): immer dasselbe Haus (fünfzehnte Prüfung, A-2)
+const houseOf = (site) => ALIAS[site] ?? (site.endsWith(".google") ? "google.com" : undefined);
+// Organisationen bei GitHub, deren Name nicht wie die Adresse des Herstellers beginnt; sonst entscheidet der Namensvergleich (sameFirm).
+const ORGS = { "microsoft.com": ["microsoft", "microsoftdocs", "azure", "azure-samples", "azuread", "powershell", "dotnet", "mspnp", "officedev"],
+  "amazon.com": ["aws", "awslabs", "awsdocs", "aws-samples", "aws-solutions", "aws-ia"],
+  "google.com": ["google", "googleapis", "googlecloudplatform", "googlechrome", "google-research", "google-deepmind", "android", "firebase"],
+  "meta.com": ["facebook", "facebookresearch", "facebookincubator", "meta-llama"], "citrix.com": ["citrix", "netscaler"],
+  "redhat.com": ["redhat", "redhat-developer", "openshift", "ansible"] };
+const ORG_TAIL = new RegExp("^[-_]?(?:docs?|learn|learning|samples|examples|labs|oss|hq|inc|dev|developers?|official|open-?source|research|cloud"
+  + "|community|devnet|platform|tools|ai|io|com|ag|s)?$");
+// «github.com/citrix/…» gehört zu «citrix.com»: gleicher Name, höchstens mit einem üblichen Zusatz («MicrosoftDocs»).
+// Gilt nur, wenn der Hersteller selbst unter den Quellen ist.
+const sameFirm = (org, siteKeyText) => { const site = siteKeyText.slice(5), name = site.split(".")[0];
+  return !!ORGS[site]?.includes(org) || (name.length >= 3 && org.startsWith(name) && ORG_TAIL.test(org.slice(name.length))); };
+function orgOf(u) {
+  const host = hostOf(u).replace(/^www\./, ""), own = /^([a-z0-9-]+)\.github\.io$/.exec(host)?.[1]; if (own) return own;
+  if (host !== "github.com" && host !== "raw.githubusercontent.com") return "";
+  try { return /^\/(?:orgs\/)?([a-z0-9-]+)(?:\/|$)/i.exec(new URL(u).pathname)?.[1].toLowerCase() ?? ""; } catch { return ""; }
+}
 // Ämter derselben Verwaltung zählen als ein Herausgeber (admin.ch, europa.eu: schon eine Zeile; «ons.gov.uk» und «bmf.gv.at» haben drei Teile)
 const ADMIN = /(?:^|\.)(gov\.uk|gv\.at)$/;
 // Dienste, bei denen jede Unteradresse jemand anderem gehört: Herausgeber ist die ganze Unteradresse («a.github.io» und «b.github.io» sind zwei).
@@ -191,7 +255,8 @@ const PER_USER = ["github.io", "gitlab.io", "bitbucket.io", "blogspot.com", "wor
   "herokuapp.com", "azurewebsites.net", "readthedocs.io", "tumblr.com", "ghost.io", "hashnode.dev", "wixsite.com", "weebly.com", "notion.site", "onrender.com", "fly.dev", "glitch.me", "replit.app"];
 const perUser = (host) => PER_USER.some((b) => host.endsWith(`.${b}`)) || /^[a-z0-9-]+\.blogspot\.(?:[a-z]{2,3}|com?\.[a-z]{2})$/.test(host);
 // Sammelstellen der Wissenschaft (DOI, PubMed, arXiv) sind kein Herausgeber: dort zählt die einzelne Arbeit. Eine DOI im Pfad einer Verlagsseite verbindet zusätzlich.
-const WORK_HOSTS = ["doi.org", "dx.doi.org", "pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "arxiv.org"];
+const WORK_HOSTS = ["doi.org", "dx.doi.org", "pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "arxiv.org",
+  "europepmc.org", "researchgate.net", "semanticscholar.org"]; // die letzten drei seit der fünfzehnten Prüfung (A-2)
 // Dieselbe Arbeit unter Zusätzen der Verlagsseite (Logikprüfung 13.12.2026): «/» am Ende, Anhänge (/full, /pdf, /suppl_file/…), «.full» und bei bioRxiv/medRxiv (10.1101) die Version (v1).
 const DOI_TAIL = /\/(?:full|abstract|pdf|epdf|fulltext|suppl_file|suppl|supplementary|figures|references|html)(?:\/.*)?$/;
 const cleanDoi = (d) => { let x = d; for (let i = 0; i < 3; i++) x = x.replace(/[/.,;:)\]]+$/, "").replace(DOI_TAIL, "").replace(/\.(?:full|abstract)(?:\.pdf|\.html?)?$/, "");
@@ -204,7 +269,31 @@ function workKey(u) {
   if (host === "pubmed.ncbi.nlm.nih.gov") { const m = /^\/(\d+)/.exec(path); return m ? `pmid:${m[1]}` : ""; }
   if (host.endsWith("ncbi.nlm.nih.gov")) { const m = /\/(pmc\d+)/i.exec(path); return m ? `pmc:${m[1].toLowerCase()}` : ""; }
   if (host === "arxiv.org") { const m = /^\/(?:abs|pdf|html)\/([a-z-]+\/\d{7}|\d{4}\.\d{4,5})/i.exec(path); return m ? `arxiv:${m[1].toLowerCase()}` : ""; }
+  if (host === "europepmc.org") { const m = /\/(?:med\/(\d+)|(?:pmc\/)?(pmc\d+))/i.exec(path);
+    return m ? (m[1] ? `pmid:${m[1]}` : `pmc:${m[2].toLowerCase()}`) : ""; }
+  if (host === "researchgate.net") { const m = /^\/publication\/(\d+)/i.exec(path); return m ? `rg:${m[1]}` : ""; }
+  if (host === "semanticscholar.org") { const m = /^\/paper\/(?:[^/]+\/)?([0-9a-f]{6,40})(?:\/|$)/i.exec(path); return m ? `s2:${m[1].toLowerCase()}` : ""; }
   return "";
+}
+// Titel einer Arbeit, zum Vergleich zwischen Verlag und Sammelstelle (fünfzehnte Prüfung, A-2): ohne Satzzeichen und ohne den Namen der Seite am Ende
+// («… | NEJM», «… - PubMed»); bei ResearchGate steht der Titel auch in der Adresse.
+// Ein längerer Titel («… in Adolescents») ist eine andere Arbeit.
+const HUB_NAME = /^(?:pubmed(?: central)?|pmc|europe pmc|researchgate|semantic scholar|sciencedirect|arxiv(?: org)?|doi(?: org)?)$/;
+const plainTitle = (t) => fold(t).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function workTitles(title, u) {
+  const parts = String(title ?? "").slice(0, 500).split(/\s+[|–—-]\s+/), name = siteOf(u).split(".")[0];
+  while (parts.length > 1) { const last = plainTitle(parts[parts.length - 1]);
+    if (!HUB_NAME.test(last) && !last.replace(/ /g, "").startsWith(name)) break; parts.pop(); }
+  const slug = /^https?:\/\/(?:www\.)?researchgate\.net\/publication\/\d+_([^/?#]+)/i.exec(u)?.[1] ?? "";
+  return [parts.join(" "), slug].map(plainTitle).filter((t) => t && !HUB_NAME.test(t));
+}
+// Gleicher Titel = dieselbe Arbeit, wenn eine der beiden Adressen eine Sammelstelle ist. Kurze Titel («Editorial») nicht gegen zwei verschiedene Kennungen.
+const WORK_ID = /^(doi|pmid|pmc|arxiv):/;
+function sameWork(a, b) {
+  if (!a.hub && !b.hub) return false;
+  const title = a.titles.find((t) => b.titles.includes(t)); if (!title) return false;
+  if (title.length >= 25 && title.split(" ").length >= 4) return true;
+  return ![...a.keys].some((k) => WORK_ID.test(k) && !b.keys.has(k) && [...b.keys].some((x) => x.startsWith(k.slice(0, k.indexOf(":") + 1))));
 }
 // «medium.com/@alice» und «alice.medium.com» sind dieselbe Autorin
 const atName = (u) => { try { return /^\/@([a-z0-9_-]{1,60})(?:\/|$)/i.exec(new URL(String(u)).pathname)?.[1].toLowerCase() ?? ""; } catch { return ""; } };
@@ -213,13 +302,14 @@ const atName = (u) => { try { return /^\/@([a-z0-9_-]{1,60})(?:\/|$)/i.exec(new 
 const office = (u, site, on) => (on && site === "admin.ch" ? hostOf(u).replace(/^www\./, "").split(".").slice(-3).join(".") : site);
 // Portale der Verwaltung (admin.ch, news.admin.ch) geben meist die Mitteilung eines Amts wieder: kein eigenes Amt
 const PORTAL = /^(?:www\.|news\.)?admin\.ch$/;
-const siteKey = (u, on = false) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host.replace(/^([a-z0-9-]+\.blogspot)\..+$/, "$1.com") /* Länderendungen leiten auf denselben Blog um */ : ALIAS[site] ?? ADMIN.exec(site)?.[1] ?? office(u, site, on)}`; };
+const siteKey = (u, on = false) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host.replace(/^([a-z0-9-]+\.blogspot)\..+$/, "$1.com") /* Länderendungen leiten auf denselben Blog um */ : houseOf(site) ?? ADMIN.exec(site)?.[1] ?? office(u, site, on)}`; };
 // Schlüssel einer Adresse: die Arbeit (bei einer Sammelstelle statt des Herausgebers) und der Herausgeber. null: keine gültige Seite.
 function addressKeys(url, offices = false) {
   const u = innermost(url); if (u === null) return null;
   const site = siteKey(u, offices); if (!site) return null;
   const work = workKey(u), host = hostOf(u).replace(/^www\./, ""), hub = !!work && (WORK_HOSTS.includes(host) || host.endsWith("ncbi.nlm.nih.gov"));
-  return [...(work ? [work] : []), ...(hub ? [] : [site])];
+  const org = orgOf(u);
+  return { keys: [...(work ? [work] : []), ...(hub ? [] : [site]), ...(org ? [`org:${org}`] : [])], hub, u };
 }
 
 // Agenturen (Entscheid Guy, 11.12.2026): Dieselbe Agenturmeldung auf mehreren Zeitungsseiten ist eine Quelle, nicht mehrere.
@@ -330,15 +420,21 @@ export function independentCount(list, { offices = false } = {}) {
     if (!s || typeof s !== "object" || s.blocked === true) return null;
     if (anyOffice && admin(s) && PORTAL.test(hostOf(s.url))) return null;
     const address = addressKeys(s.url, offices); if (!address) return null;
-    const keys = new Set([...address, ...originKeys(s)]), own = agencyOfSite(siteOf(s.url)); if (own) keys.add(`agency:${own.id}`);
+    const keys = new Set([...address.keys, ...originKeys(s)]), own = agencyOfSite(siteOf(s.url)); if (own) keys.add(`agency:${own.id}`);
     for (const a of authorKeys(s.authors)) keys.add(a); // dieselbe Erst- oder Letztautorin: nicht unabhängig (23.12.2026)
-    return { keys, url: fold(s.url) };
+    return { keys, url: fold(s.url), hub: address.hub, titles: workTitles(s.title, address.u) };
   }).filter(Boolean);
   // Die Studie selbst auf der Seite des Verlags: Ihre Adresse trägt meist das Ende der DOI («…/bmj.g7015»), nicht die ganze DOI.
   const tails = [...new Set(items.flatMap((x) => [...x.keys].filter((k) => k.startsWith("doi:"))))].map((k) => [k, k.slice(k.indexOf("/") + 1)]).filter(([, tail]) => tail.length >= 8 && /\d/.test(tail) && /[a-z]/.test(tail) && /[.-]/.test(tail)); // nur eine eindeutige Endung, als ganzes Stück der Adresse
   for (const x of items) for (const [k, tail] of tails) { const i = x.url.indexOf(tail); if (i >= 0 && !/[a-z0-9]/.test(x.url[i - 1] ?? "") && !/[a-z0-9]/.test(x.url[i + tail.length] ?? "")) x.keys.add(k); }
+  // GitHub-Organisation und Hersteller mit passendem Namen (fünfzehnte Prüfung, A-2)
+  const sites = [...new Set(items.flatMap((x) => [...x.keys].filter((k) => k.startsWith("site:"))))];
+  // Gehört das Konto dem Hersteller, ist GitHub nicht mehr der Herausgeber: sonst hinge ein fremdes Konto über GitHub am Hersteller.
+  for (const x of items) { const org = [...x.keys].find((k) => k.startsWith("org:"))?.slice(4), firms = org ? sites.filter((k) => sameFirm(org, k)) : [];
+    if (firms.length) { for (const k of firms) x.keys.add(k); x.keys.delete("site:github.com"); x.keys.delete("site:githubusercontent.com"); } }
   const parent = items.map((_, i) => i), find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i]))), seen = new Map();
   items.forEach((x, i) => { for (const k of x.keys) { if (seen.has(k)) parent[find(i)] = find(seen.get(k)); else seen.set(k, i); } });
+  items.forEach((x, i) => { for (let j = 0; j < i; j++) if (sameWork(x, items[j])) parent[find(i)] = find(j); });
   return new Set(items.map((_, i) => find(i))).size;
 }
 

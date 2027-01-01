@@ -51,13 +51,22 @@ const HINT = new RegExp(["noch nicht (?:\\S+ )?(?:erwiesen|gesichert|bestätigt|
   "(?:study|studies|research|data|evidence|findings?) suggests?\\b", "early (?:evidence|findings?|study)"].join("|"), "i");
 const CTRL = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/gu; // auch Tag-Zeichen (B9)
 export const clean = (v, n) => (typeof v === "string" ? v.normalize("NFC").replace(CTRL, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
+// Was man nicht sieht: alle Formatzeichen, Füllzeichen, Verbinder und Variantenwähler, dazu das leere Braille-Zeichen. Eine Liste für die Befehle
+// (visibleCode, schema.js) und die kurzen KI-Texte unten (fünfzehnte Prüfung, A-4).
+export const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 // Kurze KI-Texte, die nur angezeigt und verglichen werden (Quiz, «Selber legen», Ratefrage; Nachprüfung vom 26.12.2026, N-3): Trennzeichen fallen ohne
 // Leerzeichen weg, sonst zerfiele «Rau(U+00AD)pe» in zwei Wörter. U+200D bleibt nur zwischen zwei Bildzeichen (Familie, Regenbogenfahne).
 // Für Aussagen gilt weiterhin clean: Ihr Fingerabdruck hängt daran.
-const JOINERS = new RegExp("[\\u00ad\\u200b\\u200c\\u2060\\ufeff]|(?<!\\p{Extended_Pictographic}[\\ufe0f\\u{1f3fb}-\\u{1f3ff}]?)\\u200d"
-  + "|\\u200d(?!\\p{Extended_Pictographic})", "gu");
-export const cleanShown = (v, n) => (typeof v === "string" ? v.replace(JOINERS, "").normalize("NFC").replace(CTRL, (c) => (c === "\u200d" ? c : " "))
-  .replace(/\s+/g, " ").trim().slice(0, n).replace(/\u200d?[\ud800-\udbff]?$/, "") : ""); // nie mitten in einem Bildzeichen enden
+// Ebenso die Variantenwahl: nur nach einem Bildzeichen und in Tasten-Zeichen («1» im Kästchen).
+const KEEP = new RegExp("(?<=\\p{Extended_Pictographic}[\\ufe0f\\u{1f3fb}-\\u{1f3ff}]?)\\u200d(?=\\p{Extended_Pictographic})"
+  + "|(?<=\\p{Extended_Pictographic})[\\ufe0e\\ufe0f]|(?<=[0-9#*])\\ufe0f(?=\\u20e3)", "gu");
+// Ohne ein Zeichen, das man sieht (Buchstabe, Ziffer, Bild-, Rechen- oder Satzzeichen), ist der Text leer: eine solche Antwort gilt nicht.
+const SEEN = /[\p{L}\p{N}\p{S}\p{P}]/u;
+export const cleanShown = (v, n) => { if (typeof v !== "string") return "";
+  const keep = new Set([...v.matchAll(KEEP)].map((m) => m.index)), t = v.replace(INVISIBLE, (c, at) => (keep.has(at) ? c : "")).normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n)
+    .replace(/\u200d?[\ud800-\udbff]?$/, ""); // nie mitten in einem Bildzeichen enden
+  return SEEN.test(t) ? t : ""; };
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 export const realDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)
   && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;

@@ -178,7 +178,10 @@ export function applyResult(lesson, entry, today) {
     return next; }) } : st));
   let checked = 0, confirmed = 0, weakened = 0;
   for (const st of steps) for (const c of arr(st?.claims)) if (judged(c)) { checked++; if (c.cross) weakened++; else confirmed++; }
-  const crossCheck = { at: res.at, checked, confirmed, weakened, removed: 0 }, out = { ...lesson, sources, steps, crossCheck };
+  // Trägt ein Ergebnis ein früheres Datum als das letzte (ein Tag Toleranz, V-3), bleibt das spätere: sonst gälten die schon geprüften Aussagen
+  // als nicht geprüft (fünfzehnte Prüfung, B-1). Ein Datum in der Zukunft zählt nicht.
+  const at = [lesson.crossCheck?.at, res.at].filter((d) => realDay(d) && d <= today).sort().pop();
+  const crossCheck = { at, checked, confirmed, weakened, removed: 0 }, out = { ...lesson, sources, steps, crossCheck };
   // Ausgang nach der Stufe, die jetzt gilt (Prüfung PR 303, S-6): «nicht belegt» = Fehler bestätigt, sonst trägt die Quelle die Aussage
   const base = claimOpts(out, today), proofs = pool(out), ended = reports.map(({ step, k, ...r }) => ({ ...r,
     state: claimLevel(steps[step].claims[k], proofs, stepOpts(base, steps[step], translatedClaims(out))).level === "open" ? "confirmed" : "rejected" }));
